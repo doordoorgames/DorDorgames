@@ -26,44 +26,10 @@ interface DordorAccount {
   activeSessionEndsAt: string | null;
 }
 
-function AccountChip({ account }: { account: DordorAccount }) {
-  return (
-    <a
-      href="https://www.dordor.games/account"
-      aria-label="Open account profile"
-      className="fixed right-3 bottom-3 z-[101] flex max-w-[72vw] items-center gap-2 rounded-full border border-white/50 bg-black/90 px-3 py-2 text-sm font-extrabold text-white shadow-xl backdrop-blur-md"
-    >
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-yellow-300 text-xs font-black text-black">
-        {account.fullName?.trim().charAt(0).toUpperCase() || "?"}
-      </span>
-      <span className="truncate">{account.fullName || "Account"}</span>
-    </a>
-  );
-}
-
-function SessionStatus({ account }: { account: DordorAccount | null }) {
-  if (account?.role !== "host") return null;
-  const active = !!account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now();
-  const label = account.permanentTestAccess === true ? "Unlimited test access" : active
-    ? `Session ends at ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(account.activeSessionEndsAt!))}`
-    : account.remainingMinutes > 0
-      ? `${account.remainingMinutes} purchased minutes available`
-      : "Session ended";
-  return <div role="status" className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] rounded-full border border-white/40 bg-black/85 px-4 py-2 text-sm font-bold text-white shadow-xl whitespace-nowrap">{label}{account.permanentTestAccess !== true && !active && account.remainingMinutes <= 0 && <> · <a className="text-yellow-300 underline" href="https://www.dordor.games/pricing">Buy a plan</a></>}</div>;
-}
-
 function AccountGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     window.location.pathname.startsWith("/admin") ? "ready" : "loading",
   );
-  const [account, setAccount] = useState<DordorAccount | null>(null);
-
-  useEffect(() => {
-    const update = (event: Event) => setAccount((event as CustomEvent<DordorAccount>).detail);
-    window.addEventListener("dordor-account-updated", update);
-    return () => window.removeEventListener("dordor-account-updated", update);
-  }, []);
-
   useEffect(() => {
     if (status === "ready") return undefined;
     const controller = new AbortController();
@@ -83,14 +49,14 @@ function AccountGate({ children }: { children: ReactNode }) {
           if (refresh.ok) response = await request("/api/auth/me");
         }
         if (response.status === 401 || response.status === 403) {
-          setAccount(null);
+
           setStatus("ready");
           return;
         }
         if (!response.ok) throw new Error(`Account verification returned ${response.status}`);
         const verifiedAccount = await response.json() as DordorAccount;
         (window as typeof window & { DordorAccount?: DordorAccount }).DordorAccount = verifiedAccount;
-        setAccount(verifiedAccount);
+
         setStatus("ready");
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "AbortError")) setStatus("error");
@@ -101,7 +67,7 @@ function AccountGate({ children }: { children: ReactNode }) {
 
   if (status === "loading") return <div className="min-h-screen grid place-items-center text-white">Verifying account...</div>;
   if (status === "error") return <div className="min-h-screen grid place-items-center text-white text-center p-6"><div><p>Unable to verify your account.</p><button className="mt-4 underline" onClick={() => setStatus("loading")}>Try again</button></div></div>;
-  return <><SessionStatus account={account} />{account?.role === "host" && <AccountChip account={account} />}{children}</>;
+  return <>{children}</>;
 }
 
 const hostedModePaths: Record<string, string> = {
