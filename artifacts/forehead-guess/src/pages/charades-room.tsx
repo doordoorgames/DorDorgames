@@ -1,3 +1,4 @@
+import './charades-host.css';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Loader2, Copy, Check } from 'lucide-react';
 import { useLang } from '@/context/LanguageContext';
@@ -18,13 +19,13 @@ const TURN_DURATION = 60;
 
 // ─── HOURGLASS TIMER ──────────────────────────────────────────────────────────
 
-function HourglassTimer({ seconds, total = TURN_DURATION }: { seconds: number; total?: number }) {
+function HourglassTimer({ seconds, total = TURN_DURATION, host = false }: { seconds: number; total?: number; host?: boolean }) {
   const radius = 42;
   const circ = 2 * Math.PI * radius;
   const progress = seconds / total;
   const dashOffset = circ * (1 - progress);
 
-  const arcColor = seconds > 20 ? ORANGE : seconds > 10 ? ORANGE : RED;
+  const arcColor = seconds <= 10 ? RED : host ? '#ff6858' : ORANGE;
   const isUrgent = seconds <= 10;
 
   return (
@@ -63,7 +64,7 @@ function HourglassTimer({ seconds, total = TURN_DURATION }: { seconds: number; t
         <div className="absolute inset-0 flex items-center justify-center">
           <span
             className="text-4xl font-black tabular-nums leading-none"
-            style={{ color: '#000', textShadow: SHARP }}
+            style={{ color: host ? '#fff' : '#000', textShadow: host ? '3px 3px #151020' : SHARP }}
           >
             {seconds}
           </span>
@@ -71,7 +72,7 @@ function HourglassTimer({ seconds, total = TURN_DURATION }: { seconds: number; t
       </div>
 
       {/* Urgency pulse text */}
-      {isUrgent && seconds > 0 && (
+      {!host && isUrgent && seconds > 0 && (
         <span
           className="text-xs font-black tracking-widest uppercase"
           style={{
@@ -392,14 +393,12 @@ function CharadesGameView({
         performerName={performerName}
         nextPerformerName={nextPerformerName}
         wordNumber={wordNumber}
-        totalWords={totalWords}
         timeLeft={timeLeft}
         timesUp={timesUp}
         onNext={onNext}
         onEndGame={onEndGame}
         onBackToLobby={onBackToLobby}
         t={t}
-        fontStyle={fontStyle}
       />
     );
   }
@@ -498,159 +497,66 @@ function PerformerView({ word, wordNumber, totalWords, timeLeft, timesUp, t, fon
 // ─── HOST GAME VIEW ───────────────────────────────────────────────────────────
 
 function HostGameView({
-  word, isPerformer, performerName, nextPerformerName, wordNumber, totalWords,
+  word, isPerformer, performerName, nextPerformerName, wordNumber,
   timeLeft, timesUp,
-  onNext, onEndGame, onBackToLobby, t, fontStyle,
+  onNext, onEndGame, onBackToLobby, t,
 }: {
   word?: string; isPerformer: boolean; performerName: string; nextPerformerName: string;
-  wordNumber: number; totalWords: number;
+  wordNumber: number;
   timeLeft: number; timesUp: boolean;
   onNext: () => void; onEndGame: () => void; onBackToLobby: () => void;
-  t: any; fontStyle: object;
+  t: any;
 }) {
-  const isUrgent = timeLeft <= 10 && !timesUp;
-
   return (
-    <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-5 gap-4 max-w-md mx-auto w-full text-center">
-      {/* Badge */}
-      <span
-        className="text-xs font-black uppercase tracking-widest"
-        style={{ color: '#000', textShadow: SHARP, ...fontStyle }}
-      >
-        {isPerformer ? t.charadesYourTurn : t.charadesAdminLabel}
-      </span>
-
-      {/* Timer */}
-      {!timesUp ? (
-        <HourglassTimer seconds={timeLeft} />
-      ) : (
-        <p
-          className="text-3xl font-black"
-          style={{ color: '#000', textShadow: SHARP, ...fontStyle }}
-        >
-          {t.charadesTimesUp}
+    <div className="charades-host relative z-10 flex-1 flex flex-col justify-center w-full mx-auto text-center">
+      <div className="charades-host-clock">
+        <h1 className="charades-plate charades-host-title">
+          {isPerformer ? t.charadesYourTurn : t.charadesAdminLabel}
+        </h1>
+        {timesUp ? (
+          <p className="charades-time-up">{t.charadesTimesUp}</p>
+        ) : (
+          <HourglassTimer seconds={timeLeft} host />
+        )}
+        <p className="charades-plate charades-word-number">
+          {t.charadesWordNumber} {wordNumber}
         </p>
-      )}
-
-      {/* Word number */}
-      <span
-        className="text-xs font-black uppercase tracking-widest"
-        style={{ color: '#000', textShadow: SHARP, ...fontStyle }}
-      >
-        {t.charadesWordNumber} {wordNumber}
-      </span>
-
-      {/* Word or performer name */}
-      {isPerformer ? (
-        <div>
-          <p
-            className="text-xs font-bold uppercase tracking-widest mb-2"
-            style={{ color: 'rgba(0,0,0,0.55)', textShadow: SHARP, ...fontStyle }}
-          >
-            {t.charadesPerformWord}
-          </p>
-          <p
-            className="font-black leading-snug break-words"
-            style={{
-              fontSize: '18pt',
-              color: '#000',
-              textShadow: SHARP,
-              opacity: timesUp ? 0.4 : 1,
-              transition: 'opacity 0.5s',
-              fontFamily: (fontStyle as any).fontFamily || undefined,
-            }}
-          >
-            {word ?? '...'}
-          </p>
-        </div>
-      ) : (
-        <div>
-          <p
-            className="text-xs font-bold uppercase tracking-widest mb-1"
-            style={{ color: 'rgba(0,0,0,0.55)', textShadow: SHARP, ...fontStyle }}
-          >
-            {t.charadesCurrentPerformer}
-          </p>
-          <p
-            className="text-2xl font-black"
-            style={{ color: '#000', textShadow: SHARP, ...fontStyle }}
-          >
-            {performerName}
-          </p>
-        </div>
-      )}
-
-      {/* Up next */}
-      {nextPerformerName && nextPerformerName !== performerName && (
-        <p
-          className="text-sm"
-          style={{ color: 'rgba(0,0,0,0.55)', textShadow: SHARP, ...fontStyle }}
-        >
-          {t.charadesUpNext}: <span className="font-black" style={{ color: '#000' }}>{nextPerformerName}</span>
-        </p>
-      )}
-
-      {/* End Turn */}
-      <button
-        className="w-full h-16 text-xl font-black transition-all"
-        style={{
-          background: isUrgent || timesUp
-            ? `linear-gradient(135deg, ${PINK}, #c0184d)`
-            : `linear-gradient(135deg, ${ORANGE}, #b84508)`,
-          border: `2px solid ${isUrgent || timesUp ? PINK : ORANGE}`,
-          borderRadius: 0,
-          color: '#000',
-          textShadow: SHARP,
-          ...fontStyle,
-        }}
-        onClick={onNext}
-      >
-        {t.charadesEndTurn}
-      </button>
-
-      {/* Secondary controls */}
-      <div className="flex gap-3 w-full">
-        <button
-          className="flex-1 h-10 font-bold transition-opacity hover:opacity-80"
-          style={{
-            background: 'rgba(0,0,0,0.08)',
-            border: '1.5px solid rgba(0,0,0,0.2)',
-            borderRadius: 0,
-            color: '#000',
-            textShadow: SHARP,
-            ...fontStyle,
-          }}
-          onClick={onBackToLobby}
-        >
-          {t.backToLobby}
-        </button>
-        <button
-          className="flex-1 h-10 font-bold transition-opacity hover:opacity-80"
-          style={{
-            background: 'rgba(232,77,122,0.15)',
-            border: `1.5px solid ${PINK}`,
-            borderRadius: 0,
-            color: '#000',
-            textShadow: SHARP,
-            ...fontStyle,
-          }}
-          onClick={onEndGame}
-        >
-          {t.charadesEndGame}
-        </button>
       </div>
 
-      <p
-        className="text-xs text-center"
-        style={{ color: 'rgba(0,0,0,0.4)', textShadow: SHARP, ...fontStyle }}
-      >
-        {t.charadesHostInstructions}
-      </p>
+      <div className="charades-host-players">
+        <div className="charades-player">
+          <p className="charades-plate charades-player-label">
+            {isPerformer ? t.charadesPerformWord : t.charadesCurrentPerformer}
+          </p>
+          <p className="charades-plate charades-player-name" dir="auto">
+            {isPerformer ? word ?? '...' : performerName}
+          </p>
+        </div>
+        {nextPerformerName && nextPerformerName !== performerName && (
+          <div className="charades-player">
+            <p className="charades-plate charades-player-label">{t.charadesUpNext}</p>
+            <p className="charades-plate charades-player-name" dir="auto">{nextPerformerName}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="charades-host-actions">
+        <button type="button" className="charades-plate charades-end-turn" onClick={onNext}>
+          {t.charadesEndTurn}
+        </button>
+        <div className="charades-secondary-actions">
+          <button type="button" className="charades-plate" onClick={onBackToLobby}>
+            {t.backToLobby}
+          </button>
+          <button type="button" className="charades-plate charades-end-game" onClick={onEndGame}>
+            {t.charadesEndGame}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
 
-// ─── SPECTATOR VIEW ───────────────────────────────────────────────────────────
 
 function SpectatorView({ performerName, wordNumber, totalWords, timeLeft, timesUp, t, fontStyle }: {
   performerName: string; wordNumber: number; totalWords: number;

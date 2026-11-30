@@ -1,0 +1,129 @@
+.charades-host {
+  --ink: #100c18;
+  --ivory: #fff6df;
+  --yellow: #ffcc10;
+  max-width: 34rem;
+  padding: 2rem 20px;
+  gap: 24px;
+  color: white;
+  font-family: system-ui, sans-serif;
+  font-weight: 900;
+}
+
+.charades-host-clock,
+.charades-host-players,
+.charades-host-actions {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.charades-host-clock {
+  justify-items: center;
+  gap: 8px;
+}
+
+.charades-plate {
+  --plate: var(--ivory);
+  position: relative;
+  isolation: isolate;
+  padding: 8px 16px;
+  color: var(--ink);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.charades-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-10deg);
+  background: var(--plate);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 5px var(--ink);
+}
+
+.charades-host-title,
+.charades-word-number {
+  --plate: var(--yellow);
+  font-size: 1rem;
+}
+
+.charades-time-up {
+  color: white;
+  text-shadow: 2px 2px var(--ink);
+}
+
+.charades-player {
+  width: min(100%, 24rem);
+  margin-inline: auto;
+  padding-inline: 8px;
+  text-align: start;
+}
+
+.charades-player-label {
+  --plate: var(--ink);
+  width: fit-content;
+  max-width: 100%;
+  color: white;
+  font-size: .75rem;
+}
+
+.charades-player-name {
+  font-size: clamp(1.125rem, 5vw, 1.625rem);
+  text-align: center;
+}
+
+.charades-host-actions button {
+  cursor: pointer;
+  min-width: 0;
+  min-height: 48px;
+  font-size: .875rem;
+}
+
+.charades-host-actions button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+
+.charades-host-actions button:active {
+  translate: 2px 2px;
+}
+
+.charades-host-actions .charades-end-turn {
+  --plate: var(--yellow);
+  min-height: 56px;
+  font-size: clamp(1.375rem, 6vw, 2rem);
+}
+
+.charades-end-turn::before {
+  background: radial-gradient(var(--ink) 1px, transparent 1.3px) right center / 7px 7px,
+    var(--plate);
+  background-size: 7px 7px, auto;
+}
+
+.charades-end-turn::after {
+  content: '';
+  position: absolute;
+  inset: 3px 16% 3px 4px;
+  z-index: -1;
+  background: var(--plate);
+  transform: skewX(-10deg);
+}
+
+.charades-secondary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.charades-end-game {
+  --plate: #ca1238;
+  color: white;
+}
+
+.charades-host:dir(ltr) .charades-plate {
+  font-style: italic;
+  text-transform: uppercase;
+}
