@@ -167,8 +167,8 @@ function startRain(canvas: HTMLCanvasElement) {
   let frame = 0;
   let previous = 0;
 
-  // Every 10 to 15 raindrops, one of them catches the light.
-  const nextGap = () => 10 + Math.floor(Math.random() * 6);
+  // Every 45 to 60 raindrops, one of them catches the light.
+  const nextGap = () => 45 + Math.floor(Math.random() * 16);
   let untilGlint = nextGap();
 
   const count = Math.round(
@@ -545,21 +545,46 @@ export default function RooftopHome() {
 
       <header className="rh-top">
         <button
-          className="rh-motion"
+          className="rh-tile rh-motion"
           type="button"
           aria-label={motionLabel}
           aria-pressed={paused}
           onClick={() => setPaused(!paused)}
         >
-          <i aria-hidden="true" />
+          <svg
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shapeRendering="crispEdges"
+            aria-hidden="true"
+          >
+            <g className="rh-cloud">
+              <rect x="5" y="2" width="3" height="1" />
+              <rect x="4" y="3" width="5" height="1" />
+              <rect x="10" y="3" width="2" height="1" />
+              <rect x="3" y="4" width="10" height="1" />
+              <rect x="2" y="5" width="12" height="2" />
+            </g>
+            <rect className="rh-cloud-shade" x="3" y="7" width="10" height="1" />
+            <g className="rh-drops">
+              <rect x="4" y="9" width="1" height="2" />
+              <rect x="8" y="10" width="1" height="2" />
+              <rect x="11" y="9" width="1" height="2" />
+            </g>
+          </svg>
         </button>
         <button
-          className="rh-lang"
+          className="rh-tile rh-lang"
           type="button"
-          lang={ar ? "en" : "ar"}
+          aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
           onClick={toggleLanguage}
         >
-          {ar ? "English" : "العربية"}
+          <span className={ar ? "on" : undefined} lang="ar">
+            ع
+          </span>
+          <span className={ar ? undefined : "on"} lang="en">
+            EN
+          </span>
         </button>
       </header>
 
@@ -619,7 +644,7 @@ export default function RooftopHome() {
 
         <section className="rh-passes" aria-labelledby="rh-passes-title">
           <h2 id="rh-passes-title">
-            {t("Hosting packages", "باقات الاستضافة")}
+            <span>{t("Hosting packages", "باقات الاستضافة")}</span>
           </h2>
           <div className="rh-tickets">
             {HOSTING_PACKAGES.map((pack) => {
@@ -648,7 +673,7 @@ export default function RooftopHome() {
             })}
           </div>
           <Link className="rh-join" href="/join">
-            {t("Join a room", "انضم إلى غرفة")}
+            <span>{t("Join a room", "انضم إلى غرفة")}</span>
           </Link>
         </section>
       </main>
@@ -659,10 +684,10 @@ export default function RooftopHome() {
         inert={!docked}
       >
         <Link className="rh-play" href="/host">
-          {t("Start playing", "ابدأ اللعب")}
+          <span>{t("Start playing", "ابدأ اللعب")}</span>
         </Link>
         <Link className="rh-login" href="/account">
-          {t("Log in", "تسجيل الدخول")}
+          <span>{t("Log in", "تسجيل الدخول")}</span>
         </Link>
       </nav>
     </div>
