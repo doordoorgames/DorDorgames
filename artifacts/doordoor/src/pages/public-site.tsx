@@ -31,6 +31,7 @@ import {
 } from "@/hosting-packages";
 import { useSiteLanguage } from "@/components/site-language";
 import "./public-site.css";
+import "@/night-theme.css";
 
 export function PublicLayout({ children, rooftop = false }: {
   children: ReactNode | ((ar: boolean) => ReactNode);
@@ -50,7 +51,7 @@ export function PublicLayout({ children, rooftop = false }: {
   }, []);
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   return (
-    <div className={rooftop ? "dd-public dd-rooftop" : "dd-public"} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
+    <div className={rooftop ? "dd-public dd-night dd-rooftop" : "dd-public dd-night"} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
       <header className="dd-header dd-container">
         <button
           type="button"
@@ -59,7 +60,7 @@ export function PublicLayout({ children, rooftop = false }: {
           lang={ar ? "en" : "ar"}
           aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
         >
-          {ar ? "English" : "العربية"}
+          {ar ? "EN" : "ع"}
         </button>
         <Link
           href="/"

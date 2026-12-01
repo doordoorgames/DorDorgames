@@ -63,12 +63,10 @@ export function BottomNav() {
           justifyContent: "space-around",
           padding: "0 8px",
           height: "52px",
-          background: "rgba(10,8,20,0.75)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          border: "1px solid rgba(180,0,255,0.12)",
-          borderRadius: "16px",
-          boxShadow: "0 -4px 30px rgba(0,0,0,0.5), 0 0 0 0.5px rgba(255,255,255,0.04) inset",
+          background: "linear-gradient(180deg, rgba(46,22,104,0.95), rgba(16,8,38,0.97))",
+          border: "1px solid rgba(170,120,255,0.28)",
+          borderRadius: 0,
+          boxShadow: "0 -10px 30px -10px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.1)",
           pointerEvents: "all",
         }}
       >
@@ -88,21 +86,16 @@ export function BottomNav() {
                   gap: "3px",
                   padding: "6px 16px",
                   cursor: "pointer",
-                  color: isActive ? "#cc44ff" : "rgba(180,160,200,0.4)",
-                  filter: isActive
-                    ? "drop-shadow(0 0 5px rgba(200,60,255,0.6))"
-                    : "none",
-                  transition: "color 0.2s ease, filter 0.2s ease",
+                  color: isActive ? "#ff3ea5" : "rgba(243,236,255,0.5)",
+                  transition: "color 0.2s ease",
                   userSelect: "none",
                 }}
               >
                 {item.icon(isActive)}
                 <span
                   style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "7px",
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
+                    fontFamily: "var(--game)",
+                    fontSize: "12px",
                     lineHeight: 1,
                     opacity: isActive ? 1 : 0.6,
                   }}
