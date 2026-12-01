@@ -7,10 +7,10 @@ export default function NotFound() {
         <Link href="/">
           <img
             className="nt-brand mx-auto mb-4"
-            src="/images/logo.png"
+            src="/images/logo-neon.webp"
             alt="دور دور"
-            width={96}
-            height={96}
+            width={400}
+            height={376}
           />
         </Link>
         <h1 className="nt-title">404</h1>
