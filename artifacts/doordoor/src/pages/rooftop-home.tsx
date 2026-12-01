@@ -2,11 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
-import {
-  HOSTING_PACKAGES,
-  HOURS_PER_BLOCK,
-  packagePrice,
-} from "@/hosting-packages";
+import { HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
 import "./rooftop-home.css";
 
 const motionPreference = "(prefers-reduced-motion: reduce)";
@@ -70,7 +66,7 @@ interface Ripple {
   age: number;
 }
 
-const RIPPLE_LAGS = [0, 0.16];
+const RIPPLE_LAGS = [0];
 
 function makeSprite(
   size: number,
@@ -380,7 +376,7 @@ function startRain(canvas: HTMLCanvasElement) {
 
     ctx.strokeStyle = "rgba(255,120,220,1)";
     if (finger.power > 0.05) {
-      ctx.globalAlpha = 0.24 * finger.power;
+      ctx.globalAlpha = 0.1 * finger.power;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(finger.x, finger.y, radius, Math.PI * 1.08, Math.PI * 1.92);
@@ -394,13 +390,13 @@ function startRain(canvas: HTMLCanvasElement) {
         continue;
       }
       for (const lag of RIPPLE_LAGS) {
-        const t = (r.age - lag) / 0.7;
+        const t = (r.age - lag) / 0.6;
         if (t <= 0 || t >= 1) continue;
         const ease = 1 - Math.pow(1 - t, 3);
-        ctx.globalAlpha = (1 - t) * 0.7;
-        ctx.lineWidth = 0.6 + (1 - t) * 1.8;
+        ctx.globalAlpha = (1 - t) * 0.22;
+        ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.arc(r.x, r.y, 6 + ease * 68, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, 4 + ease * 38, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
@@ -421,17 +417,17 @@ function startRain(canvas: HTMLCanvasElement) {
   function onDown(event: PointerEvent) {
     ripples.push({ x: event.clientX, y: event.clientY, age: 0 });
     if (ripples.length > 6) ripples.shift();
-    for (let k = 0; k < 8; k++) {
-      const angle = (k / 8) * Math.PI * 2 + Math.random() * 0.4;
-      const speed = 70 + Math.random() * 90;
+    for (let k = 0; k < 4; k++) {
+      const angle = (k / 4) * Math.PI * 2 + Math.random() * 0.6;
+      const speed = 40 + Math.random() * 40;
       addBit({
         x: event.clientX,
         y: event.clientY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         age: 0,
-        life: 0.35 + Math.random() * 0.3,
-        size: 0.9 + Math.random() * 1.1,
+        life: 0.25 + Math.random() * 0.15,
+        size: 0.7 + Math.random() * 0.5,
         tint: k % 2,
         fall: 220,
       });
@@ -545,46 +541,33 @@ export default function RooftopHome() {
 
       <header className="rh-top">
         <button
-          className="rh-tile rh-motion"
+          className="rh-slant rh-violet rh-motion"
           type="button"
           aria-label={motionLabel}
           aria-pressed={paused}
           onClick={() => setPaused(!paused)}
         >
-          <svg
-            viewBox="0 0 16 16"
-            width="24"
-            height="24"
-            shapeRendering="crispEdges"
-            aria-hidden="true"
-          >
-            <g className="rh-cloud">
-              <rect x="5" y="2" width="3" height="1" />
-              <rect x="4" y="3" width="5" height="1" />
-              <rect x="10" y="3" width="2" height="1" />
-              <rect x="3" y="4" width="10" height="1" />
-              <rect x="2" y="5" width="12" height="2" />
-            </g>
-            <rect className="rh-cloud-shade" x="3" y="7" width="10" height="1" />
-            <g className="rh-drops">
-              <rect x="4" y="9" width="1" height="2" />
-              <rect x="8" y="10" width="1" height="2" />
-              <rect x="11" y="9" width="1" height="2" />
-            </g>
-          </svg>
+          <span>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path
+                className="rh-cloud"
+                d="M6.5 16a3.5 3.5 0 0 1-.4-6.98 5 5 0 0 1 9.6-1.6A3.75 3.75 0 1 1 17.25 16z"
+              />
+              <g className="rh-drops">
+                <line x1="8.5" y1="18.5" x2="8" y2="20.5" />
+                <line x1="12.5" y1="18.5" x2="12" y2="20.5" />
+                <line x1="16.5" y1="18.5" x2="16" y2="20.5" />
+              </g>
+            </svg>
+          </span>
         </button>
         <button
-          className="rh-tile rh-lang"
+          className="rh-slant rh-violet rh-lang"
           type="button"
           aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
           onClick={toggleLanguage}
         >
-          <span className={ar ? "on" : undefined} lang="ar">
-            ع
-          </span>
-          <span className={ar ? undefined : "on"} lang="en">
-            EN
-          </span>
+          <span lang={ar ? "en" : "ar"}>{ar ? "EN" : "ع"}</span>
         </button>
       </header>
 
@@ -644,29 +627,35 @@ export default function RooftopHome() {
 
         <section className="rh-passes" aria-labelledby="rh-passes-title">
           <h2 id="rh-passes-title">
-            <span>{t("Hosting packages", "باقات الاستضافة")}</span>
+            <span className="rh-slant rh-gold">
+              <span>{t("Hosting packages", "باقات الاستضافة")}</span>
+            </span>
           </h2>
-          <div className="rh-tickets">
+          <div className="rh-packs">
             {HOSTING_PACKAGES.map((pack) => {
               const hours = (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
+              const tone = pack.id === "game-night" ? "rh-pink" : "rh-violet";
               return (
                 <Link
                   key={pack.id}
                   href={`/checkout?package=${pack.id}`}
-                  className={
-                    pack.id === "game-night"
-                      ? "rh-ticket rh-ticket-hot"
-                      : "rh-ticket"
-                  }
+                  className={`rh-slant rh-pack ${tone}`}
                 >
-                  <span className="rh-ticket-name">
-                    {ar ? pack.nameAr : pack.name}
-                  </span>
-                  <strong className="rh-ticket-hours">
-                    {hoursLabel(hours, ar)}
-                  </strong>
-                  <span className="rh-ticket-price" dir="auto">
-                    {packagePrice(pack.price, ar)}
+                  <span className="rh-pack-body">
+                    <span className="rh-pack-info">
+                      <span className="rh-pack-name">
+                        {ar ? pack.nameAr : pack.name}
+                      </span>
+                      <strong className="rh-pack-hours">
+                        {hoursLabel(hours, ar)}
+                      </strong>
+                    </span>
+                    <span className="rh-slant rh-gold rh-price">
+                      <span>
+                        <b>{pack.price}</b>
+                        <small>{ar ? "د.ك" : "KD"}</small>
+                      </span>
+                    </span>
                   </span>
                 </Link>
               );
@@ -683,10 +672,10 @@ export default function RooftopHome() {
         aria-label={t("Play", "اللعب")}
         inert={!docked}
       >
-        <Link className="rh-play" href="/host">
+        <Link className="rh-slant rh-pink rh-play" href="/host">
           <span>{t("Start playing", "ابدأ اللعب")}</span>
         </Link>
-        <Link className="rh-login" href="/account">
+        <Link className="rh-slant rh-violet rh-login" href="/account">
           <span>{t("Log in", "تسجيل الدخول")}</span>
         </Link>
       </nav>
