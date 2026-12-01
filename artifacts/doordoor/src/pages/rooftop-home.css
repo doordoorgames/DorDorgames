@@ -306,6 +306,8 @@
   justify-content: center;
   max-width: 520px;
   margin: 0 auto;
+  /* same card order in Arabic and English */
+  direction: rtl;
 }
 
 .rh-card {
@@ -501,6 +503,10 @@
 .rh-price small {
   font-size: 0.8rem;
   font-weight: 800;
+}
+
+.rh[lang="en"] .rh-price small {
+  font: 400 1.6rem/1 var(--game);
 }
 
 .rh-join {
