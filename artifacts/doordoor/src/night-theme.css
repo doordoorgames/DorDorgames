@@ -458,6 +458,11 @@
   animation: none;
 }
 
+/* keep slanted buttons and fields off the screen edge */
+.nt main {
+  padding-inline: 16px;
+}
+
 .nt-page {
   min-height: 100vh;
 }
