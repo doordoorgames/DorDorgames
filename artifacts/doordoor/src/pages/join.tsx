@@ -73,7 +73,7 @@ export default function Join() {
                   placeholder="ROOM CODE / رمز الغرفة"
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  className="w-full bg-background border-2 border-primary text-foreground font-mono p-4 text-center text-2xl uppercase focus:outline-none focus:border-accent focus:shadow-[0_0_15px_rgba(0,255,65,0.5)] transition-all placeholder:text-muted/50"
+                  className="nt-field uppercase"
                   maxLength={6}
                 />
               </div>
@@ -84,7 +84,7 @@ export default function Join() {
                   placeholder="NICKNAME / الاسم المستعار"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
-                  className="w-full bg-background border-2 border-primary text-foreground font-mono p-4 text-center text-xl focus:outline-none focus:border-accent focus:shadow-[0_0_15px_rgba(0,255,65,0.5)] transition-all placeholder:text-muted/50"
+                  className="nt-field"
                   maxLength={15}
                 />
               </div>
@@ -93,7 +93,7 @@ export default function Join() {
             <button
               type="submit"
               disabled={joinRoom.isPending}
-              className="w-full bg-primary text-primary-foreground font-mono text-xl p-4 border-2 border-primary hover:bg-transparent hover:text-primary transition-all disabled:opacity-50 shadow-[0_0_10px_rgba(255,0,255,0.5)]"
+              className="nt-btn nt-pink w-full"
             >
               {joinRoom.isPending ? "CONNECTING..." : "ENTER / دخول"}
             </button>

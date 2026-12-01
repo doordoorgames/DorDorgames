@@ -51,7 +51,7 @@ export default function AdminLogin() {
                   placeholder="USERNAME"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-background border-2 border-destructive text-destructive font-mono p-4 text-center text-xl focus:outline-none focus:shadow-[0_0_15px_rgba(255,0,0,0.5)] transition-all placeholder:text-destructive/30"
+                  className="nt-field"
                 />
               </div>
               
@@ -61,7 +61,7 @@ export default function AdminLogin() {
                   placeholder="PASSWORD"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-background border-2 border-destructive text-destructive font-mono p-4 text-center text-xl focus:outline-none focus:shadow-[0_0_15px_rgba(255,0,0,0.5)] transition-all placeholder:text-destructive/30"
+                  className="nt-field"
                 />
               </div>
             </div>
@@ -69,7 +69,7 @@ export default function AdminLogin() {
             <button
               type="submit"
               disabled={adminLogin.isPending}
-              className="w-full bg-destructive text-destructive-foreground font-mono text-xl p-4 border-2 border-destructive hover:bg-transparent hover:text-destructive transition-all disabled:opacity-50 shadow-[0_0_10px_rgba(255,0,0,0.5)]"
+              className="nt-btn nt-pink w-full"
             >
               {adminLogin.isPending ? "AUTHENTICATING..." : "LOGIN"}
             </button>

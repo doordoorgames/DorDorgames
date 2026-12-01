@@ -60,7 +60,7 @@ export default function RoomView() {
           </p>
           <button
             onClick={() => setLocation("/")}
-            className="mt-4 font-mono text-sm border border-primary text-primary px-6 py-3 hover:bg-primary hover:text-background transition-all"
+            className="nt-btn nt-violet mt-4 px-8"
           >
             BACK TO ARCADE / العودة
           </button>
@@ -95,7 +95,7 @@ export default function RoomView() {
               {room.activeGame?.logoUrl ? (
                 <img src={room.activeGame.logoUrl} alt="" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-4xl">👾</div>
+                <div className="w-full h-full flex items-center justify-center text-4xl font-mono">?</div>
               )}
             </div>
             <div>

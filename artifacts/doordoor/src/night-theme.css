@@ -1,0 +1,568 @@
+@import url("https://fonts.googleapis.com/css2?family=Lalezar&family=Noto+Sans+Arabic:wght@400;600;700;800;900&display=swap");
+
+/*
+  Night theme for every page except the homepage.
+  Same palette and button language as the homepage, no rain.
+  .dd-night  -> pages built on PublicLayout (account, pricing, checkout, host dashboard)
+  .nt        -> pages built on Layout (join, room, admin) and the 404 page
+*/
+
+/* ---------- palette, fonts and Tailwind tokens ---------- */
+
+.dd-public.dd-night,
+.nt {
+  --night: #0a0616;
+  --ink: #f3ecff;
+  --cream: #fff6cf;
+  --gold: #ffd84a;
+  --neon: #ff3ea5;
+  --line: rgba(170, 120, 255, 0.28);
+  --soft: rgba(243, 236, 255, 0.72);
+  --game: "Lalezar", "Noto Sans Arabic", Tahoma, sans-serif;
+  --mesh-pink:
+    radial-gradient(38% 60% at 22% 10%, rgba(255, 255, 255, 0.85), transparent 70%),
+    radial-gradient(42% 75% at 84% 90%, rgba(122, 44, 255, 0.9), transparent 72%),
+    radial-gradient(50% 80% at 50% 108%, #ff1f6e, transparent 72%),
+    linear-gradient(180deg, #ff88cd, #ff3ea5);
+  --mesh-violet:
+    radial-gradient(38% 60% at 22% 8%, rgba(255, 255, 255, 0.45), transparent 70%),
+    radial-gradient(42% 75% at 86% 94%, rgba(255, 62, 165, 0.55), transparent 72%),
+    radial-gradient(55% 85% at 40% 110%, #1e0a66, transparent 72%),
+    linear-gradient(180deg, #7048f2, #3b1ab0);
+  --mesh-gold:
+    radial-gradient(45% 70% at 25% 6%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(45% 85% at 86% 100%, #ffa51a, transparent 72%),
+    linear-gradient(180deg, #fff3b0, #ffd23f);
+
+  --background: 258 57% 6%;
+  --foreground: 264 100% 96%;
+  --card: 258 52% 13%;
+  --card-foreground: 264 100% 96%;
+  --popover: 258 52% 13%;
+  --popover-foreground: 264 100% 96%;
+  --primary: 328 100% 62%;
+  --primary-foreground: 48 100% 90%;
+  --secondary: 258 100% 76%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 47 100% 65%;
+  --accent-foreground: 280 70% 14%;
+  --muted: 258 48% 15%;
+  --muted-foreground: 262 45% 80%;
+  --border: 258 40% 28%;
+  --input: 258 40% 28%;
+  --ring: 328 100% 62%;
+  --destructive: 345 95% 66%;
+  --destructive-foreground: 0 0% 100%;
+
+  background:
+    radial-gradient(130% 50% at 50% 0%, #1e0c42 0%, transparent 70%),
+    var(--night);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+/* neon outline logo: the white edge of the logo lit pink */
+.dd-public.dd-night .dd-brand img,
+.nt-brand {
+  filter: drop-shadow(0 0 2px rgba(255, 62, 165, 0.95))
+    drop-shadow(0 0 10px rgba(155, 92, 255, 0.7));
+}
+
+/* ---------- PublicLayout pages ---------- */
+
+.dd-public.dd-night {
+  font-family: "Space Grotesk", "Noto Sans Arabic", sans-serif;
+}
+
+.dd-public.dd-night[lang="ar"] {
+  font-family: "Noto Sans Arabic", Tahoma, sans-serif;
+}
+
+.dd-public.dd-night h1,
+.dd-public.dd-night h2,
+.dd-public.dd-night h3 {
+  font-family: var(--game) !important;
+  font-weight: 400 !important;
+  line-height: 1.3;
+  color: var(--cream);
+  text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.7);
+}
+
+.dd-public.dd-night p {
+  color: var(--soft);
+}
+
+.dd-public.dd-night p.text-primary {
+  color: var(--neon);
+}
+
+.dd-public.dd-night a:focus-visible,
+.dd-public.dd-night button:focus-visible,
+.dd-public.dd-night summary:focus-visible {
+  outline-color: var(--gold);
+}
+
+/* header */
+.dd-public.dd-night .dd-language,
+.dd-public.dd-night .dd-menu {
+  isolation: isolate;
+  min-height: 36px;
+  padding: 5px 16px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--cream);
+  font: 400 1.1rem/1 var(--game);
+  text-shadow: 1px 1px 0 rgba(18, 3, 31, 0.8);
+}
+
+.dd-public.dd-night .dd-menu {
+  position: relative;
+  padding: 0;
+}
+
+.dd-public.dd-night .dd-language::before,
+.dd-public.dd-night .dd-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-12deg);
+  background: var(--mesh-violet);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 6px 14px -6px rgba(40, 10, 120, 0.85);
+}
+
+.dd-public.dd-night .dd-nav {
+  color: var(--ink);
+}
+
+.dd-public.dd-night .dd-nav > a {
+  font: 400 1.05rem/1.2 var(--game);
+}
+
+.dd-public.dd-night .dd-nav > a:hover,
+.dd-public.dd-night .dd-text-link:hover,
+.dd-public.dd-night .dd-footer > a:not(.dd-brand):hover {
+  color: var(--gold);
+}
+
+@media (max-width: 1100px) {
+  .dd-public.dd-night .dd-nav {
+    background: linear-gradient(180deg, #2a1466, #140a2e);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 40px -12px rgba(0, 0, 0, 0.85);
+  }
+}
+
+.dd-public.dd-night .dd-account-avatar {
+  border-radius: 0;
+  background: var(--neon);
+  color: var(--cream);
+}
+
+/* buttons: slanted, soft blurred light inside */
+.dd-public.dd-night .dd-button {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cream) !important;
+  padding-block: 13px 9px;
+  font-family: var(--game);
+  font-size: 1.05rem;
+  font-weight: 400;
+  text-shadow: 2px 2px 0 #6a0a45;
+  transition:
+    filter 0.12s,
+    translate 0.12s;
+}
+
+.dd-public.dd-night .dd-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-12deg);
+  background: var(--mesh-pink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 22px -8px rgba(255, 62, 165, 0.7);
+}
+
+.dd-public.dd-night .dd-button:hover {
+  background: transparent;
+  transform: none;
+  filter: brightness(1.08);
+}
+
+.dd-public.dd-night .dd-button:active {
+  translate: 0 2px;
+  filter: brightness(1.12);
+}
+
+.dd-public.dd-night .dd-button:disabled {
+  opacity: 0.5;
+  filter: none;
+  translate: none;
+}
+
+.dd-public.dd-night .dd-secondary {
+  text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.8);
+}
+
+.dd-public.dd-night .dd-secondary::before {
+  background: var(--mesh-violet);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 22px -8px rgba(40, 10, 120, 0.85);
+}
+
+.dd-public.dd-night .dd-danger {
+  color: #ffb3cd !important;
+}
+
+/* panels and fields */
+.dd-public.dd-night .dd-panel,
+.dd-public.dd-night .dd-order {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(46, 22, 104, 0.82), rgba(16, 8, 38, 0.94));
+  box-shadow:
+    0 30px 60px -24px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dd-public.dd-night .dd-field,
+.dd-public.dd-night .dd-form-grid input {
+  min-height: 48px;
+  border: 1px solid rgba(170, 120, 255, 0.38);
+  border-radius: 0;
+  background: rgba(8, 4, 20, 0.55);
+  color: var(--ink);
+}
+
+.dd-public.dd-night .dd-field::placeholder,
+.dd-public.dd-night .dd-form-grid input::placeholder {
+  color: rgba(243, 236, 255, 0.42);
+}
+
+.dd-public.dd-night .dd-field:focus,
+.dd-public.dd-night .dd-field:focus-visible,
+.dd-public.dd-night .dd-form-grid input:focus-visible {
+  outline: none;
+  border-color: var(--neon);
+  box-shadow: 0 0 0 2px rgba(255, 62, 165, 0.3);
+}
+
+/* small labels and links */
+.dd-public.dd-night .dd-eyebrow,
+.dd-public.dd-night .dd-page-intro strong,
+.dd-public.dd-night .dd-pricing-note strong,
+.dd-public.dd-night .dd-bonus,
+.dd-public.dd-night .dd-notice {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.dd-public.dd-night .dd-text-link {
+  color: var(--ink);
+}
+
+/* pricing cards */
+.dd-public.dd-night .dd-package {
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(64, 32, 150, 0.85), rgba(22, 10, 56, 0.95));
+  box-shadow:
+    0 24px 40px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.dd-public.dd-night .dd-package.recommended {
+  background: linear-gradient(180deg, rgba(150, 24, 110, 0.88), rgba(40, 10, 56, 0.96));
+  box-shadow:
+    0 24px 40px -20px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 62, 165, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.dd-public.dd-night .dd-package.ultimate {
+  box-shadow:
+    0 24px 40px -20px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 216, 74, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.dd-public.dd-night .dd-package::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+}
+
+.dd-public.dd-night .dd-package-top,
+.dd-public.dd-night .dd-package-label,
+.dd-public.dd-night .dd-block-visual > span,
+.dd-public.dd-night .dd-hours span,
+.dd-public.dd-night .dd-package li {
+  color: var(--soft);
+}
+
+.dd-public.dd-night .recommended .dd-package-label {
+  color: #ffc2e2;
+}
+
+.dd-public.dd-night .ultimate .dd-package-label {
+  color: var(--gold);
+}
+
+.dd-public.dd-night .dd-package-icon,
+.dd-public.dd-night .ultimate .dd-package-icon {
+  border: 0;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--cream);
+}
+
+.dd-public.dd-night .dd-package li svg {
+  color: var(--neon);
+}
+
+.dd-public.dd-night .dd-price {
+  color: var(--gold);
+  font-family: var(--game);
+  font-weight: 400;
+  text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.7);
+}
+
+.dd-public.dd-night .dd-hours {
+  color: var(--cream);
+  font-family: var(--game);
+  font-weight: 400;
+}
+
+.dd-public.dd-night .dd-hours span {
+  font-family: "Noto Sans Arabic", "Space Grotesk", sans-serif;
+}
+
+.dd-public.dd-night .dd-block-visual {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.dd-public.dd-night .dd-block-tokens > span {
+  border: 0;
+  border-radius: 0;
+  background: rgba(155, 92, 255, 0.4);
+  color: var(--cream);
+}
+
+.dd-public.dd-night .dd-block-tokens > .bonus {
+  background: rgba(255, 216, 74, 0.3);
+  color: var(--gold);
+}
+
+.dd-public.dd-night .dd-pricing-note p {
+  color: var(--soft);
+}
+
+/* checkout and payment result */
+.dd-public.dd-night .dd-order > svg,
+.dd-public.dd-night .dd-order .dd-total dd,
+.dd-public.dd-night .dd-blocks dd {
+  color: var(--gold);
+}
+
+.dd-public.dd-night .dd-order-meta,
+.dd-public.dd-night .dd-facts dt,
+.dd-public.dd-night .dd-form-grid label {
+  color: var(--soft);
+}
+
+.dd-public.dd-night .dd-facts > div,
+.dd-public.dd-night .dd-blocks,
+.dd-public.dd-night .dd-blocks dl > div,
+.dd-public.dd-night .dd-purchase-details,
+.dd-public.dd-night .dd-purchase-information,
+.dd-public.dd-night .dd-purchase-information details,
+.dd-public.dd-night .dd-faq,
+.dd-public.dd-night .dd-faq details,
+.dd-public.dd-night .dd-footer {
+  border-color: rgba(170, 120, 255, 0.2);
+}
+
+.dd-public.dd-night .dd-order .dd-total {
+  border-top-color: rgba(255, 62, 165, 0.45);
+}
+
+.dd-public.dd-night summary {
+  color: var(--cream);
+}
+
+/* host dashboard */
+.dd-public.dd-night .dd-dashboard-choice {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+}
+
+.dd-public.dd-night .dd-dashboard-choice:hover,
+.dd-public.dd-night .dd-dashboard-choice[aria-pressed="true"] {
+  border-color: var(--neon);
+  background: rgba(255, 62, 165, 0.14);
+}
+
+/* footer */
+.dd-public.dd-night .dd-footer {
+  color: var(--soft);
+}
+
+.dd-public.dd-night .dd-footer p {
+  color: var(--soft);
+}
+
+/* toasts sit outside the page, so they use plain colours */
+.dd-site-toast {
+  border-color: rgba(170, 120, 255, 0.35);
+  border-radius: 0;
+  background: #1a0c3d;
+  color: #f3ecff;
+}
+
+.dd-site-toast.destructive {
+  border-color: rgba(255, 62, 165, 0.6);
+  background: #3a0a2e;
+  color: #ffd0e4;
+}
+
+/* ---------- Layout pages (join, room, admin) and 404 ---------- */
+
+.nt {
+  font-family: "Noto Sans Arabic", "Space Grotesk", sans-serif;
+}
+
+.nt .font-mono,
+.nt .font-sans,
+.nt .arabic-text {
+  font-family: var(--game) !important;
+  font-weight: 400;
+  letter-spacing: 0 !important;
+}
+
+.nt h1,
+.nt h2 {
+  color: var(--cream);
+  text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.7);
+}
+
+.nt .animate-glow-pulse {
+  animation: none;
+}
+
+.nt-page {
+  min-height: 100vh;
+}
+
+.nt-card {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(46, 22, 104, 0.82), rgba(16, 8, 38, 0.94));
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.85);
+}
+
+.nt-title {
+  font: 400 3rem/1.1 var(--game);
+  color: var(--cream);
+  text-shadow: 3px 3px 0 #6a0a45;
+}
+
+.nt-field {
+  width: 100%;
+  padding: 16px 16px 12px;
+  border: 1px solid rgba(170, 120, 255, 0.38);
+  border-radius: 0;
+  background: rgba(8, 4, 20, 0.55);
+  color: var(--ink);
+  font: 400 1.35rem/1.2 var(--game);
+  text-align: center;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.nt-field::placeholder {
+  color: rgba(243, 236, 255, 0.4);
+}
+
+.nt-field:focus {
+  outline: none;
+  border-color: var(--neon);
+  box-shadow: 0 0 0 2px rgba(255, 62, 165, 0.3);
+}
+
+.nt-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  min-height: 56px;
+  padding: 12px 22px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cream);
+  font: 400 1.35rem/1 var(--game);
+  text-shadow: 2px 2px 0 #6a0a45;
+  cursor: pointer;
+  transition:
+    filter 0.12s,
+    translate 0.12s;
+}
+
+.nt-btn.w-full {
+  display: grid;
+}
+
+.nt-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-12deg);
+  background: var(--mesh-pink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 22px -8px rgba(255, 62, 165, 0.7);
+}
+
+.nt-btn.nt-violet {
+  font-size: 1.1rem;
+  text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.8);
+}
+
+.nt-btn.nt-violet::before {
+  background: var(--mesh-violet);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 22px -8px rgba(40, 10, 120, 0.85);
+}
+
+.nt-btn:hover {
+  filter: brightness(1.08);
+}
+
+.nt-btn:active {
+  translate: 0 2px;
+  filter: brightness(1.12);
+}
+
+.nt-btn:disabled {
+  opacity: 0.5;
+  filter: none;
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-public.dd-night .dd-button,
+  .nt-btn {
+    transition: none;
+  }
+}

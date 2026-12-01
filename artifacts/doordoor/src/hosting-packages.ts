@@ -30,10 +30,5 @@ export const HOSTING_PACKAGES = [
 
 export const HOURS_PER_BLOCK = 2;
 export function packagePrice(price: number, arabic: boolean) {
-  return new Intl.NumberFormat(arabic ? "ar-KW" : "en-KW", {
-    style: "currency",
-    currency: "KWD",
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(price);
+  return `${price} ${arabic ? "د.ك" : "KD"}`;
 }

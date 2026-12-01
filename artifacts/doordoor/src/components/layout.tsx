@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BottomNav } from "./bottom-nav";
+import "@/night-theme.css";
 
 interface LayoutProps {
   children: ReactNode;
@@ -15,10 +16,10 @@ export function Layout({ children, showHeader = true, headerTitle, wide = false 
 
   return (
     <div
+      className="nt"
       style={{
         minHeight: "100%",
         height: "100%",
-        background: "#080808",
         display: "flex",
         justifyContent: "center",
         width: "100%",
@@ -32,8 +33,6 @@ export function Layout({ children, showHeader = true, headerTitle, wide = false 
           display: "flex",
           flexDirection: "column",
           position: "relative",
-          background: "#080808",
-          boxShadow: "0 0 60px rgba(120,0,180,0.12)",
         }}
       >
         {/* Top header - hidden on home, shown on inner pages */}
@@ -46,35 +45,27 @@ export function Layout({ children, showHeader = true, headerTitle, wide = false 
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              padding: "14px 16px",
-              background: "rgba(8,8,8,0.92)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-              borderBottom: "1px solid rgba(180,0,255,0.15)",
+              padding: "10px 16px",
+              background: "rgba(10,6,22,0.92)",
+              borderBottom: "1px solid rgba(170,120,255,0.22)",
             }}
           >
             <Link href="/">
-              <span
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "18px",
-                  letterSpacing: "0.06em",
-                  color: "#ff00ff",
-                  textShadow: "0 0 12px #ff00ff88",
-                  cursor: "pointer",
-                }}
-              >
-                dordor.games
-              </span>
+              <img
+                className="nt-brand"
+                src="/images/logo.png"
+                alt="دور دور"
+                width={52}
+                height={52}
+                style={{ cursor: "pointer" }}
+              />
             </Link>
             {headerTitle && (
               <span
                 style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "10px",
-                  color: "rgba(200,180,220,0.6)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.15em",
+                  fontFamily: "var(--game)",
+                  fontSize: "15px",
+                  color: "rgba(243,236,255,0.7)",
                 }}
               >
                 {headerTitle}
