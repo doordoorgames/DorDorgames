@@ -1,700 +1,538 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;550;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;800;900&display=swap");
 
-.rooftop-home {
+/* ---------- base ---------- */
+
+.rh {
+  --night: #0a0616;
+  --ink: #f3ecff;
+  --neon: #ff3ea5;
+  --violet: #9b5cff;
+  position: relative;
+  min-height: 100svh;
+  overflow-x: clip;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(130% 55% at 50% 0%, #1e0c42 0%, transparent 70%),
+    var(--night);
+  color: var(--ink);
   color-scheme: dark;
-  --rosewood: #392550;
-  --plum: #594173;
-  --shell: #f3c9d8;
-  --pink: #ff75ad;
-  --rail: #9b7bbb;
-  --camera-x: 0px;
-  --camera-y: 0px;
+  font:
+    16px/1.5 "Noto Sans Arabic",
+    Tahoma,
+    sans-serif;
 }
-.rooftop-home {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-  & {
-    min-height: 100vh;
-    background: var(--rosewood);
-    color: var(--shell);
-    font:
-      16px/1.65 "Noto Sans Arabic",
-      Tahoma,
-      sans-serif;
-  }
-  &[lang="en"] {
-    font-family: "Space Grotesk", Arial, sans-serif;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
-  }
-  button,
-  h1,
-  h2 {
-    font-family: inherit;
-  }
-  a:focus-visible,
-  button:focus-visible {
-    outline: 2px solid var(--pink);
-    outline-offset: 4px;
-  }
-  .top {
-    position: relative;
-    z-index: 4;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    direction: ltr;
-    align-items: center;
-    padding: 10px max(16px, calc((100vw - 1140px) / 2));
-    gap: 10px;
-    background: #432f5b;
-    border-bottom: 1px solid var(--rail);
-  }
-  .wordmark {
-    font:
-      700 16px/1 "Space Grotesk",
-      sans-serif;
-    letter-spacing: 0.09em;
-    white-space: nowrap;
-  }
-  .wordmark em {
-    color: var(--pink);
-    font-style: normal;
-  }
-  .top button {
-    min-height: 40px;
-    border: 1px solid var(--rail);
-    background: #52396c;
-    color: var(--shell);
-    cursor: pointer;
-  }
-  .language {
-    justify-self: end;
-    padding: 3px 12px;
-    font:
-      600 0.86rem "Space Grotesk",
-      sans-serif;
-  }
-  .motion {
-    width: 42px;
-    display: grid;
-    place-items: center;
-  }
-  .motion-mark {
-    width: 12px;
-    height: 12px;
-    border-inline: 3px solid currentColor;
-  }
-  [aria-pressed="true"] .motion-mark {
-    width: 0;
-    height: 0;
-    border: 6px solid transparent;
-    border-right: 0;
-    border-left: 9px solid currentColor;
-  }
-  .rain {
-    width: 100%;
-    height: 100%;
-    position: fixed;
-    inset: 0;
-    z-index: 5;
-    pointer-events: none;
-    mix-blend-mode: screen;
-    opacity: 0.78;
-  }
-  .opening {
-    position: relative;
-    overflow: hidden;
-    background: var(--plum);
-  }
-  .city {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    justify-items: center;
-    overflow: hidden;
-    background: #503764;
-  }
-  .city::before {
-    position: absolute;
-    z-index: -1;
-    inset: -12%;
-    content: "";
-    background:
-      linear-gradient(90deg, #74519783, #795ca555),
-      url("/images/hero-city.jpg") center 56% / cover;
-    filter: blur(26px);
-    transform: translate(var(--camera-x), var(--camera-y)) scale(1.12);
-  }
-  .city > .photo {
-    width: min(100%, 650px);
-  }
-  .city img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  .mist {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    mask-image: linear-gradient(0deg, #000, #0000 24%);
-  }
-  .mist::before,
-  .mist::after {
-    content: "";
-    position: absolute;
-    inset: auto -26% -42% -26%;
-    height: 78%;
-    background:
-      radial-gradient(ellipse at 30% 48%, #c6a1ee70 0%, transparent 56%),
-      radial-gradient(ellipse at 74% 51%, #b697e765, transparent 57%);
-    filter: blur(18px);
-    animation: drift 11s ease-in-out infinite alternate;
-    mix-blend-mode: screen;
-  }
-  .mist::after {
-    animation-direction: alternate-reverse;
-    animation-duration: 16s;
-    opacity: 0.56;
-  }
-  .ledge {
-    min-height: 450px;
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    align-items: end;
-    overflow: hidden;
-    background: #77558f;
-  }
-  .landing-backdrop {
-    position: absolute;
-    z-index: -2;
-    inset: -24px;
-    background:
-      linear-gradient(0deg, #4f3a6de8 7%, #6c5285a6 34%, #75549308 70%),
-      url("/images/rooftop-purple.webp") center 53% / cover no-repeat;
-    transform: translate(
-        calc(var(--camera-x) * 0.54),
-        calc(var(--camera-y) * 0.58)
-      )
-      scale(1.03);
-  }
-  .steam {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .steam i {
-    position: absolute;
-    bottom: 17%;
-    left: -9%;
-    width: 60%;
-    height: 25%;
-    background: radial-gradient(ellipse, #dabff49c, transparent 65%);
-    filter: blur(10px);
-    animation: steam-rise 7s ease-out infinite;
-    opacity: 0;
-  }
-  .steam i:nth-child(2) {
-    animation-delay: -2.4s;
-    left: -3%;
-    bottom: 20%;
-  }
-  .steam i:nth-child(3) {
-    animation-delay: -4.8s;
-    left: -8%;
-    bottom: 14%;
-  }
-  @keyframes drift {
-    to {
-      transform: translate(15%, -7%) skewX(-13deg) scale(1.13);
-    }
-  }
-  @keyframes steam-rise {
-    0% {
-      transform: translate(0, 24%) scale(0.68);
-      opacity: 0;
-    }
-    30% {
-      opacity: 0.8;
-    }
-    100% {
-      transform: translate(38%, -110%) scale(1.28);
-      opacity: 0;
-    }
-  }
-  .porch {
-    width: min(100%, 1180px);
-    margin-inline: auto;
-    padding: 125px 20px 26px;
-    display: grid;
-    gap: 16px;
-    align-items: end;
-  }
-  .copy h1 {
-    margin: 0 0 10px;
-    font-size: clamp(2.55rem, 10vw, 5.75rem);
-    font-weight: 900;
-    line-height: 1.13;
-    letter-spacing: -0.045em;
-    text-shadow: 0 2px 14px #45345f;
-  }
-  &[lang="ar"] .copy h1 {
-    letter-spacing: -0.02em;
-  }
-  .copy h1 strong {
-    display: block;
-    color: #ff96bd;
-    font-weight: 900;
-  }
-  .copy p {
-    margin: 0;
-    max-width: 40ch;
-    color: var(--shell);
-    font-size: 1rem;
-    text-shadow: 0 1px 7px #47355e;
-  }
-  .actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    min-width: 0;
-  }
-  .action {
-    min-height: 48px;
-    display: grid;
-    place-items: center;
-    text-align: center;
-    padding: 7px 9px;
-    font-weight: 800;
-    font-size: 0.9rem;
-    border: 1px solid #c1a2e1;
-    transition:
-      background 0.2s,
-      color 0.2s,
-      transform 0.2s;
-    cursor: pointer;
-  }
-  .action:hover {
-    transform: translateY(-3px);
-  }
-  .primary {
-    background: #c9a1f2;
-    border-color: #c9a1f2;
-    color: #4a193b;
-    clip-path: polygon(
-      0 0,
-      calc(100% - 11px) 0,
-      100% 11px,
-      100% 100%,
-      11px 100%,
-      0 calc(100% - 11px)
-    );
-  }
-  .primary:hover {
-    background: #e3c4ff;
-  }
-  .secondary {
-    background: #5b447b;
-    color: var(--shell);
-  }
-  .secondary:hover {
-    background: #755b9c;
-  }
-  .games {
-    position: relative;
-    margin: auto;
-    padding: 34px max(16px, calc((100vw - 1140px) / 2)) 48px;
-    background:
-      repeating-linear-gradient(
-        105deg,
-        transparent 0 38px,
-        #9774b833 39px 40px,
-        transparent 41px 59px
-      ),
-      linear-gradient(160deg, #544071, #70568d);
-  }
-  .games h2 {
-    font-size: clamp(1.7rem, 4.6vw, 3rem);
-    margin: 0 0 14px;
-  }
-  .posters {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: calc((100% - 18px) / 3);
-    gap: 9px;
-    align-items: start;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding: 5px 0 8px;
-  }
-  .posters a {
-    scroll-snap-align: start;
-    position: relative;
-    display: block;
-    border: 1px solid #ad90cb;
-    background: #533f72;
-    color: var(--shell);
-    transition: transform 0.2s;
-  }
-  .posters a:nth-child(2) {
-    margin-top: 15px;
-  }
-  .posters a:hover {
-    transform: translateY(-5px);
-  }
-  .posters img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2/3;
-    object-fit: contain;
-  }
-  .posters span {
-    display: block;
-    padding: 6px;
-    font-weight: 800;
-    font-size: clamp(0.75rem, 2.8vw, 1rem);
-  }
-  &.motion-paused .mist::before,
-  &.motion-paused .mist::after,
-  &.motion-paused .steam i {
-    animation-play-state: paused;
-  }
-  @media (min-width: 770px) {
-    .city > .photo {
-      mask-image: linear-gradient(
-        90deg,
-        transparent,
-        #000 6%,
-        #000 94%,
-        transparent
-      );
-    }
-    .ledge {
-      min-height: 520px;
-    }
-    .porch {
-      grid-template-columns: minmax(0, 1fr) minmax(240px, 350px);
-      padding: 180px 20px 42px;
-    }
-    .posters {
-      max-width: 735px;
-      gap: 18px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mist::before,
-    .mist::after,
-    .steam i {
-      animation: none;
-    }
-    .action:hover,
-    .posters a:hover {
-      transform: none;
-    }
-  }
 
-  /* The scenes overlap in document flow so the concrete dissolves into sky. */
-  .scenes {
-    --overlap: clamp(58px, 16vw, 156px);
-    --tint: #5b487a;
-    position: relative;
-    overflow: hidden;
-    background: #302940;
+.rh[lang="en"] {
+  font-family: "Space Grotesk", "Noto Sans Arabic", Arial, sans-serif;
+}
+
+.rh *,
+.rh *::before,
+.rh *::after {
+  box-sizing: border-box;
+}
+
+.rh a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rh button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rh a:focus-visible,
+.rh button:focus-visible {
+  outline: 2px solid var(--neon);
+  outline-offset: 3px;
+}
+
+.rh-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* ---------- header ---------- */
+
+.rh-top {
+  position: absolute;
+  z-index: 7;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(10px, env(safe-area-inset-top)) 12px 0;
+  direction: ltr;
+}
+
+.rh-top button {
+  height: 34px;
+  min-width: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(190, 150, 255, 0.32);
+  border-radius: 999px;
+  background: rgba(10, 6, 22, 0.55);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.rh-top button:hover {
+  border-color: var(--neon);
+  background: rgba(40, 12, 60, 0.75);
+}
+
+.rh-lang {
+  padding: 0 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.rh-motion i {
+  width: 10px;
+  height: 11px;
+  border-inline: 3px solid currentColor;
+}
+
+.rh-motion[aria-pressed="true"] i {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border: 6px solid transparent;
+  border-right: 0;
+  border-left: 9px solid currentColor;
+}
+
+/* ---------- neon sign ---------- */
+
+.rh-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+}
+
+.rh-sky {
+  position: absolute;
+  z-index: -1;
+  inset: -10%;
+  background: url("/images/hero-city.jpg") center 40% / cover;
+  filter: blur(30px) brightness(0.5);
+}
+
+.rh-sign {
+  display: block;
+  width: 100%;
+  height: auto;
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
+  animation:
+    rh-power 1.6s linear both,
+    rh-buzz 8s 1.6s linear infinite;
+}
+
+@keyframes rh-power {
+  0%,
+  12% {
+    filter: brightness(0.12) saturate(0.6);
   }
-  .city img {
-    filter: saturate(0.81) brightness(0.98);
+  13% {
+    filter: brightness(1.1) saturate(1.05);
   }
-  .opening {
-    overflow: visible;
+  17% {
+    filter: brightness(0.2) saturate(0.6);
   }
-  .opening .city {
-    margin-bottom: calc(-1 * clamp(22px, 6vw, 45px));
+  21% {
+    filter: brightness(1);
   }
-  .ledge {
-    min-height: clamp(490px, 70svh, 730px);
-    background: transparent;
-    overflow: visible;
+  27% {
+    filter: brightness(0.35);
   }
-  .landing-backdrop,
-  .moon-roofs::before,
-  .games::before {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    content: "";
-    pointer-events: none;
-    background-position: center;
-    background-size: cover;
-    filter: saturate(0.68);
+  30% {
+    filter: brightness(1.12) saturate(1.08);
   }
-  .landing-backdrop {
-    mask-image: linear-gradient(180deg, transparent, #000 55px);
-    background-position: center 58%;
+  100% {
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@keyframes rh-buzz {
+  0%,
+  90%,
+  100% {
+    filter: brightness(1);
+  }
+  91% {
+    filter: brightness(0.62);
+  }
+  92% {
+    filter: brightness(1.08);
+  }
+  94% {
+    filter: brightness(0.74);
+  }
+  95.5% {
+    filter: brightness(1);
+  }
+}
+
+/* ---------- game cards ---------- */
+
+.rh-deck {
+  position: relative;
+  z-index: 2;
+  margin-top: clamp(-96px, -19vw, -60px);
+  padding: 0 10px;
+}
+
+.rh-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.rh-card {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: 0 0 31.5%;
+  margin: 0 0.6%;
+  rotate: var(--r);
+  transition:
+    rotate 0.3s,
+    scale 0.3s;
+}
+
+.rh-card:nth-child(n + 4) {
+  margin-top: -7%;
+}
+
+.rh-card:hover,
+.rh-card:focus-visible,
+.rh-card:active {
+  z-index: 3;
+  rotate: 0deg;
+  scale: 1.06;
+}
+
+.rh-card-face {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  background: #1a0f33;
+  box-shadow:
+    0 14px 26px -8px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 0 22px -6px rgba(176, 84, 255, 0.6);
+  animation: rh-deal 0.75s cubic-bezier(0.2, 0.85, 0.25, 1.12) both;
+  animation-delay: calc(0.55s + var(--i) * 95ms);
+}
+
+.rh-card-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+/* passing light across each card */
+.rh-card-face::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 58%
+  );
+  mix-blend-mode: screen;
+  translate: -100% 0;
+  animation: rh-sheen 7s ease-in-out infinite;
+  animation-delay: calc(2.4s + var(--i) * 1.1s);
+}
+
+@keyframes rh-deal {
+  from {
+    opacity: 0;
+    transform: translateY(46vh) rotate(calc(var(--r) * -4)) scale(0.7);
+  }
+  to {
+    opacity: 1;
     transform: none;
   }
-  .ledge::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(
-      180deg,
-      #5b487a15 16%,
-      transparent 48%,
-      #3628414a 75%,
-      #382a481a
-    );
-    pointer-events: none;
-  }
-  .porch {
-    padding-block-end: calc(var(--overlap) + 40px);
-  }
-  .moon-roofs {
-    position: relative;
-    isolation: isolate;
-    margin-top: calc(-1 * var(--overlap));
-    min-height: clamp(360px, 59svh, 620px);
-  }
-  .moon-roofs::before {
-    background-image:
-      linear-gradient(172deg, #7d69a34d, #5b487a0a 48%, #68577f44),
-      url("/images/rooftop-moon.webp");
-    background-position: center top;
-    mask-image: linear-gradient(180deg, transparent, #000 var(--overlap));
-  }
-  .games {
-    isolation: isolate;
-    margin-top: calc(-1 * var(--overlap));
-    min-height: clamp(570px, 76svh, 790px);
-    display: flex;
-    justify-content: flex-end;
-    flex-direction: column;
-    padding-top: calc(var(--overlap) + 218px);
-    padding-bottom: 38px;
-    background: transparent;
-  }
-  .games::before {
-    background-image:
-      linear-gradient(
-        180deg,
-        #6c578e4f 6%,
-        #6d56852b 47%,
-        #493750a8 82%,
-        #392940
-      ),
-      url("/images/rooftop-party.webp");
-    background-position: center 50%;
-    mask-image: linear-gradient(180deg, transparent, #000 var(--overlap));
-  }
-  .posters a {
-    background: #4e3d63;
-    border-color: #9479aa;
-  }
-  .posters a:nth-child(2) {
-    margin-top: 10px;
-  }
-  .posters img {
-    filter: saturate(0.88);
-  }
-  .rain {
-    opacity: 0.72;
-  }
-  @media (min-width: 770px) {
-    .landing-backdrop {
-      background-position: center 61%;
-    }
-    .moon-roofs::before {
-      background-position: center 24%;
-    }
-    .games::before {
-      background-position: center 56%;
-    }
-    .games {
-      align-items: flex-start;
-    }
-    .posters {
-      width: min(100%, 560px);
-    }
-  }
+}
 
-  .photo {
-    position: relative;
-    isolation: isolate;
+@keyframes rh-sheen {
+  0% {
+    translate: -100% 0;
   }
-  .photo::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: #8f72b6;
-    mix-blend-mode: color;
-    opacity: 0.16;
-  }
-  .landing-backdrop,
-  .moon-roofs::before,
-  .games::before {
-    background-blend-mode: color, normal, normal;
-  }
-  .landing-backdrop {
-    background-image:
-      linear-gradient(#8f72b632, #8f72b632),
-      linear-gradient(0deg, #4f3a6de8 7%, #6c5285a6 34%, #75549308 70%),
-      url("/images/rooftop-purple.webp");
-  }
-  .moon-roofs::before {
-    background-image:
-      linear-gradient(#8f72b632, #8f72b632),
-      linear-gradient(172deg, #7d69a34d, #5b487a0a 48%, #68577f44),
-      url("/images/rooftop-moon.webp");
-  }
-  .games::before {
-    background-image:
-      linear-gradient(#8f72b632, #8f72b632),
-      linear-gradient(
-        180deg,
-        #6c578e4f 6%,
-        #6d56852b 47%,
-        #493750a8 82%,
-        #392940
-      ),
-      url("/images/rooftop-party.webp");
-  }
-  .utility {
-    display: flex;
-    gap: 18px;
-    flex-wrap: wrap;
-    margin-top: 16px;
-    font-size: 0.875rem;
-  }
-  .utility a {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .utility a:hover {
-    color: var(--pink);
-  }
-  .how-to-play {
-    margin-top: 14px;
-    font-size: 0.875rem;
-  }
-  .how-to-play summary {
-    cursor: pointer;
-  }
-  .how-to-play p {
-    max-width: 42ch;
-    margin: 6px 0 0;
+  16%,
+  100% {
+    translate: 100% 0;
   }
 }
 
-.rooftop-home {
-  .top {
-    grid-template-columns: 1fr 1fr;
-    padding-block: 5px;
-    border-bottom: 0;
-  }
+/* ---------- packages ---------- */
 
-  .top button {
-    border: 0;
-    background: transparent;
-  }
+.rh-passes {
+  position: relative;
+  isolation: isolate;
+  margin-top: 22px;
+  padding: 22px 12px 28px;
+}
 
-  .top button:hover {
-    background: #52396c;
-  }
+.rh-passes::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      var(--night) 0%,
+      rgba(10, 6, 22, 0.3) 32%,
+      rgba(10, 6, 22, 0.55) 72%,
+      var(--night) 100%
+    ),
+    url("/images/rooftop-moon.webp") center 18% / cover;
+}
 
-  .ledge {
-    min-height: 0;
-  }
+.rh-passes h2 {
+  max-width: 520px;
+  margin: 0 auto 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  text-shadow: 0 0 16px rgba(255, 62, 165, 0.6);
+}
 
-  .porch {
-    display: block;
-    padding: 24px 16px 10px;
-  }
+.rh-tickets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto;
+}
 
-  .actions {
-    width: min(100%, 450px);
-    margin-inline: auto;
-  }
+.rh-ticket {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 118px;
+  padding: 11px 10px;
+  border: 1px solid rgba(170, 120, 255, 0.4);
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(38, 18, 78, 0.92),
+    rgba(14, 7, 32, 0.96)
+  );
+  transition:
+    translate 0.2s,
+    border-color 0.2s;
+}
 
-  .action {
-    min-height: 44px;
-    border: 0;
-    border-radius: 0;
-    background: #c9a1f2;
-    color: #38224d;
-  }
+.rh-ticket:hover,
+.rh-ticket:active {
+  translate: 0 -3px;
+  border-color: var(--neon);
+}
 
-  .action:hover {
-    background: #dec0f9;
-  }
+.rh-ticket-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #cdb8ff;
+}
 
-  .games {
-    min-height: 0;
-    display: block;
+.rh-ticket-hours {
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(190, 150, 255, 0.35);
+  font-size: 1.18rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.rh-ticket-price {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #ff7cc2;
+}
+
+.rh-ticket-hot {
+  border-color: rgba(255, 62, 165, 0.85);
+  background: linear-gradient(
+    180deg,
+    rgba(84, 16, 78, 0.92),
+    rgba(20, 6, 34, 0.96)
+  );
+  box-shadow: 0 0 22px -4px rgba(255, 62, 165, 0.55);
+}
+
+.rh-join {
+  display: block;
+  width: max-content;
+  margin: 16px auto 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(217, 200, 255, 0.4);
+  font-size: 0.88rem;
+  color: #d9c8ff;
+}
+
+.rh-join:hover {
+  color: var(--neon);
+  border-color: var(--neon);
+}
+
+/* ---------- play dock ---------- */
+
+.rh-dock {
+  position: fixed;
+  z-index: 8;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 8px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 18px 12px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(
+    180deg,
+    rgba(10, 6, 22, 0),
+    rgba(10, 6, 22, 0.94) 38%
+  );
+  translate: 0 110%;
+  transition: translate 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.rh-docked .rh-dock {
+  translate: 0 0;
+}
+
+.rh-play,
+.rh-login {
+  min-height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.rh-play {
+  background: var(--neon);
+  color: #1c0420;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+    0 0 26px rgba(255, 62, 165, 0.55);
+  animation: rh-glow 2.6s ease-in-out infinite;
+}
+
+.rh-login {
+  border: 1.5px solid rgba(170, 120, 255, 0.65);
+  background: rgba(22, 10, 48, 0.9);
+  color: var(--ink);
+}
+
+.rh-play:active,
+.rh-login:active {
+  scale: 0.97;
+}
+
+@keyframes rh-glow {
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+      0 0 38px rgba(255, 62, 165, 0.8);
+  }
+}
+
+/* ---------- paused / reduced motion ---------- */
+
+.rh-still .rh-sign,
+.rh-still .rh-card-face::after,
+.rh-still .rh-play {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-sign,
+  .rh-card-face,
+  .rh-card-face::after,
+  .rh-play {
+    animation: none;
+  }
+  .rh-card,
+  .rh-dock,
+  .rh-ticket {
+    transition: none;
+  }
+}
+
+/* ---------- wide screens ---------- */
+
+@media (min-width: 760px) {
+  .rh-sign {
+    width: min(100%, 640px, calc(82svh * 1.109));
+    -webkit-mask-image: radial-gradient(
+      ellipse 64% 72% at 50% 46%,
+      #000 55%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 64% 72% at 50% 46%,
+      #000 55%,
+      transparent 100%
+    );
+  }
+  .rh-deck {
+    margin-top: -150px;
+  }
+  .rh-cards {
+    max-width: 980px;
+  }
+  .rh-card {
+    flex: 0 1 180px;
+    margin: 0 -4px;
+  }
+  .rh-card:nth-child(n + 4) {
     margin-top: 0;
-    padding-top: 10px;
-    padding-bottom: 20px;
   }
-
-  .games::before {
-    mask-image: linear-gradient(transparent, #000 32px);
+  .rh-passes {
+    margin-top: 44px;
+    padding: 44px 16px 56px;
   }
-
-  .posters {
-    width: 100%;
-    max-width: 830px;
-    margin-inline: auto;
-    display: grid;
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    overflow: visible;
-    padding: 0;
+  .rh-passes h2,
+  .rh-tickets {
+    max-width: 640px;
   }
-
-  .posters a,
-  .posters a:nth-child(2) {
-    margin: 0;
-    border: 0;
-    background: transparent;
+  .rh-passes h2 {
+    font-size: 1.2rem;
   }
-
-  .posters img {
-    object-fit: cover;
-    object-position: center top;
+  .rh-tickets {
+    gap: 14px;
   }
-
-  .utility,
-  .how-to-play {
-    max-width: 830px;
-    margin-inline: auto;
+  .rh-ticket {
+    min-height: 150px;
+    padding: 18px 16px;
   }
-
-  .moon-roofs {
-    margin-top: 0;
-    min-height: clamp(88px, 18vw, 180px);
-  }
-
-  .moon-roofs::before {
-    background-position: center 26%;
-    mask-image: linear-gradient(transparent, #000 32px);
-  }
-
-  @media (min-width: 770px) {
-    .posters {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
-    }
+  .rh-ticket-hours {
+    font-size: 1.5rem;
   }
 }
