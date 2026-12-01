@@ -50,7 +50,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           action: "signup",
-          theme: "dark",
+          theme: "light",
           size: "flexible",
           callback: (token: string) => {
             setUnavailable(false);

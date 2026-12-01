@@ -1,3 +1,4 @@
+import { SiteLanguageProvider } from "@/components/site-language";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -7,10 +8,10 @@ import { setBaseUrl } from "@workspace/api-client-react";
 import NotFound from "@/pages/not-found";
 import {
   PaymentResult,
-  PublicHome as Home,
   Pricing,
   Purchase,
 } from "@/pages/public-site";
+import RooftopHome from "@/pages/rooftop-home";
 import Join from "@/pages/join";
 import Host from "@/pages/host";
 import Account from "@/pages/account";
@@ -41,7 +42,7 @@ function Router() {
     <AnimatePresence mode="wait">
       <Switch>
         {/* Platform routes */}
-        <Route path="/" component={Home} />
+        <Route path="/" component={RooftopHome} />
         <Route path="/pricing" component={Pricing} />
         <Route path="/checkout" component={Purchase} />
         <Route path="/purchase" component={Purchase} />
@@ -81,7 +82,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
+          <SiteLanguageProvider>
+            <Router />
+          </SiteLanguageProvider>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>
