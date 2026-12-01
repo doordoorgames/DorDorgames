@@ -1,5 +1,4 @@
 import { Link } from "wouter";
-import "@/night-theme.css";
 
 export default function NotFound() {
   return (
