@@ -44,20 +44,20 @@ export function Layout({ children, showHeader = true, headerTitle, wide = false 
               zIndex: 100,
               display: "flex",
               alignItems: "center",
-              justifyContent: "space-between",
+              justifyContent: "flex-end",
+              minHeight: "68px",
               padding: "10px 16px",
               background: "rgba(10,6,22,0.92)",
               borderBottom: "1px solid rgba(170,120,255,0.22)",
             }}
           >
-            <Link href="/">
+            <Link href="/" className="nt-brand-link">
               <img
                 className="nt-brand"
-                src="/images/logo.png"
+                src="/images/logo-neon.webp"
                 alt="دور دور"
-                width={52}
-                height={52}
-                style={{ cursor: "pointer" }}
+                width={400}
+                height={376}
               />
             </Link>
             {headerTitle && (

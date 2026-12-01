@@ -67,7 +67,7 @@ export function PublicLayout({ children, rooftop = false }: {
           className="dd-brand"
           aria-label={t("Dordor Games home", "دور دور الرئيسية")}
         >
-          <img src="/images/logo.png" alt="دور دور" />
+          <img src="/images/logo-neon.webp" alt="دور دور" />
         </Link>
         <nav
           id="dd-mobile-nav"
@@ -102,7 +102,7 @@ export function PublicLayout({ children, rooftop = false }: {
       <main>{typeof children === "function" ? children(ar) : children}</main>
       <footer className="dd-footer dd-container">
         <Link href="/" className="dd-brand">
-          <img src="/images/logo.png" alt="دور دور" />
+          <img src="/images/logo-neon.webp" alt="دور دور" />
         </Link>
         <p>
           {t(

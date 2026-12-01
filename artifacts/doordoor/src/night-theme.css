@@ -61,11 +61,37 @@
   color-scheme: dark;
 }
 
-/* neon outline logo: the white edge of the logo lit pink */
+/* neon logo: transparent inside, the pink tubes glow over the page */
 .dd-public.dd-night .dd-brand img,
 .nt-brand {
-  filter: drop-shadow(0 0 2px rgba(255, 62, 165, 0.95))
-    drop-shadow(0 0 10px rgba(155, 92, 255, 0.7));
+  width: auto;
+  height: 64px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px rgba(255, 60, 200, 0.45));
+}
+
+/* always centred at the top */
+.dd-public.dd-night .dd-header .dd-brand,
+.nt-brand-link {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 1;
+}
+
+.dd-public.dd-night .dd-footer .dd-brand img {
+  height: 52px;
+}
+
+.nt-page .nt-brand {
+  height: 110px;
+}
+
+@media (min-width: 761px) {
+  .dd-public.dd-night .dd-header .dd-brand img {
+    height: 76px;
+  }
 }
 
 /* ---------- PublicLayout pages ---------- */
