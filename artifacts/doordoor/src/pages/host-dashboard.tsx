@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { Layout } from "@/components/layout";
+import { PublicLayout } from "@/pages/public-site";
+import { useSiteLanguage } from "@/components/site-language";
+import { Gamepad2 } from "lucide-react";
 import {
   useListGames,
   useCreateRoom,
@@ -20,23 +22,19 @@ import { motion } from "framer-motion";
 import { getGameByRoute } from "@/games-config";
 
 function BuyTimeLink() {
+  const { ar } = useSiteLanguage();
   return (
-    <Link href="/pricing" className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-accent/50 bg-accent/5 px-4 py-2 font-sans text-sm font-semibold text-accent hover:bg-accent/10">
-      <span>
-        Buy more time
-        <span className="arabic-text block text-xs" lang="ar" dir="rtl">شراء وقت إضافي</span>
-      </span>
-      <span aria-hidden="true">→</span>
+    <Link href="/pricing" className="dd-button dd-secondary w-full">
+      {ar ? "شراء وقت إضافي" : "Buy more time"}
     </Link>
   );
 }
 
-function formatCountdown(minutes: number): string {
-  if (minutes <= 0) return "0m";
-  if (minutes >= 60) {
-    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-  }
-  return `${minutes}m`;
+function formatCountdown(minutes: number, ar: boolean): string {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  const unit = ar ? "د" : "m";
+  return hours > 0 ? `${hours}${ar ? "س" : "h"} ${remainder}${unit}` : `${remainder}${unit}`;
 }
 
 function formatSessionEnd(value: string): string {
@@ -47,8 +45,16 @@ function formatSessionEnd(value: string): string {
 }
 
 export default function HostDashboard() {
+  const { ar } = useSiteLanguage();
+  const t = (en: string, arabic: string) => ar ? arabic : en;
   const [, setLocation] = useLocation();
-  const { toast } = useToast();
+  const { toast: showToast } = useToast();
+  const toast: typeof showToast = (options) => showToast({
+    ...options,
+    className: "dd-site-toast",
+    dir: ar ? "rtl" : "ltr",
+    lang: ar ? "ar" : "en",
+  });
   const queryClient = useQueryClient();
 
   const {
@@ -124,11 +130,11 @@ export default function HostDashboard() {
 
   if (hostLoading) {
     return (
-      <Layout>
+      <PublicLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
-          <p className="font-mono text-secondary animate-pulse">LOADING...</p>
+          <p className="text-secondary animate-pulse">{t("LOADING...", "جارٍ التحميل…")}</p>
         </div>
-      </Layout>
+      </PublicLayout>
     );
   }
 
@@ -137,21 +143,18 @@ export default function HostDashboard() {
   const isLowTime = displayMinutes <= 30;
   const isCriticalTime = displayMinutes <= 10 && displayMinutes > 0;
   const isNoTime = displayMinutes <= 0;
-  const minutesDisplay = formatCountdown(displayMinutes);
+  const minutesDisplay = permanentTestAccess ? "" : formatCountdown(displayMinutes, ar);
 
   if (!activeRoom && isNoTime) {
     return (
-      <Layout>
+      <PublicLayout>
         <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6 px-4">
-          <div className="border-2 border-destructive p-6 text-center space-y-3 w-full max-w-sm">
-            <p className="font-mono text-destructive text-xl">
-              NO TIME REMAINING
+          <div className="dd-panel p-6 text-center space-y-3 w-full max-w-sm">
+            <p className="text-destructive text-xl">
+              {t("NO TIME REMAINING", "لا يوجد وقت استضافة")}
             </p>
-            <p className="arabic-text text-muted-foreground text-sm">
-              لا يوجد وقت استضافة
-            </p>
-            <p className="font-mono text-xs text-muted-foreground">
-              Your hosting time has run out. Purchase more to continue.
+            <p className="text-xs text-muted-foreground">
+              {t("Your hosting time has run out. Purchase more to continue.", "انتهى وقت الاستضافة. اشترِ وقتاً إضافياً للمتابعة.")}
             </p>
           </div>
           <div className="w-full max-w-sm">
@@ -159,24 +162,24 @@ export default function HostDashboard() {
           </div>
           <button
             onClick={handleLogout}
-            className="font-mono text-xs text-muted-foreground underline"
+            className="text-xs text-muted-foreground underline"
           >
-            Log out
+            {t("Log out", "تسجيل الخروج")}
           </button>
         </div>
-      </Layout>
+      </PublicLayout>
     );
   }
 
   const handleStartRoom = () => {
     if (!selectedGameId) {
-      toast({ title: "SELECT A GAME", variant: "destructive" });
+      toast({ title: t("SELECT A GAME", "اختر لعبة"), variant: "destructive" });
       return;
     }
     if (displayMinutes <= 0) {
       toast({
-        title: "NO TIME REMAINING",
-        description: "Purchase more hosting time to start a session.",
+        title: t("NO TIME REMAINING", "لا يوجد وقت استضافة"),
+        description: t("Purchase more hosting time to start a session.", "اشترِ وقت استضافة إضافياً لبدء الجلسة."),
         variant: "destructive",
       });
       return;
@@ -184,7 +187,7 @@ export default function HostDashboard() {
     const selectedGame = games?.find((game) => game.id === selectedGameId);
     const playableGame = selectedGame?.route ? getGameByRoute(selectedGame.route) : undefined;
     if (!playableGame || playableGame.status !== "active" || playableGame.launchMode === "coming_soon") {
-      toast({ title: "GAME UNAVAILABLE", description: "Please choose an available game.", variant: "destructive" });
+      toast({ title: t("GAME UNAVAILABLE", "اللعبة غير متاحة"), description: t("Please choose an available game.", "اختر لعبة متاحة."), variant: "destructive" });
       return;
     }
     createRoom.mutate(
@@ -195,8 +198,8 @@ export default function HostDashboard() {
         },
         onError: (err: any) => {
           const msg =
-            err?.data?.error || err?.message || "Failed to create room";
-          toast({ title: "ERROR", description: msg, variant: "destructive" });
+            err?.data?.error || err?.message || t("Failed to create room", "تعذّر إنشاء الغرفة");
+          toast({ title: t("ERROR", "حدث خطأ"), description: msg, variant: "destructive" });
         },
       },
     );
@@ -215,19 +218,16 @@ export default function HostDashboard() {
   };
 
   return (
-    <Layout>
+    <PublicLayout>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="min-w-0 space-y-5 px-4 pt-5 pb-8"
+        className="dd-dashboard dd-panel space-y-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
           <div>
-            <h1 className="font-mono text-xl text-secondary">DASHBOARD</h1>
-            <p className="text-xs text-muted-foreground arabic-text">
-              لوحة التحكم
-            </p>
-            <p className="font-mono text-xs text-foreground/70 mt-1">
+            <h1 className="text-xl text-secondary">{t("DASHBOARD", "لوحة تحكم المضيف")}</h1>
+            <p className="text-xs text-foreground/70 mt-1">
               {host.fullName}
             </p>
           </div>
@@ -244,25 +244,25 @@ export default function HostDashboard() {
                   ? { duration: 1.2, repeat: Infinity, ease: "easeInOut" }
                   : {}
               }
-              className={`font-mono text-xs px-2 py-1 border ${
+              className={`text-xs px-2 py-1 border ${
                 isNoTime
                   ? "border-destructive text-destructive"
                   : isCriticalTime
-                    ? "border-destructive text-destructive shadow-[0_0_8px_rgba(255,0,0,0.4)]"
+                    ? "border-destructive text-destructive"
                     : displayMinutes > 30
                       ? "border-accent text-accent"
-                      : "border-yellow-500 text-yellow-500"
+                      : "border-yellow-500 text-amber-800"
               }`}
             >
-              {permanentTestAccess ? "UNLIMITED TEST ACCESS" : sessionIsActive && sessionEndsAt
-                ? `SESSION ENDS AT ${formatSessionEnd(sessionEndsAt)}`
-                : `⏱ ${minutesDisplay} AVAILABLE`}
+              {permanentTestAccess ? t("UNLIMITED TEST ACCESS", "وصول تجريبي غير محدود") : sessionIsActive && sessionEndsAt
+                ? t(`Session ends at ${formatSessionEnd(sessionEndsAt)}`, `تنتهي الجلسة عند ${formatSessionEnd(sessionEndsAt)}`)
+                : t(`${minutesDisplay} available`, `الوقت المتاح: ${minutesDisplay}`)}
             </motion.div>
             <button
               onClick={handleLogout}
-              className="text-xs font-mono text-destructive border border-destructive px-2 py-1 hover:bg-destructive hover:text-destructive-foreground transition-colors"
+              className="dd-button dd-secondary dd-danger"
             >
-              LOGOUT
+              {t("LOGOUT", "تسجيل الخروج")}
             </button>
           </div>
         </div>
@@ -274,11 +274,8 @@ export default function HostDashboard() {
           >
             {isNoTime && (
               <div className="border-2 border-destructive p-3 text-center mb-3">
-                <p className="font-mono text-destructive text-sm">
-                  NO HOSTING TIME REMAINING
-                </p>
-                <p className="text-xs text-muted-foreground arabic-text">
-                  لا يوجد وقت استضافة متبقٍ
+                <p className="text-destructive text-sm">
+                  {t("NO HOSTING TIME REMAINING", "لا يوجد وقت استضافة متبقٍ")}
                 </p>
               </div>
             )}
@@ -292,15 +289,15 @@ export default function HostDashboard() {
                 }}
                 className="border border-destructive/70 bg-destructive/5 p-3 text-center mb-3"
               >
-                <p className="font-mono text-destructive text-xs">
-                  ⚠ CRITICAL — {minutesDisplay} remaining / وقت حرج
+                <p className="text-destructive text-xs">
+                  {t(`Almost out of hosting time · ${minutesDisplay} remaining`, `أوشك وقت الاستضافة على الانتهاء · المتبقي ${minutesDisplay}`)}
                 </p>
               </motion.div>
             )}
             {!isNoTime && !isCriticalTime && (
               <div className="border border-yellow-500/50 bg-yellow-500/5 p-3 text-center mb-3">
-                <p className="font-mono text-yellow-500 text-xs">
-                  ⚠ LOW TIME — {minutesDisplay} remaining
+                <p className="text-amber-800 text-xs">
+                  {t(`Low hosting time · ${minutesDisplay} remaining`, `وقت الاستضافة منخفض · المتبقي ${minutesDisplay}`)}
                 </p>
               </div>
             )}
@@ -311,15 +308,14 @@ export default function HostDashboard() {
 
         {activeRoom ? (
           <div className="space-y-8">
-            <div className="border-2 border-primary p-6 bg-background relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-primary animate-pulse" />
+            <div className="dd-panel p-4 sm:p-6">
 
               <div className="flex flex-col items-center justify-center space-y-6">
                 <div className="text-center">
-                  <p className="text-muted-foreground font-mono text-xs mb-2">
-                    ROOM CODE
+                  <p className="text-muted-foreground text-xs mb-2">
+                    {t("ROOM CODE", "رمز الغرفة")}
                   </p>
-                  <h2 className="text-5xl font-mono text-primary tracking-widest animate-glow-pulse">
+                  <h2 dir="ltr" className="text-5xl text-primary tracking-widest dd-room-code">
                     {activeRoom.code}
                   </h2>
                 </div>
@@ -334,14 +330,14 @@ export default function HostDashboard() {
                 </div>
 
                 <div className="w-full space-y-2">
-                  <p className="font-mono text-sm text-center text-muted-foreground">
-                    CONNECTED PLAYERS: {roomData?.guests?.length || 0}
+                  <p className="text-sm text-center text-muted-foreground">
+                    {t("Connected players", "اللاعبون المتصلون")}: {roomData?.guests?.length || 0}
                   </p>
                   <div className="flex flex-wrap gap-2 justify-center">
                     {roomData?.guests?.map((g, i) => (
                       <span
                         key={i}
-                        className="px-2 py-1 bg-secondary/20 text-secondary border border-secondary/50 font-mono text-xs"
+                        className="px-2 py-1 bg-secondary/20 text-secondary border border-secondary/50 text-xs"
                       >
                         {g}
                       </span>
@@ -352,24 +348,24 @@ export default function HostDashboard() {
                 {activeGame?.status === "active" && activeGame.launchMode !== "coming_soon" && (
                   <a
                     href={activeGame.externalUrl}
-                    className="w-full text-center bg-primary text-primary-foreground border-2 border-primary py-3 font-mono hover:bg-transparent hover:text-primary transition-colors"
+                    className="dd-button w-full"
                   >
-                    OPEN GAME / افتح اللعبة
+                    {t("OPEN GAME / افتح اللعبة", "افتح اللعبة")}
                   </a>
                 )}
                 <button
                   onClick={handleCloseRoom}
                   disabled={closeRoom.isPending}
-                  className="w-full mt-4 bg-destructive/10 text-destructive border-2 border-destructive py-3 font-mono hover:bg-destructive hover:text-white transition-colors"
+                  className="dd-button dd-secondary dd-danger w-full"
                 >
-                  CLOSE ROOM / إغلاق الغرفة
+                  {t("CLOSE ROOM / إغلاق الغرفة", "إغلاق الغرفة")}
                 </button>
               </div>
             </div>
 
             <div className="space-y-4">
-              <h3 className="font-mono text-secondary">
-                SWITCH GAME / تغيير اللعبة
+              <h3 className="text-secondary">
+                {t("SWITCH GAME / تغيير اللعبة", "تغيير اللعبة")}
               </h3>
               <div className="grid grid-cols-2 gap-4">
                 {games
@@ -378,13 +374,11 @@ export default function HostDashboard() {
                     <button
                       key={game.id}
                       onClick={() => handleSwitchGame(game.id)}
-                      className={`p-3 border-2 font-mono text-xs text-left transition-all ${
-                        activeRoom.activeGameId === game.id
-                          ? "border-primary bg-primary/10 text-primary shadow-[0_0_10px_rgba(255,0,255,0.3)]"
-                          : "border-muted text-muted-foreground hover:border-secondary"
-                      }`}
+                      type="button"
+                      aria-pressed={activeRoom.activeGameId === game.id}
+                      className="dd-dashboard-choice p-3 text-start"
                     >
-                      {game.title}
+                      {ar ? game.titleAr || game.title : game.title}
                     </button>
                   ))}
               </div>
@@ -393,19 +387,17 @@ export default function HostDashboard() {
         ) : (
           <div className="space-y-6">
             <div className="space-y-4">
-              <h2 className="font-sans font-bold text-primary text-xl">Select a game</h2>
+              <h2 className="font-bold text-primary text-xl">{t("Select a game", "اختر لعبة")}</h2>
               <div className="grid grid-cols-1 gap-2">
                 {games
                   ?.filter((g) => g.status === "active")
                   .map((game) => (
-                    <div
+                    <button
+                      type="button"
                       key={game.id}
                       onClick={() => setSelectedGameId(game.id)}
-                      className={`w-full text-start cursor-pointer rounded-lg border p-3 flex items-center gap-3 transition-all ${
-                        selectedGameId === game.id
-                          ? "border-secondary bg-secondary/10 shadow-[0_0_15px_rgba(0,255,65,0.3)]"
-                          : "border-muted hover:border-muted-foreground"
-                      }`}
+                      aria-pressed={selectedGameId === game.id}
+                      className="dd-dashboard-choice w-full text-start p-3 flex items-center gap-3"
                     >
                       <div className="w-10 h-10 shrink-0 bg-muted border border-border flex items-center justify-center">
                         {game.logoUrl ? (
@@ -415,16 +407,11 @@ export default function HostDashboard() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          "👾"
+                          <Gamepad2 aria-hidden="true" size={20} />
                         )}
                       </div>
-                      <div>
-                        <h3 className="font-sans text-sm font-semibold">{game.title}</h3>
-                        <p className="arabic-text text-xs text-muted-foreground">
-                          {game.titleAr}
-                        </p>
-                      </div>
-                    </div>
+                      <span className="font-semibold">{ar ? game.titleAr || game.title : game.title}</span>
+                    </button>
                   ))}
               </div>
             </div>
@@ -434,13 +421,13 @@ export default function HostDashboard() {
               disabled={
                 createRoom.isPending || !selectedGameId || displayMinutes <= 0
               }
-              className="w-full bg-primary text-primary-foreground font-mono text-xl p-4 border-2 border-primary hover:bg-transparent hover:text-primary transition-all disabled:opacity-50 shadow-[0_0_10px_rgba(255,0,255,0.5)]"
+              className="dd-button w-full"
             >
-              {createRoom.isPending ? "STARTING..." : "START FUN / ابدأ المرح"}
+              {createRoom.isPending ? t("STARTING...", "جارٍ البدء…") : t("START FUN / ابدأ المرح", "ابدأ اللعب")}
             </button>
           </div>
         )}
       </motion.div>
-    </Layout>
+    </PublicLayout>
   );
 }

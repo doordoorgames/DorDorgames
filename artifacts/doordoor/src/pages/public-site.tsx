@@ -29,12 +29,14 @@ import {
   HOURS_PER_BLOCK,
   packagePrice,
 } from "@/hosting-packages";
+import { useSiteLanguage } from "@/components/site-language";
 import "./public-site.css";
 
-function PublicLayout({ children }: { children: (ar: boolean) => ReactNode }) {
-  const [ar, setAr] = useState(
-    () => localStorage.getItem("dordor-language") === "ar",
-  );
+export function PublicLayout({ children, rooftop = false }: {
+  children: ReactNode | ((ar: boolean) => ReactNode);
+  rooftop?: boolean;
+}) {
+  const { ar, toggleLanguage } = useSiteLanguage();
   const [open, setOpen] = useState(false);
   const account = useGetAuthMe({
     query: {
@@ -48,14 +50,23 @@ function PublicLayout({ children }: { children: (ar: boolean) => ReactNode }) {
   }, []);
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   return (
-    <div className="dd-public" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
+    <div className={rooftop ? "dd-public dd-rooftop" : "dd-public"} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
       <header className="dd-header dd-container">
+        <button
+          type="button"
+          className="dd-language"
+          onClick={toggleLanguage}
+          lang={ar ? "en" : "ar"}
+          aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
+        >
+          {ar ? "English" : "العربية"}
+        </button>
         <Link
           href="/"
           className="dd-brand"
           aria-label={t("Dordor Games home", "دور دور الرئيسية")}
         >
-          <img src="/favicon.png" alt="دور دور" />
+          <img src="/images/logo.png" alt="دور دور" />
         </Link>
         <nav
           id="dd-mobile-nav"
@@ -78,16 +89,6 @@ function PublicLayout({ children }: { children: (ar: boolean) => ReactNode }) {
           </Link>
         </nav>
         <button
-          className="dd-language"
-          onClick={() => {
-            localStorage.setItem("dordor-language", ar ? "en" : "ar");
-            setAr(!ar);
-          }}
-          aria-label={t("Switch to Arabic", "التبديل إلى الإنجليزية")}
-        >
-          {ar ? "EN" : "عربي"}
-        </button>
-        <button
           className="dd-menu"
           aria-expanded={open}
           aria-controls="dd-mobile-nav"
@@ -97,10 +98,10 @@ function PublicLayout({ children }: { children: (ar: boolean) => ReactNode }) {
           {open ? <X /> : <Menu />}
         </button>
       </header>
-      <main>{children(ar)}</main>
+      <main>{typeof children === "function" ? children(ar) : children}</main>
       <footer className="dd-footer dd-container">
         <Link href="/" className="dd-brand">
-          <img src="/favicon.png" alt="دور دور" />
+          <img src="/images/logo.png" alt="دور دور" />
         </Link>
         <p>
           {t(
@@ -457,9 +458,8 @@ function Faq({ ar }: { ar: boolean }) {
 export function PublicHome() {
   const { games } = useLiveGames();
   const ids = ["spy", "tfadhloon", "forehead", "guessthecharacter", "charades"];
-  const gameHref = (externalUrl: string) => externalUrl;
   return (
-    <PublicLayout>
+    <PublicLayout rooftop>
       {(ar) => {
         const t = (en: string, arabic: string) => (ar ? arabic : en);
         const arabicNames: Record<string, string> = {
@@ -472,72 +472,49 @@ export function PublicHome() {
         return (
           <>
             <section className="dd-hero">
-              <div className="dd-container dd-hero-inner">
-                <div className="dd-hero-copy">
-                  <p className="dd-eyebrow">
-                    {t(
-                      "DORDOR GAMES / MADE FOR YOUR PEOPLE",
-                      "دور دور / الوناسة مع ربعك",
-                    )}
-                  </p>
-                  <h1>
-                    {t("THE GAME NIGHT STARTS HERE.", "ليلة الألعاب تبدأ هنا.")}
-                  </h1>
-                  <p>
-                    {t(
-                      "Play together. Laugh together. Make memories.",
-                      "العبوا معاً. اضحكوا معاً. واصنعوا ذكريات.",
-                    )}
-                  </p>
-                  <div className="dd-free-offer">
-                    <span className="dd-free-offer-icon" aria-hidden="true">
-                      <Sparkles size={22} />
-                    </span>
-                    <span>
-                      <strong>
-                        {t(
-                          "ONE HOST PAYS. EVERYONE PLAYS FREE.",
-                          "مضيف واحد يدفع. والجميع يلعب مجاناً.",
-                        )}
-                      </strong>
-                      <small>
-                        {t(
-                          "Start a room, share the code, and have fun together.",
-                          "افتح غرفة وشارك الرمز واستمتعوا معاً.",
-                        )}
-                      </small>
-                    </span>
+              <div
+                className="dd-hero-scene"
+                role="img"
+                aria-label={t("Dor Dor logo over an illustrated city at night", "شعار دور دور فوق رسم لمدينة ليلاً")}
+              />
+              <div className="dd-hero-band">
+                <div className="dd-container dd-hero-inner">
+                  <div>
+                    <h1>
+                      {t("Game night", "ليلة الألعاب")}{" "}
+                      <span>{t("starts here.", "تبدأ هنا.")}</span>
+                    </h1>
+                    <p className="dd-hero-description">
+                      {t(
+                        "Pick a game, open a room, and invite your friends to play for free.",
+                        "اختاروا لعبة، افتحوا غرفة، وخلّوا ربعكم ينضمون مجاناً.",
+                      )}
+                    </p>
                   </div>
-                </div>
-                <div className="dd-hero-art">
-                  <img
-                    className="dd-hero-logo"
-                    src="/favicon.png"
-                    alt="دور دور"
-                  />
-                  <span className="dd-hero-caption">
-                    <Sparkles size={16} />
-                    {t(
-                      "THE GROUP CHAT, BROUGHT TO LIFE.",
-                      "حوّل سوالف القروب إلى ليلة لعب.",
-                    )}
-                  </span>
+                  <div className="dd-hero-actions">
+                    <Link className="dd-button dd-hero-start" href="/host">
+                      {t("Get Started", "ابدأ الآن")}
+                    </Link>
+                    <a className="dd-button dd-hero-browse" href="#games">
+                      {t("Explore games", "تصفّح الألعاب")}
+                    </a>
+                  </div>
                 </div>
               </div>
             </section>
             <section id="games" className="dd-section dd-container">
-              <p className="dd-eyebrow">
-                {t("FIVE WAYS TO MAKE A NIGHT", "خمس طرق للوناسة")}
-              </p>
-              <h2>{t("EXPLORE OUR GAMES", "اكتشف ألعابنا")}</h2>
+              <div className="dd-catalogue-heading">
+                <h2>{t("Explore our games", "اكتشف ألعابنا")}</h2>
+                <p>{t("Pick one for your group", "اختاروا اللعبة اللي تناسب جمعتكم")}</p>
+              </div>
               <div className="dd-games">
                 {ids.map((id) => {
                   const g = games.find((game) => game.id === id);
                   if (!g) return null;
                   return (
-                    <article className="dd-game" key={id}>
+                    <article className={id === "spy" ? "dd-game dd-game-feature" : "dd-game"} key={id}>
                       <a
-                        href={gameHref(g.externalUrl)}
+                        href={g.externalUrl}
                         aria-label={t(
                           `Play ${g.title}`,
                           `العب ${arabicNames[id]}`,
@@ -545,12 +522,14 @@ export function PublicHome() {
                       >
                         <img
                           src={g.imageUrl}
-                          alt={ar ? arabicNames[id] : g.title}
+                          alt=""
                           loading="lazy"
                         />
+                        <div className="dd-game-copy">
+                          <h3>{ar ? arabicNames[id] : g.title}</h3>
+                          <p>{ar ? g.descriptionAr : g.description}</p>
+                        </div>
                       </a>
-                      <h3>{ar ? arabicNames[id] : g.title}</h3>
-                      <p>{ar ? g.descriptionAr : g.description}</p>
                     </article>
                   );
                 })}
