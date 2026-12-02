@@ -110,8 +110,8 @@ export function PublicLayout({ children, rooftop = false }: {
             "صحبة حلوة. وليالي ألعاب أحلى.",
           )}
         </p>
-        <Link href="/pricing">{t("Hosting packages", "باقات الاستضافة")}</Link>
-        <Link href="/checkout#purchase-information">
+        <Link href="/pricing" className="dd-button dd-secondary dd-small">{t("Hosting packages", "باقات الاستضافة")}</Link>
+        <Link href="/checkout#purchase-information" className="dd-button dd-secondary dd-small">
           {t("Purchase information", "معلومات الشراء")}
         </Link>
       </footer>
@@ -640,7 +640,7 @@ export function Purchase() {
                   <p>{(selected.paid + selected.bonus) * HOURS_PER_BLOCK} {t("hours of game time", "ساعات لعب")}</p>
                   <p dir="auto"><strong>{packagePrice(selected.price, ar)}</strong> · {t("One-time payment", "دفعة واحدة")}</p>
                   {game && <p>{ar ? game.titleAr : game.title}</p>}
-                  <Link className="dd-text-link" href="/pricing">{t("Change package", "تغيير الباقة")}</Link>
+                  <Link className="dd-button dd-secondary dd-small" href="/pricing">{t("Change package", "تغيير الباقة")}</Link>
                   {account.data && (
                     <details>
                       <summary>{t("Billing details", "بيانات الفوترة")}</summary>
@@ -831,7 +831,7 @@ export function PaymentResult() {
                 <Link className="dd-button" href="/account">
                   {t("VIEW ACCOUNT", "عرض الحساب")}
                 </Link>
-                <Link className="dd-text-link" href="/pricing">
+                <Link className="dd-button dd-secondary" href="/pricing">
                   {t("VIEW GAME PASSES", "عرض باقات اللعب")}
                 </Link>
               </div>

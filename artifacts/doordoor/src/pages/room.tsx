@@ -4,6 +4,7 @@ import { Layout } from "@/components/layout";
 import { useGetRoom, getGetRoomQueryKey } from "@workspace/api-client-react";
 import { getGameByRoute } from "@/games-config";
 import { motion } from "framer-motion";
+import { RoomCode } from "@/components/room-code";
 
 export default function RoomView() {
   const [, setLocation] = useLocation();
@@ -48,7 +49,6 @@ export default function RoomView() {
           animate={{ opacity: 1, scale: 1 }}
           className="flex flex-col items-center justify-center min-h-[60vh] space-y-6 text-center"
         >
-          <div className="text-6xl">⏱</div>
           <h1 className="font-mono text-2xl text-primary animate-glow-pulse tracking-widest">
             SESSION ENDED
           </h1>
@@ -85,7 +85,7 @@ export default function RoomView() {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
         <div className="text-center space-y-2 border-b border-border pb-4">
           <p className="text-muted-foreground font-mono text-xs">CONNECTED TO</p>
-          <h1 className="text-2xl font-mono text-primary animate-glow-pulse tracking-widest">{room.code}</h1>
+          <h1 className="text-3xl font-mono text-primary"><RoomCode code={room.code} /></h1>
         </div>
 
         <div className="border-2 border-accent p-6 bg-accent/5 shadow-[0_0_20px_rgba(0,206,209,0.2)]">
@@ -111,7 +111,7 @@ export default function RoomView() {
               href={gameUrl}
               target="_blank" 
               rel="noopener noreferrer"
-              className="inline-block w-full bg-secondary text-secondary-foreground font-mono text-xl p-4 border-2 border-secondary hover:bg-transparent hover:text-secondary transition-all shadow-[0_0_10px_rgba(0,255,65,0.5)]"
+              className="nt-btn nt-pink w-full"
             >
               PLAY NOW / العب الآن
             </a>
