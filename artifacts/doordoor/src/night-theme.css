@@ -29,6 +29,15 @@
     radial-gradient(42% 75% at 86% 94%, rgba(255, 62, 165, 0.55), transparent 72%),
     radial-gradient(55% 85% at 40% 110%, #1e0a66, transparent 72%),
     linear-gradient(180deg, #7048f2, #3b1ab0);
+  /* secondary buttons: very close to the indigo page, lifted by a soft edge */
+  --mesh-indigo:
+    radial-gradient(45% 70% at 22% 6%, rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(45% 80% at 88% 100%, rgba(255, 62, 165, 0.16), transparent 72%),
+    linear-gradient(180deg, #25114f, #170a37);
+  --edge-indigo:
+    inset 0 0 0 1px rgba(170, 120, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 18px -10px rgba(0, 0, 0, 0.9);
   --mesh-gold:
     radial-gradient(45% 70% at 25% 6%, rgba(255, 255, 255, 0.95), transparent 70%),
     radial-gradient(45% 85% at 86% 100%, #ffa51a, transparent 72%),
@@ -153,25 +162,15 @@
   inset: 0;
   z-index: -1;
   transform: skewX(-12deg);
-  background: var(--mesh-violet);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 6px 14px -6px rgba(40, 10, 120, 0.85);
+  background: var(--mesh-indigo);
+  box-shadow: var(--edge-indigo);
 }
 
 .dd-public.dd-night .dd-nav {
   color: var(--ink);
 }
 
-.dd-public.dd-night .dd-nav > a {
-  font: 400 1.05rem/1.2 var(--game);
-}
 
-.dd-public.dd-night .dd-nav > a:hover,
-.dd-public.dd-night .dd-text-link:hover,
-.dd-public.dd-night .dd-footer > a:not(.dd-brand):hover {
-  color: var(--gold);
-}
 
 @media (max-width: 1100px) {
   .dd-public.dd-night .dd-nav {
@@ -195,9 +194,10 @@
   border-radius: 0;
   background: transparent;
   color: var(--cream) !important;
+  min-height: 50px;
   padding-block: 13px 9px;
   font-family: var(--game);
-  font-size: 1.05rem;
+  font-size: 1.18rem;
   font-weight: 400;
   text-shadow: 2px 2px 0 #6a0a45;
   transition:
@@ -239,10 +239,8 @@
 }
 
 .dd-public.dd-night .dd-secondary::before {
-  background: var(--mesh-violet);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 10px 22px -8px rgba(40, 10, 120, 0.85);
+  background: var(--mesh-indigo);
+  box-shadow: var(--edge-indigo);
 }
 
 .dd-public.dd-night .dd-danger {
@@ -460,6 +458,324 @@
   color: #ffd0e4;
 }
 
+/* ---------- clickable text becomes the signature slanted button ---------- */
+
+.dd-public.dd-night .dd-nav > a,
+.dd-public.dd-night .dd-policy-links a,
+.dd-public.dd-night .dd-text-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 16px 6px;
+  border: 0;
+  color: var(--cream);
+  font: 400 1.05rem/1 var(--game);
+  text-decoration: none;
+  text-shadow: 1px 1px 0 rgba(18, 3, 31, 0.8);
+  transition:
+    filter 0.12s,
+    translate 0.12s;
+}
+
+.dd-public.dd-night .dd-nav > a::before,
+.dd-public.dd-night .dd-policy-links a::before,
+.dd-public.dd-night .dd-text-link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-12deg);
+  background: var(--mesh-indigo);
+  box-shadow: var(--edge-indigo);
+}
+
+.dd-public.dd-night .dd-nav > a:hover,
+.dd-public.dd-night .dd-policy-links a:hover,
+.dd-public.dd-night .dd-text-link:hover,
+.dd-public.dd-night .dd-footer > a.dd-button:hover {
+  color: var(--cream);
+  filter: brightness(1.2);
+}
+
+.dd-public.dd-night .dd-nav > a:active,
+.dd-public.dd-night .dd-policy-links a:active,
+.dd-public.dd-night .dd-text-link:active {
+  translate: 0 2px;
+  filter: brightness(1.3);
+}
+
+.dd-public.dd-night .dd-policy-links {
+  gap: 10px 14px;
+}
+
+.dd-public.dd-night .dd-policy-links a {
+  min-height: 40px;
+  padding: 8px 14px 5px;
+  font-size: 0.95rem;
+}
+
+.dd-public.dd-night .dd-small {
+  min-height: 44px;
+  padding: 9px 18px 6px;
+  font-size: 1.02rem;
+}
+
+.dd-public.dd-night .dd-footer > a.dd-button {
+  font-size: 1rem;
+}
+
+@media (max-width: 1100px) {
+  .dd-public.dd-night .dd-nav.is-open {
+    gap: 12px;
+  }
+  .dd-public.dd-night .dd-nav > a {
+    min-height: 48px;
+    font-size: 1.15rem;
+  }
+}
+
+/* expandable rows (purchase information, FAQ) */
+.dd-public.dd-night .dd-purchase-information details,
+.dd-public.dd-night .dd-faq details {
+  border: 0;
+  padding: 6px 0;
+}
+
+.dd-public.dd-night .dd-purchase-information summary,
+.dd-public.dd-night .dd-faq summary {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 11px 20px 8px;
+  color: var(--cream);
+  font: 400 1.1rem/1.2 var(--game);
+  list-style: none;
+  cursor: pointer;
+}
+
+.dd-public.dd-night .dd-purchase-information summary::-webkit-details-marker,
+.dd-public.dd-night .dd-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.dd-public.dd-night .dd-purchase-information summary::before,
+.dd-public.dd-night .dd-faq summary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-12deg);
+  background: var(--mesh-indigo);
+  box-shadow: var(--edge-indigo);
+}
+
+.dd-public.dd-night .dd-purchase-information summary::after,
+.dd-public.dd-night .dd-faq summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s;
+}
+
+.dd-public.dd-night .dd-purchase-information details[open] summary::after,
+.dd-public.dd-night .dd-faq details[open] summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.dd-public.dd-night .dd-purchase-information summary:hover,
+.dd-public.dd-night .dd-faq summary:hover {
+  filter: brightness(1.2);
+}
+
+.dd-public.dd-night .dd-purchase-information details p,
+.dd-public.dd-night .dd-faq details p {
+  margin: 12px 6px 6px;
+}
+
+/* log in / sign up tabs */
+.dd-public.dd-night .dd-tabs .dd-tab {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1.15rem;
+}
+
+/* ---------- room code: five digits with clear spacing ---------- */
+
+.dd-code {
+  display: inline-flex;
+  gap: 0.32em;
+  font-family: "Lalezar", "Noto Sans Arabic", Tahoma, sans-serif;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.dd-code > span[aria-hidden="true"] {
+  display: inline-block;
+  min-width: 0.62em;
+  text-align: center;
+}
+
+.dd-public.dd-night .dd-room-code,
+.nt .dd-code {
+  color: var(--neon);
+  letter-spacing: 0;
+  text-shadow: 3px 3px 0 #12031f;
+}
+
+/* ---------- game picker: أي لعبة تبي؟ ---------- */
+
+.dd-public.dd-night .dd-picker {
+  display: grid;
+  gap: 14px;
+}
+
+.dd-public.dd-night .dd-picker-title {
+  margin: 0;
+  font-size: 1.7rem;
+  text-align: center;
+}
+
+.dd-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dd-poster {
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  box-shadow: 0 16px 24px -10px rgba(0, 0, 0, 0.85);
+  transition:
+    transform 0.2s,
+    filter 0.2s,
+    box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dd-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.dd-poster:hover {
+  transform: translateY(-2px);
+}
+
+.dd-poster:active {
+  transform: scale(0.97);
+}
+
+.dd-public.dd-night .dd-poster:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.dd-poster.is-dim {
+  filter: brightness(0.55) saturate(0.85);
+}
+
+.dd-poster.is-selected {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow:
+    0 22px 30px -12px rgba(0, 0, 0, 0.9),
+    0 14px 32px -12px rgba(255, 62, 165, 0.6);
+}
+
+.dd-poster:disabled {
+  cursor: progress;
+}
+
+.dd-synopsis {
+  position: relative;
+  grid-column: 1 / -1;
+  padding: 16px 18px 14px;
+  background: linear-gradient(180deg, #26124f, #170a37);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 16px 30px -18px rgba(0, 0, 0, 0.9);
+  text-align: start;
+  animation: dd-synopsis-in 0.28s ease-out both;
+}
+
+.dd-synopsis::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  inset-inline-start: calc(25% - 9px);
+  border: 9px solid transparent;
+  border-top: 0;
+  border-bottom-color: #26124f;
+}
+
+.dd-synopsis[data-column="1"]::before {
+  inset-inline-start: calc(75% - 9px);
+}
+
+.dd-public.dd-night .dd-synopsis p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.dd-public.dd-night .dd-synopsis p + p {
+  margin-top: 8px;
+}
+
+.dd-public.dd-night .dd-synopsis .dd-synopsis-lead {
+  font: 400 1.75rem/1.2 var(--game);
+  color: var(--gold);
+  text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.8);
+}
+
+.dd-public.dd-night .dd-synopsis .dd-synopsis-warning {
+  color: #ffc2e2;
+}
+
+.dd-synopsis-warning strong {
+  color: var(--neon);
+  font-weight: 800;
+}
+
+@keyframes dd-synopsis-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* join: spaced digits in the code box */
+.nt-code-field {
+  font-size: 1.9rem;
+  letter-spacing: 0.55em;
+  padding-inline-start: calc(16px + 0.55em);
+}
+
+.nt-code-field::placeholder {
+  font-size: 1.2rem;
+  letter-spacing: 0;
+}
+
 /* ---------- Layout pages (join, room, admin) and 404 ---------- */
 
 .nt {
@@ -570,10 +886,8 @@
 }
 
 .nt-btn.nt-violet::before {
-  background: var(--mesh-violet);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 10px 22px -8px rgba(40, 10, 120, 0.85);
+  background: var(--mesh-indigo);
+  box-shadow: var(--edge-indigo);
 }
 
 .nt-btn:hover {
@@ -593,7 +907,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dd-public.dd-night .dd-button,
-  .nt-btn {
+  .nt-btn,
+  .dd-poster {
     transition: none;
+  }
+  .dd-synopsis {
+    animation: none;
   }
 }

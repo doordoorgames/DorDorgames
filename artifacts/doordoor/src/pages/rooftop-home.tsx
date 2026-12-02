@@ -589,7 +589,7 @@ export default function RooftopHome() {
           />
         </div>
 
-        <section className="rh-deck" aria-labelledby="rh-games">
+        <section id="games" className="rh-deck" aria-labelledby="rh-games">
           <h2 id="rh-games" className="sr-only">
             {t("Games", "الألعاب")}
           </h2>

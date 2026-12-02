@@ -3,7 +3,6 @@ import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { PublicLayout } from "@/pages/public-site";
 import { useSiteLanguage } from "@/components/site-language";
-import { Gamepad2 } from "lucide-react";
 import {
   useListGames,
   useCreateRoom,
@@ -20,6 +19,8 @@ import { useToast } from "@/hooks/use-toast";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { getGameByRoute } from "@/games-config";
+import { GamePicker } from "@/components/game-picker";
+import { RoomCode } from "@/components/room-code";
 
 function BuyTimeLink() {
   const { ar } = useSiteLanguage();
@@ -140,6 +141,7 @@ export default function HostDashboard() {
 
   if (!host) return null;
 
+  const activeGames = games?.filter((game) => game.status === "active") ?? [];
   const isLowTime = displayMinutes <= 30;
   const isCriticalTime = displayMinutes <= 10 && displayMinutes > 0;
   const isNoTime = displayMinutes <= 0;
@@ -162,7 +164,7 @@ export default function HostDashboard() {
           </div>
           <button
             onClick={handleLogout}
-            className="text-xs text-muted-foreground underline"
+            className="dd-button dd-secondary w-full max-w-sm"
           >
             {t("Log out", "تسجيل الخروج")}
           </button>
@@ -315,8 +317,8 @@ export default function HostDashboard() {
                   <p className="text-muted-foreground text-xs mb-2">
                     {t("ROOM CODE", "رمز الغرفة")}
                   </p>
-                  <h2 dir="ltr" className="text-5xl text-primary tracking-widest dd-room-code">
-                    {activeRoom.code}
+                  <h2 className="text-5xl text-primary dd-room-code">
+                    <RoomCode code={activeRoom.code} />
                   </h2>
                 </div>
 
@@ -363,58 +365,24 @@ export default function HostDashboard() {
               </div>
             </div>
 
-            <div className="space-y-4">
-              <h3 className="text-secondary">
-                {t("SWITCH GAME / تغيير اللعبة", "تغيير اللعبة")}
-              </h3>
-              <div className="grid grid-cols-2 gap-4">
-                {games
-                  ?.filter((g) => g.status === "active")
-                  .map((game) => (
-                    <button
-                      key={game.id}
-                      onClick={() => handleSwitchGame(game.id)}
-                      type="button"
-                      aria-pressed={activeRoom.activeGameId === game.id}
-                      className="dd-dashboard-choice p-3 text-start"
-                    >
-                      {ar ? game.titleAr || game.title : game.title}
-                    </button>
-                  ))}
-              </div>
-            </div>
+            <GamePicker
+              games={activeGames}
+              selectedId={activeRoom.activeGameId}
+              onPick={(gameId) => {
+                if (gameId !== activeRoom.activeGameId) handleSwitchGame(gameId);
+              }}
+              ar={ar}
+              disabled={switchGame.isPending}
+            />
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="space-y-4">
-              <h2 className="font-bold text-primary text-xl">{t("Select a game", "اختر لعبة")}</h2>
-              <div className="grid grid-cols-1 gap-2">
-                {games
-                  ?.filter((g) => g.status === "active")
-                  .map((game) => (
-                    <button
-                      type="button"
-                      key={game.id}
-                      onClick={() => setSelectedGameId(game.id)}
-                      aria-pressed={selectedGameId === game.id}
-                      className="dd-dashboard-choice w-full text-start p-3 flex items-center gap-3"
-                    >
-                      <div className="w-10 h-10 shrink-0 bg-muted border border-border flex items-center justify-center">
-                        {game.logoUrl ? (
-                          <img
-                            src={game.logoUrl}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <Gamepad2 aria-hidden="true" size={20} />
-                        )}
-                      </div>
-                      <span className="font-semibold">{ar ? game.titleAr || game.title : game.title}</span>
-                    </button>
-                  ))}
-              </div>
-            </div>
+            <GamePicker
+              games={activeGames}
+              selectedId={selectedGameId}
+              onPick={setSelectedGameId}
+              ar={ar}
+            />
 
             <button
               onClick={handleStartRoom}

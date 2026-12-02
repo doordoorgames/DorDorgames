@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { randomInt } from "crypto";
 import { pool } from "@workspace/db";
 
 // NOTE: do not derive this from import.meta.url / __dirname. The production
@@ -39,13 +40,25 @@ function generateId(): string {
   return Math.random().toString(36).slice(2, 11) + Date.now().toString(36);
 }
 
-function generateRoomCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+// Room codes are exactly five digits, kept as a string so leading zeros survive
+// ("04217" stays "04217").
+export const ROOM_CODE_PATTERN = /^\d{5}$/;
+
+export function normalizeRoomCode(value: string): string {
+  return String(value ?? "").replace(/\s+/g, "");
+}
+
+function generateRoomCode(taken: ReadonlySet<string>): string {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const code = String(randomInt(0, 100000)).padStart(5, "0");
+    if (!taken.has(code)) return code;
   }
-  return code;
+  // Practically unreachable; fall back to a linear scan for a free code.
+  for (let n = 0; n < 100000; n++) {
+    const code = String(n).padStart(5, "0");
+    if (!taken.has(code)) return code;
+  }
+  throw new Error("No room codes available");
 }
 
 export type GameStatus = "active" | "coming_soon";
@@ -342,7 +355,13 @@ export const store = {
     },
     create(hostPhone: string, gameId: string, expiresAt: string | null): Room {
       const rooms = readJson<Room[]>("rooms.json", []);
-      const code = generateRoomCode();
+      const nowIso = new Date().toISOString();
+      const taken = new Set(
+        rooms
+          .filter((r) => r.open && (r.expiresAt === null || r.expiresAt > nowIso))
+          .map((r) => r.code),
+      );
+      const code = generateRoomCode(taken);
       const now = new Date();
       const room: Room = {
         id: generateId(),

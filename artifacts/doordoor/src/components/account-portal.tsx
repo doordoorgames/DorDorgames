@@ -224,8 +224,8 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
             <p className="text-muted-foreground text-sm mt-2">{t("Start games and manage your game time. Your friends join for free with a room code.", "ابدأ الألعاب وأدر وقت اللعب. ينضم أصدقاؤك مجاناً برمز الغرفة.")}</p>
           </div>
 
-          <div className="grid grid-cols-2 border-b border-border mb-6">
-            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" onClick={() => { setMode(value); setTurnstileToken(""); }} className={`py-3 text-sm font-bold uppercase border-b-2 transition ${mode === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{value === "login" ? t("Log in", "تسجيل الدخول") : t("Sign up", "إنشاء حساب")}</button>)}
+          <div className="dd-tabs grid grid-cols-2 gap-3 mb-6" role="tablist">
+            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" role="tab" aria-selected={mode === value} onClick={() => { setMode(value); setTurnstileToken(""); }} className={mode === value ? "dd-button dd-tab" : "dd-button dd-secondary dd-tab"}>{value === "login" ? t("Log in", "تسجيل الدخول") : t("Sign up", "إنشاء حساب")}</button>)}
           </div>
 
           {mode === "login" ? (

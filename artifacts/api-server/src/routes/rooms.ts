@@ -8,7 +8,7 @@ import {
   JoinRoomBody,
 } from "@workspace/api-zod";
 import { z } from "zod";
-import { store } from "../lib/store.js";
+import { store, normalizeRoomCode, ROOM_CODE_PATTERN } from "../lib/store.js";
 import { requireHostIdentity } from "../lib/auth.js";
 import { ensureHostSession } from "../lib/host-access.js";
 
@@ -58,7 +58,7 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
 });
 
 router.get("/rooms/:code", (req, res) => {
-  const { code } = GetRoomParams.parse(req.params);
+  const code = normalizeRoomCode(GetRoomParams.parse(req.params).code);
   const room = store.rooms.get(code);
   if (!room) {
     res.status(404).json({ error: "Room not found" });
@@ -68,7 +68,7 @@ router.get("/rooms/:code", (req, res) => {
 });
 
 router.delete("/rooms/:code", requireHostIdentity, (req, res) => {
-  const { code } = CloseRoomParams.parse(req.params);
+  const code = normalizeRoomCode(CloseRoomParams.parse(req.params).code);
   const room = store.rooms.get(code);
   if (!room) {
     res.status(404).json({ error: "Room not found" });
@@ -83,7 +83,7 @@ router.delete("/rooms/:code", requireHostIdentity, (req, res) => {
 });
 
 router.patch("/rooms/:code/game", requireHostIdentity, (req, res) => {
-  const { code } = SwitchRoomGameParams.parse(req.params);
+  const code = normalizeRoomCode(SwitchRoomGameParams.parse(req.params).code);
   const body = SwitchRoomGameBody.parse(req.body);
   const room = store.rooms.get(code);
   if (!room) {
@@ -104,9 +104,13 @@ router.patch("/rooms/:code/game", requireHostIdentity, (req, res) => {
 });
 
 router.post("/rooms/:code/join", (req, res) => {
-  const { code } = JoinRoomParams.parse(req.params);
+  const code = normalizeRoomCode(JoinRoomParams.parse(req.params).code);
   const body = JoinRoomBody.parse(req.body);
   const room = store.rooms.addGuest(code, body.nickname);
+  if (!room && !ROOM_CODE_PATTERN.test(code)) {
+    res.status(400).json({ error: "Room code must be 5 digits" });
+    return;
+  }
   if (!room) {
     res.status(404).json({ error: "Room not found or closed" });
     return;
