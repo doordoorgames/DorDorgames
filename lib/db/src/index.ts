@@ -139,6 +139,13 @@ export async function ensureDatabaseSchema(): Promise<void> {
       CREATE UNIQUE INDEX IF NOT EXISTS participants_phone_key
         ON public.participants (phone);
 
+      CREATE TABLE IF NOT EXISTS public.tfadhloon_room_activations (
+        code TEXT PRIMARY KEY, token UUID NOT NULL, host_id TEXT NOT NULL,
+        name TEXT NOT NULL, language TEXT NOT NULL,
+        state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'complete', 'cancelled', 'conflict')),
+        session_ends_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
       CREATE TABLE IF NOT EXISTS public.hosts (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         full_name TEXT NOT NULL,

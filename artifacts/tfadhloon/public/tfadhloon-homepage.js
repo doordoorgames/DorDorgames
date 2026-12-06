@@ -272,9 +272,12 @@ async function submitNewGame() {
   hideHomeGuidance();
   localStorage.setItem("hostNameFor_", "host");
   localStorage.setItem("playerName", name);
-  const gameCode = generateGameCode();
-  localStorage.setItem("gameCode", gameCode);
   const hostLang = currentLanguage();
+  const retryKey = "tfadhloon.pending-room";
+  const saved = JSON.parse(sessionStorage.getItem(retryKey) || "null");
+  const gameCode = saved?.name === name && saved?.language === hostLang ? saved.code : generateGameCode();
+  sessionStorage.setItem(retryKey, JSON.stringify({ name, language: hostLang, code: gameCode }));
+  localStorage.setItem("gameCode", gameCode);
 
   try {
     newGameBtn.disabled = true;
@@ -284,6 +287,7 @@ async function submitNewGame() {
     });
     if (!window.tfadhloonApi?.createGame) throw new Error("Game service is unavailable.");
     await window.tfadhloonApi.createGame(name, hostLang, gameCode);
+    sessionStorage.removeItem(retryKey);
     fetch("https://dordorgames-production.up.railway.app/api/auth/me", { credentials: "include", headers: { Accept: "application/json" } })
       .then((response) => response.ok ? response.json() : null)
       .then((account) => account && window.dispatchEvent(new CustomEvent("dordor-account-updated", { detail: account })))
@@ -293,6 +297,7 @@ async function submitNewGame() {
     window.tfadhloonUi?.hideBusy();
     newGameBtn.disabled = false;
     console.error("Error creating game:", error);
+    if (error?.status === 409 || error?.status === 403) sessionStorage.removeItem(retryKey);
     if (error?.status === 403) {
       const isArabic = currentLanguage() === "ar";
       const wantsTime = await window.beautifulAlert.confirm(

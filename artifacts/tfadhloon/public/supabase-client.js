@@ -80,7 +80,7 @@
     }
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || "API error " + res.status);
+      throw Object.assign(new Error(body.error || "API error " + res.status), { status: res.status });
     }
     return res.json();
   }

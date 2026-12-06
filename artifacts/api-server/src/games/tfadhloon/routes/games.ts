@@ -1,7 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { requireActiveHostSession, requireHostIdentity } from "../../../lib/auth.js";
-import { ensureHostSession } from "../../../lib/host-access.js";
+import { activateRoom } from "../lib/activation.js";
+import { pool } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -62,50 +63,50 @@ router.post("/games", requireHostIdentity, async (req: Request, res: Response) =
   const { hostName, language, code: clientCode } = req.body as {
     hostName?: string; language?: string; code?: string;
   };
-  if (!hostName?.trim()) {
-    sendError(res, 400, "hostName is required");
+  if (typeof hostName !== "string" || !hostName.trim() ||
+      clientCode !== undefined && (typeof clientCode !== "string" || !/^\d{5}$/.test(clientCode.trim()))) {
+    sendError(res, 400, "Invalid room details");
     return;
   }
-
-  const activeHost = await ensureHostSession(req.hostAccount!);
-  if (!activeHost) {
-    sendError(res, 403, "No hosting time remaining. Please purchase more time.");
-    return;
-  }
-
-  const db = getSupabaseClient();
-  // Use the client-provided code so Firebase and Supabase always share the same room key.
   const code = clientCode?.trim() || generateGameCode();
-  const gameLang = language === "en" ? "en" : "ar";
-
-  const { error: gameErr } = await db.from("games").insert({
-    code,
-    host: hostName.trim(),
-    status: "lobby",
-    player_order: [hostName.trim()],
-    game_language: gameLang,
+  const result = await activateRoom(req.hostAccount!.id, {
+    code, name: hostName.trim(), language: language === "en" ? "en" : "ar",
+  }, async (action, room, token) => {
+    const { data, error } = await getSupabaseClient().rpc("tfadhloon_activate_room", {
+      p_action: action, p_code: room.code, p_token: token, p_name: room.name, p_language: room.language,
+    }).abortSignal(AbortSignal.timeout(5000));
+    if (error || typeof data !== "boolean") throw new Error("Tfadhloon room store unavailable");
+    return data;
   });
-
-  if (gameErr) {
-    sendError(res, 500, gameErr.message);
-    return;
+  if (result === "denied") {
+    sendError(res, 403, "No hosting time remaining. Please purchase more time.");
+  } else if (result === "conflict") {
+    sendError(res, 409, "Room code already in use");
+  } else {
+    res.status(201).json({ code, ...result });
   }
-
-  const { error: playerErr } = await db.from("players").insert({
-    game_code: code,
-    name: hostName.trim(),
-    is_host: true,
-    is_ready: true,
-  });
-
-  if (playerErr) {
-    sendError(res, 500, playerErr.message);
-    return;
-  }
-  res.status(201).json({ code, sessionEndsAt: activeHost.activeSessionEndsAt });
 });
 
 // ─── GET GAME ────────────────────────────────────────────────────────────────
+
+// Keep externally provisioned rooms private until their central activation commits.
+router.param("code", async (_req, res, next, code: string) => {
+  const { rows: [pending] } = await pool.query<{ token: string }>(
+    "SELECT token FROM public.tfadhloon_room_activations WHERE code = $1 AND state = 'pending'",
+    [code],
+  );
+  if (pending) {
+    const { data, error } = await getSupabaseClient().from("tfadhloon_room_claims")
+      .select("code").eq("code", code).eq("token", pending.token).eq("cancelled", false)
+      .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
+    if (error) throw new Error("Tfadhloon room store unavailable");
+    if (data) {
+      sendError(res, 404, "Game not found");
+      return;
+    }
+  }
+  next();
+});
 
 router.get("/games/:code", async (req: Request, res: Response) => {
   const { code } = req.params;
