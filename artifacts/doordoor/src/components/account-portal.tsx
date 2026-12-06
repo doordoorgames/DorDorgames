@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "./turnstile-widget";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
@@ -62,6 +63,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileName, setProfileName] = useState("");
@@ -225,13 +227,23 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
           </div>
 
           <div className="grid grid-cols-2 border-b border-border mb-6">
-            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" onClick={() => { setMode(value); setTurnstileToken(""); }} className={`py-3 text-sm font-bold uppercase border-b-2 transition ${mode === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{value === "login" ? t("Log in", "تسجيل الدخول") : t("Sign up", "إنشاء حساب")}</button>)}
+            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" onClick={() => { setMode(value); setShowPassword(false); setTurnstileToken(""); }} className={`py-3 text-sm font-bold uppercase border-b-2 transition ${mode === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{value === "login" ? t("Log in", "تسجيل الدخول") : t("Sign up", "إنشاء حساب")}</button>)}
           </div>
 
           {mode === "login" ? (
             <form onSubmit={submitLogin} className="space-y-3">
               <input className={inputClass} aria-label={t("Username, email or phone", "اسم المستخدم أو البريد الإلكتروني أو الهاتف")} placeholder={t("Username, email or phone", "اسم المستخدم أو البريد الإلكتروني أو الهاتف")} value={identifier} onChange={(event) => setIdentifier(event.target.value)} autoComplete="username" />
-              <input type="password" className={inputClass} aria-label={t("Password", "كلمة المرور")} placeholder={t("Password", "كلمة المرور")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
+              <div className="relative">
+                <input type={showPassword ? "text" : "password"} className={inputClass} style={{ paddingInlineEnd: "3rem" }} aria-label={t("Password", "كلمة المرور")} placeholder={t("Password", "كلمة المرور")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  aria-label={showPassword ? t("Hide password", "إخفاء كلمة المرور") : t("Show password", "إظهار كلمة المرور")}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </div>
               <button className="w-full dd-button" disabled={login.isPending || !identifier || !password}>{login.isPending ? t("SIGNING IN...", "جارٍ تسجيل الدخول…") : t("Sign in", "سجّل الدخول")}</button>
             </form>
           ) : (
@@ -239,7 +251,17 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
               <input className={inputClass} aria-label={t("Full name", "الاسم الكامل")} placeholder={t("Full name", "الاسم الكامل")} value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" />
               <input type="email" className={inputClass} aria-label={t("Email", "البريد الإلكتروني")} placeholder={t("Email", "البريد الإلكتروني")} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
               <input type="tel" className={inputClass} aria-label={t("Phone (+965...)", "الهاتف (+965…)")} placeholder={t("Phone (+965...)", "الهاتف (+965…)")} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" />
-              <input type="password" className={inputClass} aria-label={t("Password (10+ characters, letter + number)", "كلمة المرور (10 أحرف على الأقل، تشمل حرفاً ورقماً)")} placeholder={t("Password (10+ characters, letter + number)", "كلمة المرور (10 أحرف على الأقل، تشمل حرفاً ورقماً)")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+              <div className="relative">
+                <input type={showPassword ? "text" : "password"} className={inputClass} style={{ paddingInlineEnd: "3rem" }} aria-label={t("Password (10+ characters, letter + number)", "كلمة المرور (10 أحرف على الأقل، تشمل حرفاً ورقماً)")} placeholder={t("Password (10+ characters, letter + number)", "كلمة المرور (10 أحرف على الأقل، تشمل حرفاً ورقماً)")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  aria-label={showPassword ? t("Hide password", "إخفاء كلمة المرور") : t("Show password", "إظهار كلمة المرور")}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </div>
               <TurnstileWidget ref={turnstile} onToken={setTurnstileToken} />
               <button className="w-full dd-button" disabled={signup.isPending || !turnstileToken}>{signup.isPending ? t("CREATING ACCOUNT...", "جارٍ إنشاء الحساب…") : t("CREATE ACCOUNT", "أنشئ حساباً")}</button>
             </form>
