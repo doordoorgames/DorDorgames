@@ -77,7 +77,7 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   const { token, baseUrl } = configuration();
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(path === "/v3/payments" ? 30_000 : 8_000),
     headers: {
       accept: "application/json",
       authorization: `Bearer ${token}`,
@@ -181,8 +181,6 @@ export function verifyMyFatoorahWebhookSignature(
   signature: string | undefined,
   payload: z.infer<typeof myFatoorahWebhook>,
 ): boolean {
-  const secret = process.env.MYFATOORAH_WEBHOOK_SECRET?.trim();
-  if (!secret || !signature) return false;
   const signedData = [
     `Invoice.Id=${payload.Data.Invoice.Id}`,
     `Invoice.Status=${payload.Data.Invoice.Status}`,
@@ -190,6 +188,12 @@ export function verifyMyFatoorahWebhookSignature(
     `Transaction.PaymentId=${payload.Data.Transaction.PaymentId}`,
     `Invoice.ExternalIdentifier=${payload.Data.Invoice.ExternalIdentifier ?? ""}`,
   ].join(",");
+  return verifyMyFatoorahSignedFields(signature, signedData);
+}
+
+export function verifyMyFatoorahSignedFields(signature: string | undefined, signedData: string): boolean {
+  const secret = process.env.MYFATOORAH_WEBHOOK_SECRET?.trim();
+  if (!secret || !signature) return false;
   const expected = createHmac("sha256", secret)
     .update(signedData, "utf8")
     .digest("base64");
@@ -199,4 +203,31 @@ export function verifyMyFatoorahWebhookSignature(
     actualBuffer.length === expectedBuffer.length &&
     timingSafeEqual(actualBuffer, expectedBuffer)
   );
+}
+
+export async function findPaidInvoiceTransaction(invoiceId: string): Promise<string | undefined> {
+  const raw = await request("/v2/GetPaymentStatus", {
+    method: "POST",
+    body: JSON.stringify({ Key: invoiceId, KeyType: "InvoiceId" }),
+  });
+  const reply = z.object({
+    IsSuccess: z.literal(true),
+    Data: z.object({
+      InvoiceId: z.union([z.string(), z.number()]).transform(String),
+      InvoiceStatus: z.string(),
+      InvoiceTransactions: z.array(z.object({
+        TransactionStatus: z.string(),
+        PaymentId: z.string().trim().min(1).max(128).nullish(),
+      })).nullish(),
+    }),
+  }).parse(raw);
+  if (reply.Data.InvoiceId !== invoiceId) throw new Error("Invoice inquiry mismatch");
+  if (reply.Data.InvoiceStatus.toUpperCase() !== "PAID") return undefined;
+  const successful = (reply.Data.InvoiceTransactions ?? []).filter(
+    (transaction) => transaction.TransactionStatus.toUpperCase() === "SUCCESS",
+  );
+  if (successful.length !== 1 || !successful[0].PaymentId) {
+    throw new Error("Invoice inquiry did not identify one successful payment");
+  }
+  return successful[0].PaymentId;
 }

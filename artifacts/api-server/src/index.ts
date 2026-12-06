@@ -1,4 +1,5 @@
 import app from "./app";
+import { startPaymentRecovery } from "./lib/payment-recovery.js";
 import { createServer } from "node:http";
 import { ensureDatabaseSchema, pool } from "@workspace/db";
 import { logger } from "./lib/logger";
@@ -36,9 +37,11 @@ const server = createServer(app);
 const wss = setupWebSocketServer(server);
 let sweepTimer: ReturnType<typeof setInterval> | undefined;
 let shuttingDown = false;
+let stopRecovery: (() => Promise<void>) | undefined;
 
 async function start() {
   await ensureDatabaseSchema();
+  stopRecovery = startPaymentRecovery();
   sweepExpiredRooms();
   sweepTimer = setInterval(sweepExpiredRooms, SWEEP_INTERVAL_MS);
 
@@ -59,6 +62,7 @@ async function shutdown(signal: NodeJS.Signals) {
       if (!server.listening) return resolve();
       server.close((error) => (error ? reject(error) : resolve()));
     });
+    await stopRecovery?.();
     await pool.end();
     process.exit(0);
   } catch (error) {

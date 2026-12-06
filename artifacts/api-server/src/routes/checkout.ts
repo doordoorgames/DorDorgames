@@ -6,13 +6,15 @@ import { getPaymentPackage } from "../lib/payment-packages.js";
 import { paymentStore, type PaymentOrder } from "../lib/payment-store.js";
 import {
   createMyFatoorahPayment,
-  getMyFatoorahPayment,
-  kwdToFils,
   myFatoorahWebhook,
   paymentResultUrl,
   verifyMyFatoorahWebhookSignature,
-  type MyFatoorahPaymentDetails,
 } from "../lib/myfatoorah.js";
+
+import { reconcilePayment } from "../lib/payment-reconciliation.js";
+import { admitPaymentCallback, verifyPaymentNotice } from "../lib/payment-notices.js";
+
+import { parseFinancialNotice, storeFinancialNotice } from "../lib/payment-financial-events.js";
 
 const router: IRouter = Router();
 
@@ -29,40 +31,6 @@ function publicOrder(order: PaymentOrder) {
     createdAt: order.createdAt,
     paidAt: order.paidAt,
   };
-}
-
-async function reconcilePayment(
-  order: PaymentOrder,
-  details: MyFatoorahPaymentDetails,
-): Promise<PaymentOrder> {
-  if (details.Invoice.Id !== order.invoiceId) {
-    throw new Error("MyFatoorah invoice does not match this order");
-  }
-  const amountFils = kwdToFils(details.Amount.ValueInBaseCurrency);
-  if (
-    details.Amount.BaseCurrency !== order.currency ||
-    amountFils !== order.amountFils
-  ) {
-    throw new Error("MyFatoorah amount does not match this order");
-  }
-  const successful =
-    details.Invoice.Status === "PAID" &&
-    details.Transaction.Status === "SUCCESS";
-  if (!successful) {
-    if (details.Invoice.Status === "PAID") return order;
-    if (details.Transaction.Status === "CANCELED") {
-      return paymentStore.markGatewayStatus(order.id, "cancelled");
-    }
-    if (details.Transaction.Status === "FAILED") {
-      return paymentStore.markGatewayStatus(order.id, "failed");
-    }
-    return order;
-  }
-  return paymentStore.fulfill({
-    orderId: order.id,
-    paymentId: details.Transaction.PaymentId,
-    paymentMethod: details.Transaction.PaymentMethod,
-  });
 }
 
 router.post("/checkout/validate-promo", (_req, res) => {
@@ -154,6 +122,11 @@ router.get(
     const orderId = Array.isArray(req.params.orderId)
       ? req.params.orderId[0]
       : req.params.orderId;
+    res.setHeader("Cache-Control", "no-store");
+    if (!orderId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(orderId)) {
+      res.status(404).json({ error: "Payment not found" });
+      return;
+    }
     const order = await paymentStore.getByIdForHost(
       orderId,
       req.hostAccount!.id,
@@ -169,13 +142,13 @@ router.get(
 router.get("/checkout/callback", async (req, res) => {
   const paymentId =
     typeof req.query.paymentId === "string" ? req.query.paymentId : "";
-  if (!paymentId) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(paymentId) || !admitPaymentCallback(req.ip ?? "unknown")) {
     res.redirect(303, paymentResultUrl());
     return;
   }
 
   try {
-    const details = await getMyFatoorahPayment(paymentId);
+    const details = await verifyPaymentNotice(paymentId, false);
     const order = await paymentStore.getByInvoiceId(details.Invoice.Id);
     if (!order) {
       req.log.warn(
@@ -185,7 +158,7 @@ router.get("/checkout/callback", async (req, res) => {
       res.redirect(303, paymentResultUrl());
       return;
     }
-    const reconciled = await reconcilePayment(order, details);
+    const reconciled = await reconcilePayment(order, details, paymentId);
     req.log.info(
       { orderId: order.id, status: reconciled.status },
       "MyFatoorah callback reconciled",
@@ -198,6 +171,16 @@ router.get("/checkout/callback", async (req, res) => {
 });
 
 router.post("/checkout/webhook", async (req, res) => {
+  const financialNotice = parseFinancialNotice(req.body);
+  if (financialNotice) {
+    try {
+      const recorded = await storeFinancialNotice(financialNotice, req.get("myfatoorah-signature"));
+      res.sendStatus(recorded ? 200 : 401);
+    } catch {
+      res.sendStatus(503);
+    }
+    return;
+  }
   const parsed = myFatoorahWebhook.safeParse(req.body);
   if (
     !parsed.success ||
@@ -214,19 +197,18 @@ router.post("/checkout/webhook", async (req, res) => {
   }
 
   try {
-    const details = await getMyFatoorahPayment(
-      parsed.data.Data.Transaction.PaymentId,
-    );
-    const order = await paymentStore.getByInvoiceId(details.Invoice.Id);
+    const paymentId = parsed.data.Data.Transaction.PaymentId;
+    const order = await paymentStore.getByInvoiceId(parsed.data.Data.Invoice.Id);
     if (!order) {
       req.log.warn(
-        { invoiceId: details.Invoice.Id },
+        { invoiceId: parsed.data.Data.Invoice.Id },
         "Webhook received for unknown invoice",
       );
       res.sendStatus(503);
       return;
     }
-    const reconciled = await reconcilePayment(order, details);
+    const details = await verifyPaymentNotice(paymentId, true);
+    const reconciled = await reconcilePayment(order, details, paymentId);
     req.log.info(
       { orderId: order.id, status: reconciled.status },
       "MyFatoorah webhook reconciled",

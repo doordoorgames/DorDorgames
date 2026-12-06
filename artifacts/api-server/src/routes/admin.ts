@@ -1,3 +1,4 @@
+import { pool } from "@workspace/db";
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import {
   AdminLoginBody,
@@ -76,6 +77,20 @@ router.delete("/admin/promo-codes/:code", requireAdminAuth, (req, res) => {
     return;
   }
   res.status(204).send();
+});
+
+router.get("/admin/payment-reconciliation", requireAdminAuth, async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const [orders, events] = await Promise.all([
+    pool.query(`SELECT id, myfatoorah_invoice_id, status, reconciliation_attempts, reconcile_after, created_at
+      FROM public.payments WHERE status IN ('pending', 'failed', 'cancelled')
+      AND created_at < NOW() - INTERVAL '1 hour' ORDER BY created_at DESC LIMIT 100`),
+    pool.query(`SELECT f.kind, f.provider_id, f.provider_status, f.invoice_id, f.payment_id,
+      f.reported_base_fils, f.received_at, p.id AS order_id
+      FROM public.payment_financial_events f LEFT JOIN public.payments p ON p.myfatoorah_invoice_id = f.invoice_id
+      ORDER BY f.received_at DESC LIMIT 100`),
+  ]);
+  res.json({ orders: orders.rows, financialEvents: events.rows });
 });
 
 export default router;

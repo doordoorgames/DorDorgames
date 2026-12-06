@@ -207,6 +207,36 @@ export async function ensureDatabaseSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS checkout_expires_at TIMESTAMPTZ,
         ADD COLUMN IF NOT EXISTS checkout_url TEXT;
 
+      ALTER TABLE public.payments
+        ADD COLUMN IF NOT EXISTS reconciliation_attempts INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS reconcile_after TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '2 minutes');
+
+      CREATE INDEX IF NOT EXISTS payments_reconciliation_due_idx
+        ON public.payments (reconcile_after, id)
+        WHERE status IN ('pending', 'failed', 'cancelled') AND myfatoorah_invoice_id IS NOT NULL;
+
+      CREATE TABLE IF NOT EXISTS forehead.room_creation_requests (
+        host_id UUID NOT NULL REFERENCES public.hosts(id) ON DELETE CASCADE,
+        request_key TEXT NOT NULL,
+        request_hash TEXT NOT NULL,
+        room_id INTEGER NOT NULL REFERENCES forehead.rooms(id) ON DELETE CASCADE,
+        player_id INTEGER NOT NULL REFERENCES forehead.players(id) ON DELETE CASCADE,
+        PRIMARY KEY (host_id, request_key)
+      );
+
+      CREATE TABLE IF NOT EXISTS public.payment_financial_events (
+        event_hash TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('refund', 'dispute')),
+        provider_id TEXT NOT NULL,
+        provider_status TEXT NOT NULL,
+        invoice_id TEXT NOT NULL,
+        payment_id TEXT,
+        reported_base_fils INTEGER,
+        received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS payment_financial_events_invoice_idx
+        ON public.payment_financial_events (invoice_id, received_at DESC);
+
       CREATE INDEX IF NOT EXISTS payments_host_created_idx
         ON public.payments (host_id, created_at DESC);
 

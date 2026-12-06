@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
 import PetalSwoop from '@/components/PetalSwoop';
 import grassBg from '@assets/6E21F754-65A0-4119-A739-67DD40CAA6B4_1780250343871.png';
@@ -13,7 +13,7 @@ import khaminLogo from '@assets/IMG_1974_1780586546169.png';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCreateRoom, useJoinRoom } from '@workspace/forehead-api-client-react';
+import { createRoom, useCreateRoom, useJoinRoom } from '@workspace/forehead-api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -65,7 +65,18 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
     });
   };
 
-  const createRoomMutation = useCreateRoom();
+  const roomRequest = useRef<{ body: string; key: string } | null>(null);
+  const createRoomMutation = useCreateRoom({
+    mutation: {
+      mutationFn: ({ data }) => {
+        const body = JSON.stringify(data);
+        if (roomRequest.current?.body !== body) {
+          roomRequest.current = { body, key: crypto.randomUUID() };
+        }
+        return createRoom(data, { headers: { "Idempotency-Key": roomRequest.current.key } });
+      },
+    },
+  });
   const joinRoomMutation = useJoinRoom();
 
   const createForm = useForm<z.infer<typeof createRoomSchema>>({
@@ -195,6 +206,7 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       { data: { hostName: values.hostName, mode: mode === 'dykm' ? 'forehead' : mode, lang } },
       {
         onSuccess: (data) => {
+          roomRequest.current = null;
           console.log('[CreateRoom] success', data);
           const host = data.players.find(p => p.isHost);
           try {

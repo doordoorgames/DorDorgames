@@ -750,7 +750,7 @@ export function PaymentResult() {
       enabled: Boolean(orderId && account.data),
       retry: false,
       refetchInterval: (query) =>
-        query.state.data?.status === "pending" ? 3_000 : false,
+        query.state.data?.status === "pending" && query.state.dataUpdateCount < 20 ? 5_000 : false,
     },
   });
 
@@ -765,7 +765,9 @@ export function PaymentResult() {
             ? t("PAYMENT SUCCESSFUL", "تم الدفع بنجاح")
             : status === "failed" || status === "cancelled"
               ? t("PAYMENT NOT COMPLETED", "لم تكتمل عملية الدفع")
-              : t("CHECKING YOUR PAYMENT", "جارٍ التحقق من الدفع");
+              : status === "pending"
+                ? t("PAYMENT PENDING", "الدفع قيد التحقق")
+                : t("CHECKING YOUR PAYMENT", "جارٍ التحقق من الدفع");
         return (
           <section className="dd-section dd-container dd-payment-result">
             <div className="dd-order">

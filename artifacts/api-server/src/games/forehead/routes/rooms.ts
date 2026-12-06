@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { roomsTable, playersTable, categoriesTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import {
   CreateRoomBody,
   GetRoomParams,
@@ -9,7 +10,7 @@ import {
   JoinRoomBody,
 } from "@workspace/forehead-api-zod";
 import { requireHostIdentity } from "../../../lib/auth.js";
-import { ensureHostSession } from "../../../lib/host-access.js";
+import { MAX_PAID_SESSION_MINUTES } from "../../../lib/host-access.js";
 
 const router = Router();
 
@@ -57,44 +58,79 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
     return;
   }
 
-  const activeHost = await ensureHostSession(req.hostAccount!);
-  if (!activeHost) {
+  const hostId = req.hostAccount!.id;
+  const requestKey = req.get("idempotency-key");
+  if (requestKey && !/^[A-Za-z0-9_-]{1,128}$/.test(requestKey)) {
+    res.status(400).json({ error: "Invalid room request key" });
+    return;
+  }
+  const signature = createHash("sha256").update(JSON.stringify(body.data)).digest("hex");
+  const created = await db.transaction(async (tx) => {
+    // Serialize setup and activation for this account within the same database.
+    await tx.execute(sql`SELECT id FROM public.hosts WHERE id = ${hostId} FOR UPDATE`);
+    if (requestKey) {
+      const prior = await tx.execute<{ room_id: number; player_id: number; request_hash: string }>(
+        sql`SELECT room_id, player_id, request_hash FROM forehead.room_creation_requests
+            WHERE host_id = ${hostId} AND request_key = ${requestKey}`,
+      );
+      const saved = prior.rows[0];
+      if (saved) return saved.request_hash === signature
+        ? { roomId: saved.room_id, playerId: saved.player_id }
+        : "conflict" as const;
+    }
+    await tx.execute(sql`
+      UPDATE public.hosts
+      SET remaining_minutes = remaining_minutes - LEAST(remaining_minutes, ${MAX_PAID_SESSION_MINUTES}),
+          active_session_ends_at = NOW() + LEAST(remaining_minutes, ${MAX_PAID_SESSION_MINUTES}) * INTERVAL '1 minute',
+          full_access = TRUE, updated_at = NOW()
+      WHERE id = ${hostId} AND permanent_test_access = FALSE AND remaining_minutes > 0
+        AND (active_session_ends_at IS NULL OR active_session_ends_at <= NOW())
+    `);
+    const access = await tx.execute<{ active_session_ends_at: Date | null; permanent_test_access: boolean }>(
+      sql`SELECT active_session_ends_at, permanent_test_access FROM public.hosts
+          WHERE id = ${hostId} AND (permanent_test_access OR active_session_ends_at > NOW())`,
+    );
+    const host = access.rows[0];
+    if (!host) return null;
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const [room] = await tx.insert(roomsTable).values({
+        code: generateRoomCode(),
+        mode: body.data.mode ?? "forehead",
+        lang: body.data.lang ?? "en",
+        categoryId: body.data.categoryId ?? null,
+        fullAccess: true,
+        permanentTestAccess: host.permanent_test_access,
+        accessEndsAt: host.permanent_test_access ? null : host.active_session_ends_at,
+        turnDuration: body.data.turnDuration ?? 60,
+        roundCount: body.data.roundCount ?? 1,
+      }).onConflictDoNothing({ target: roomsTable.code }).returning();
+      if (!room) continue;
+      const [player] = await tx.insert(playersTable).values({
+        roomId: room.id,
+        name: body.data.hostName,
+        isHost: true,
+        score: 0,
+        connected: true,
+      }).returning();
+      if (requestKey) await tx.execute(sql`
+        INSERT INTO forehead.room_creation_requests (host_id, request_key, request_hash, room_id, player_id)
+        VALUES (${hostId}, ${requestKey}, ${signature}, ${room.id}, ${player.id})
+      `);
+      return { roomId: room.id, playerId: player.id };
+    }
+    throw new Error("Could not reserve a room code");
+  });
+  if (created === "conflict") {
+    res.status(409).json({ error: "Room request changed" });
+    return;
+  }
+  if (!created) {
     res.status(403).json({ error: "No hosting time remaining. Please purchase more time." });
     return;
   }
-
-  let code = generateRoomCode();
-  // Ensure unique code
-  let existing = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, code) });
-  while (existing) {
-    code = generateRoomCode();
-    existing = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, code) });
-  }
-
-  const mode = body.data.mode ?? 'forehead';
-  const lang = body.data.lang ?? 'en';
-  const [room] = await db.insert(roomsTable).values({
-    code,
-    mode,
-    lang,
-    categoryId: body.data.categoryId ?? null,
-    fullAccess: true,
-    permanentTestAccess: activeHost.permanentTestAccess === true,
-    accessEndsAt: activeHost.permanentTestAccess ? null : new Date(activeHost.activeSessionEndsAt!),
-    turnDuration: body.data.turnDuration ?? 60,
-    roundCount: body.data.roundCount ?? 1,
-  }).returning();
-
-  const [player] = await db.insert(playersTable).values({
-    roomId: room.id,
-    name: body.data.hostName,
-    isHost: true,
-    score: 0,
-    connected: true,
-  }).returning();
-
-  const result = await getRoomWithPlayers(room.id);
-  res.status(201).json({ ...result, hostPlayerId: player.id });
+  const result = await getRoomWithPlayers(created.roomId);
+  res.status(201).json({ ...result, hostPlayerId: created.playerId });
 });
 
 // GET /api/rooms/:code
