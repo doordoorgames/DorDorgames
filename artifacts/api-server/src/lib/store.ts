@@ -209,44 +209,19 @@ const hostsStore = {
     );
     return rowToHost(result.rows[0]);
   },
-  async update(
-    id: string,
-    updates: Partial<Omit<Host, "id" | "createdAt">>,
-  ): Promise<Host | undefined> {
-    const current = await this.get(id);
-    if (!current) return undefined;
-    const next = { ...current, ...updates };
+  async updateProfile(id: string, fullName: string): Promise<Host | undefined> {
     const result = await pool.query<HostRow>(
-      `UPDATE public.hosts SET
-        full_name = $2, email = $3, phone = $4, password_hash = $5,
-        phone_verified = $6, trial_used = $7, remaining_minutes = $8,
-        full_access = $9, trial_started_at = $10, trial_ends_at = $11,
-        active_session_ends_at = $12, updated_at = NOW()
-       WHERE id = $1 RETURNING *`,
-      [
-        id,
-        next.fullName,
-        next.email.toLowerCase(),
-        next.phone,
-        next.passwordHash,
-        next.phoneVerified,
-        next.trialUsed,
-        next.remainingMinutes,
-        next.fullAccess,
-        next.trialStartedAt,
-        next.trialEndsAt,
-        next.activeSessionEndsAt,
-      ],
+      "UPDATE public.hosts SET full_name = $2, updated_at = NOW() WHERE id = $1 RETURNING *",
+      [id, fullName],
     );
     return result.rows[0] ? rowToHost(result.rows[0]) : undefined;
   },
-  async addTime(id: string, minutes: number): Promise<Host | undefined> {
-    const current = await this.get(id);
-    if (!current) return undefined;
-    return this.update(id, {
-      remainingMinutes: current.remainingMinutes + minutes,
-      fullAccess: true,
-    });
+  async updatePassword(id: string, previousHash: string, passwordHash: string): Promise<boolean> {
+    const result = await pool.query(
+      "UPDATE public.hosts SET password_hash = $3, updated_at = NOW() WHERE id = $1 AND password_hash = $2",
+      [id, previousHash, passwordHash],
+    );
+    return result.rowCount === 1;
   },
   async activatePaidSession(id: string, maximumMinutes = 180): Promise<Host | undefined> {
     const result = await pool.query<HostRow>(
@@ -256,6 +231,7 @@ const hostsStore = {
            full_access = TRUE,
            updated_at = NOW()
        WHERE id = $1
+         AND permanent_test_access = FALSE
          AND remaining_minutes > 0
          AND (active_session_ends_at IS NULL OR active_session_ends_at <= NOW())
        RETURNING *`,

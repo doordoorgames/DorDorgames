@@ -169,7 +169,7 @@ router.post("/auth/login", async (req, res) => {
 
   if (passwordNeedsRehash(account.passwordHash)) {
     const passwordHash = await hashPassword(password);
-    if (role === "host") await store.hosts.update(account.id, { passwordHash });
+    if (role === "host") await store.hosts.updatePassword(account.id, account.passwordHash, passwordHash);
     else await participants.updatePassword(account.id, passwordHash);
   }
 
@@ -223,7 +223,7 @@ router.patch("/auth/profile", requireAccount, async (req, res) => {
   }
   const account = req.account!;
   const updated = account.role === "host"
-    ? await store.hosts.update(account.id, { fullName: result.data.fullName })
+    ? await store.hosts.updateProfile(account.id, result.data.fullName)
     : await participants.updateName(account.id, result.data.fullName);
   if (!updated) {
     res.status(404).json({ error: "Account not found" });
@@ -244,8 +244,14 @@ router.post("/auth/change-password", requireAccount, async (req, res) => {
     return;
   }
   const passwordHash = await hashPassword(result.data.newPassword);
-  if (account.role === "host") await store.hosts.update(account.id, { passwordHash });
-  else await participants.updatePassword(account.id, passwordHash);
+  if (account.role === "host") {
+    if (!(await store.hosts.updatePassword(account.id, account.passwordHash, passwordHash))) {
+      res.status(409).json({ error: "Password changed. Please sign in again." });
+      return;
+    }
+  } else {
+    await participants.updatePassword(account.id, passwordHash);
+  }
 
   await revokeAllSessions(account.id, account.role);
   const grant = await createSession(account.id, account.role, req.get("user-agent"));
