@@ -17,6 +17,9 @@ export default function NotFound() {
         <p className="mt-2 text-sm" style={{ color: "rgba(243,236,255,0.72)" }}>
           الصفحة غير موجودة · Page not found
         </p>
+        <Link href="/" className="dd-button mt-6 inline-flex items-center justify-center">
+          الرئيسية · Back to Home
+        </Link>
       </div>
     </div>
   );

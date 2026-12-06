@@ -50,6 +50,7 @@ function Router() {
         <Route path="/join" component={Join} />
         <Route path="/join/:code" component={Join} />
         <Route path="/account" component={Account} />
+        <Route path="/login" component={Account} />
         <Route path="/host" component={Host} />
         <Route path="/host/dashboard" component={HostDashboard} />
         <Route path="/room/:code" component={RoomView} />
