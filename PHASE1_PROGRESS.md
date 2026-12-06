@@ -1,0 +1,69 @@
+# Dordor Phase 1 progress
+
+Baseline and fetched origin/main: 7fd7111240ede6153c7c8700937f3d91b0ec8650.
+Forehead main checked at 42fd37529b21053847ae01a532c9662e07c03ef1.
+The original store.ts and routes/auth.ts changes survived. The worktree now uses local/phase1-remediation.
+
+- PAY-01: recovered field-specific SQL and compare-and-swap password updates. The debit SQL excludes permanent accounts. Added an isolated PostgreSQL regression fixture.
+- PAY-02: added an opt-in Railway worker with durable PostgreSQL scheduling, bounded backoff/concurrency, invoice lookup followed by V3 detail verification, and operator visibility. Capped browser polling and retained the order-status URL.
+- OPS-02: callback parameter validation, per-process request limits, shared in-flight lookups, eight-second verification deadlines and reserved signed-webhook capacity. Signed payment webhooks resolve the local invoice before the provider lookup.
+- PAY-03: signed refund/dispute audit records and an authorized read-only operator endpoint. These records do not debit purchased time. Replay uses a unique digest of signed fields. Portal reconciliation and policy approval remain open.
+- OPS-03: integrated Word Games room and player inserts, entitlement debit and keyed request result now share one PostgreSQL transaction. The monorepo client sends a key. Standalone Forehead also sends the key in its local feature branch. Cross-service Tfadhloon/Spy creation remains open.
+
+## Verification
+
+- Existing bundled MyFatoorah and host-session unit tests: 5 passed.
+- New bundled callback/signature tests: 2 passed.
+- pnpm install fails to link workspace packages on this Windows executor (EPERM). Hoisted install obtained dependencies but also failed to link local packages. Using the hoisted dependency files and local copies of workspace sources under the ignored node_modules directory, API, Doordoor, and integrated Word Games type checks passed. API and Doordoor builds passed. Integrated Word Games built with synthetic Supabase config.
+- PostgreSQL binaries downloaded for a loopback fixture. The first database test invocation failed with ECONNREFUSED before assertions because initdb stalled before instance startup. No real PostgreSQL concurrency checks passed.
+- No pushes, deploys, real payment operations or production data access.
+
+## Staging and rollback
+
+Apply additive bootstrap DDL for the reconciliation scheduling columns and index, financial-event table, and Word Games room request table. Restrict access to database audit records. Test migration lock duration on staging before rollout. Keep MYFATOORAH_INVOICE_RECOVERY disabled until sandbox confirms V2 invoice inquiry and V3 payment details against the same merchant account. Confirm V2 signed payment, refund and dispute subscriptions, and delivery retries in the MyFatoorah dashboard. Existing Vercel public env is sufficient for the patched monorepo frontend; confirm the actual production frontend deployment mapping. Revert application code or disable the worker if required. Retain audit and scheduling data and the additive schema during rollback. Rolling back the room route reverts its debit safety fix.
+
+Before accepting real payments, review old/unlinked invoices in MyFatoorah and match them manually to local orders. Operator access is via the existing admin control and GET /api/admin/payment-reconciliation. Confirm authorized operators can see stale orders, events and unmatched invoices. Compare refund and dispute records against the portal before taking any action. Approve merchant legal identity, support email and phone, refund eligibility and timeframe, treatment of unused and consumed minutes, chargebacks, and Arabic and English policy text.
+
+Next: verify PostgreSQL concurrency/recovery and room failure behavior, complete checkout browser and provider sandbox tests, validate the standalone Forehead client against the integrated API, and implement durable cross-service activation and compensation in Tfadhloon and Spy.
+
+## Local checkpoints
+
+- 214a694 Checkpoint payment reconciliation and transactional Word Games room setup
+- b54512c Isolate Dordor account writes from hosting balances
+- 51671e2 Reuse the room creation key when retrying hosting
+
+## Changed files in DorDorgames
+
+- artifacts/api-server/src/games/forehead/routes/rooms.ts
+- artifacts/api-server/src/index.ts
+- artifacts/api-server/src/lib/myfatoorah.ts
+- artifacts/api-server/src/lib/payment-financial-events.ts
+- artifacts/api-server/src/lib/payment-notices.ts
+- artifacts/api-server/src/lib/payment-reconciliation.ts
+- artifacts/api-server/src/lib/payment-recovery.ts
+- artifacts/api-server/src/lib/phase1-notices.test.ts
+- artifacts/api-server/src/lib/phase1-postgres.test.ts
+- artifacts/api-server/src/lib/store.ts
+- artifacts/api-server/src/routes/admin.ts
+- artifacts/api-server/src/routes/auth.ts
+- artifacts/api-server/src/routes/checkout.ts
+- artifacts/doordoor/src/pages/public-site.tsx
+- artifacts/forehead-guess/src/pages/home.tsx
+- lib/db/src/index.ts
+
+Forehead client checkpoint changes artifacts/forehead-guess/src/pages/home.tsx only.
+
+## Before and after
+
+Previously a browser return or webhook was required to look up payment, and an unrelated account write could overwrite credits. The local patch adds signed webhook routing, bounded independent invoice inquiry, authoritative transaction verification, existing atomic credit, and read-only visibility for pending orders and signed financial events. Failed and cancelled rows with attached invoices remain eligible for verification. Local browser polling limits do not stop server recovery. Orders without a saved invoice require operator comparison against the provider portal.
+
+## Test commands
+
+- pnpm typecheck:libs and pnpm --filter @workspace/api-server --filter @workspace/doordoor --filter @workspace/forehead-guess typecheck.
+- pnpm --filter @workspace/api-server build and the matching Doordoor and Forehead builds. Word Games used synthetic public Supabase settings.
+- node --test against locally bundled myfatoorah, host-access, and phase1-notices fixtures: 7 passed. Existing permanent-test-access and host-login-alias tests: 4 passed.
+- node --test against the bundled phase1-postgres fixture: first run failed to connect to the intended isolated server. Gateway sandbox, browser end-to-end and process restart across real DB sessions remain unverified.
+
+## Readiness
+
+Phase 1 is incomplete. Do not deploy these checkpoints as a commercial launch release. PAY-01 Fixed but Unverified. PAY-02 Partially Fixed. OPS-02 Partially Fixed (mocked behavior verified). OPS-03 Partially Fixed (integrated Word Games only). PAY-03 Partially Fixed technically and Awaiting Client Decision for customer policy. Latest checked Tfadhloon f892038a44ce33edf744090e6897d704548068a4 and Spy 3d11915a713845014d7479ffd6cf0d8d990deb32 still depend on external room stores.
