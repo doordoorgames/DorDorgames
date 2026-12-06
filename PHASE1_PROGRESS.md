@@ -15,7 +15,7 @@ The original store.ts and routes/auth.ts changes survived. The worktree now uses
 - Existing bundled MyFatoorah and host-session unit tests: 5 passed.
 - New bundled callback/signature tests: 2 passed.
 - pnpm install fails to link workspace packages on this Windows executor (EPERM). Hoisted install obtained dependencies but also failed to link local packages. Using the hoisted dependency files and local copies of workspace sources under the ignored node_modules directory, API, Doordoor, and integrated Word Games type checks passed. API and Doordoor builds passed. Integrated Word Games built with synthetic Supabase config.
-- PostgreSQL binaries downloaded for a loopback fixture. The first database test invocation failed with ECONNREFUSED before assertions because initdb stalled before instance startup. No real PostgreSQL concurrency checks passed.
+- PostgreSQL binaries downloaded for a loopback fixture. The first database test invocation failed with ECONNREFUSED before assertions because initdb stalled before instance startup. On the resumed run, the isolated PostgreSQL instance started successfully and the concurrency fixture passed.
 - No pushes, deploys, real payment operations or production data access.
 
 ## Staging and rollback
@@ -24,7 +24,7 @@ Apply additive bootstrap DDL for the reconciliation scheduling columns and index
 
 Before accepting real payments, review old/unlinked invoices in MyFatoorah and match them manually to local orders. Operator access is via the existing admin control and GET /api/admin/payment-reconciliation. Confirm authorized operators can see stale orders, events and unmatched invoices. Compare refund and dispute records against the portal before taking any action. Approve merchant legal identity, support email and phone, refund eligibility and timeframe, treatment of unused and consumed minutes, chargebacks, and Arabic and English policy text.
 
-Next: verify PostgreSQL concurrency/recovery and room failure behavior, complete checkout browser and provider sandbox tests, validate the standalone Forehead client against the integrated API, and implement durable cross-service activation and compensation in Tfadhloon and Spy.
+Next: verify recovery across process restarts and room failure behavior, complete checkout browser and provider sandbox tests, validate the standalone Forehead client against the integrated API, and implement durable cross-service activation and compensation in Tfadhloon and Spy.
 
 ## Local checkpoints
 
@@ -62,8 +62,9 @@ Previously a browser return or webhook was required to look up payment, and an u
 - pnpm typecheck:libs and pnpm --filter @workspace/api-server --filter @workspace/doordoor --filter @workspace/forehead-guess typecheck.
 - pnpm --filter @workspace/api-server build and the matching Doordoor and Forehead builds. Word Games used synthetic public Supabase settings.
 - node --test against locally bundled myfatoorah, host-access, and phase1-notices fixtures: 7 passed. Existing permanent-test-access and host-login-alias tests: 4 passed.
-- node --test against the bundled phase1-postgres fixture: first run failed to connect to the intended isolated server. Gateway sandbox, browser end-to-end and process restart across real DB sessions remain unverified.
+- node --test against the bundled phase1-postgres fixture: first run failed to connect, second run reached PostgreSQL but failed loading the bundled development logger, and the rerun with NODE_ENV=production passed (1 test, 0 failures). The fixture used real PostgreSQL and mocked MyFatoorah. Gateway sandbox, browser end-to-end and process restart across real DB sessions remain unverified.
 
 ## Readiness
 
-Phase 1 is incomplete. Do not deploy these checkpoints as a commercial launch release. PAY-01 Fixed but Unverified. PAY-02 Partially Fixed. OPS-02 Partially Fixed (mocked behavior verified). OPS-03 Partially Fixed (integrated Word Games only). PAY-03 Partially Fixed technically and Awaiting Client Decision for customer policy. Latest checked Tfadhloon f892038a44ce33edf744090e6897d704548068a4 and Spy 3d11915a713845014d7479ffd6cf0d8d990deb32 still depend on external room stores.
+Phase 1 is incomplete. Do not deploy these checkpoints as a commercial launch release. PAY-01 Fixed and Verified for the tested PostgreSQL write paths. PAY-02 Partially Fixed. OPS-02 Partially Fixed (mocked behavior verified). OPS-03 Partially Fixed (integrated Word Games only). PAY-03 Partially Fixed technically and Awaiting Client Decision for customer policy. Latest checked Tfadhloon f892038a44ce33edf744090e6897d704548068a4 and Spy 3d11915a713845014d7479ffd6cf0d8d990deb32 still depend on external room stores.
+
