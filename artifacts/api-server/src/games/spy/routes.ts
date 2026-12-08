@@ -4,7 +4,7 @@ import { requireHostIdentity } from "../../lib/auth.js";
 import { hasActiveSession } from "../../lib/host-access.js";
 import { activateSpyRoom } from "./activation.js";
 import { configuredSpyRoomStore, withFirebaseRoom } from "./firebase-rooms.js";
-import { applyCommand, cleanName, joinGuest, newGuest, roomActor, roomAvailability, roomSnapshot } from "./room-authority.js";
+import { applyCommand, cleanName, joinGuest, newGuest, reconcileSyntheticBots, roomActor, roomAvailability, roomSnapshot } from "./room-authority.js";
 import { chooseSpyWords } from "./words.js";
 
 const router = Router();
@@ -24,7 +24,7 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
   else res.status(201).json(result);
 });
 
-type Activation = { request_id: string; host_id: string; player_id: string };
+type Activation = { request_id: string; host_id: string; player_id: string; spy_test_bots_allowed: boolean };
 type Reply = { status: number; body: unknown };
 const reply = (status: number, body: unknown): Reply => ({ status, body });
 const failure = (status: number, error: string) => reply(status, { error });
@@ -50,11 +50,15 @@ function roomRequest(operation: Operation): RequestHandler {
         return { response: failure(404, "MISSING") };
       }
       const { rows: [activation] } = await pool.query<Activation>(
-        "SELECT request_id, host_id, player_id FROM public.spy_room_activations WHERE request_id = $1 AND code = $2 AND state = 'complete'",
+        `SELECT a.request_id, a.host_id, a.player_id, h.spy_test_bots_allowed
+           FROM public.spy_room_activations a JOIN public.hosts h ON h.id = a.host_id
+           WHERE a.request_id = $1 AND a.code = $2 AND a.state = 'complete'`,
         [room.activationId, code],
       );
       if (!activation) return { response: failure(404, "MISSING") };
       const now = Date.now();
+      const syntheticBotsAllowed = activation.spy_test_bots_allowed === true;
+      const retiredBots = reconcileSyntheticBots(room, syntheticBotsAllowed, now);
       if (operation === "preview") {
         const reason = roomAvailability(room);
         return { response: reply(200, { ok: !reason, reason: reason?.toLowerCase() }) };
@@ -74,14 +78,14 @@ function roomRequest(operation: Operation): RequestHandler {
       }
       const actor = roomActor(room, activation, req.hostAccount?.id, guestToken, now);
       if (!actor) return { response: failure(403, "ROOM_MEMBERSHIP_REQUIRED") };
-      if (operation === "read") return { response: reply(200, roomSnapshot(room, actor, now)) };
+      if (operation === "read") return { response: reply(200, roomSnapshot(room, actor, now, syntheticBotsAllowed)), write: retiredBots };
       const words = command === "start" && actor.owner && room.hostId === actor.id
         ? await chooseSpyWords(room.language, room.roundState?.word) : undefined;
       const error = applyCommand(room, actor, command, req.body?.value, now, {
-        activeHost: !!req.hostAccount && hasActiveSession(req.hostAccount, now), words,
+        activeHost: !!req.hostAccount && hasActiveSession(req.hostAccount, now), words, syntheticBotsAllowed,
       });
-      if (error === "UNCHANGED") return { response: reply(200, { ok: true }) };
-      if (error) return { response: failure(error === "FORBIDDEN" || error === "HOSTING_TIME_REQUIRED" ? 403 : 409, error) };
+      if (error === "UNCHANGED") return { response: reply(200, { ok: true }), write: retiredBots };
+      if (error) return { response: failure(error === "FORBIDDEN" || error === "HOSTING_TIME_REQUIRED" ? 403 : 409, error), write: retiredBots };
       return { response: reply(200, { ok: true }), write: true };
     });
     res.set("Cache-Control", "no-store");

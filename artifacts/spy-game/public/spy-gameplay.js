@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(room.phase==="voting"){renderPlayers();$("guessWordBtn").style.display=isSpy&&!room.spyGuesses?.[id]?"":"none";}if(room.phase==="results")renderResult();
   }
   ref.on("value",s=>{room=s.val();if(!room){location.href="spy-homepage.html";return;}render();
-    if(room.testMode&&room.testControllerId===id&&room.phase==="voting"){
+    if(room.canDriveSyntheticBots===true&&room.phase==="voting"){
       const key=`${room.roundId}:${room.phaseVersion}`;
       if(botRunKey!==key){botRunKey=key;botRun=C.driveTestBots(code,id).catch(error=>{botRunKey="";console.error("Test bot action failed",error);}).finally(()=>{botRun=null;});}
     }

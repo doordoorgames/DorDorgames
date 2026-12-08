@@ -14,7 +14,7 @@ export type SpyActivation = {
 };
 
 export type SpyRoomStore = {
-  create(intent: SpyActivation): Promise<"ready" | "collision">;
+  create(intent: SpyActivation, syntheticBotsAllowed: boolean): Promise<"ready" | "collision">;
   cancel(intent: SpyActivation): Promise<void>;
 };
 
@@ -49,8 +49,8 @@ export async function activateSpyRoom(hostId: string, requestId: string, nicknam
     if (intent.state !== "pending") return await finish(intent.state);
 
     await client.query("SELECT id FROM public.hosts WHERE id = $1 FOR UPDATE", [hostId]);
-    const { rowCount } = await client.query(`
-      SELECT id FROM public.hosts WHERE id = $1
+    const { rows: [eligibleHost] } = await client.query<{ spy_test_bots_allowed: boolean }>(`
+      SELECT spy_test_bots_allowed FROM public.hosts WHERE id = $1
       AND (permanent_test_access OR active_session_ends_at > clock_timestamp() OR remaining_minutes > 0)
     `, [hostId]);
     const deny = async () => {
@@ -58,8 +58,8 @@ export async function activateSpyRoom(hostId: string, requestId: string, nicknam
       await client.query("UPDATE public.spy_room_activations SET state = 'denied' WHERE request_id = $1", [requestId]);
       return finish("denied" as const);
     };
-    if (!rowCount) return await deny();
-    if (await rooms.create(intent) === "collision") {
+    if (!eligibleHost) return await deny();
+    if (await rooms.create(intent, eligibleHost.spy_test_bots_allowed === true) === "collision") {
       await client.query("UPDATE public.spy_room_activations SET state = 'collision' WHERE request_id = $1", [requestId]);
       return await finish("collision" as const);
     }

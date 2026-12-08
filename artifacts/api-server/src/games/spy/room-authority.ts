@@ -13,7 +13,8 @@ export type SpyRoom = {
   nicknameClaims?: Record<string, string>; round: number; roundId?: string; roundState?: Round;
   votes?: Record<string, { target: string; submittedAt: number }>;
   spyGuesses?: Record<string, { guess: string; correct: boolean; submittedAt: number }>;
-  result?: object | null; resultVersion?: number; testMode?: boolean; testControllerId?: string; matchId?: string;
+  result?: object | null; resultVersion?: number; syntheticBotsAuthorized?: true;
+  testMode?: boolean; testModeType?: string; testControllerId?: string; matchId?: string;
 };
 export type Actor = { id: string; owner: boolean };
 type Activation = { request_id: string; host_id: string; player_id: string };
@@ -55,10 +56,10 @@ export function joinGuest(room: SpyRoom, name: string, guest: ReturnType<typeof 
   return null;
 }
 
-export function roomSnapshot(room: SpyRoom, actor: Actor, now: number) {
+export function roomSnapshot(room: SpyRoom, actor: Actor, now: number, syntheticBotsAllowed = false) {
   const playersById = Object.fromEntries(Object.entries(room.playersById).map(([id, p]) => [id, {
     nickname: p.nickname, score: p.score, joinedAt: p.joinedAt, online: online(p, now) && !p.left && !p.removed,
-    left: p.left, removed: p.removed, isTestBot: p.isTestBot, waitingForNextRound: p.waitingForNextRound,
+    left: p.left, removed: p.removed, waitingForNextRound: p.waitingForNextRound,
   }]));
   const round = room.roundState;
   const final = room.phase === "results" || room.phase === "ended";
@@ -69,7 +70,8 @@ export function roomSnapshot(room: SpyRoom, actor: Actor, now: number) {
     hostId: room.hostId, status: room.status, phase: room.phase, language: room.language, playersById,
     playerOrder: room.playerOrder, round: room.round, roundId: room.roundId,
     phaseVersion: room.phaseVersion, phaseEndsAt: room.phaseEndsAt, phaseStartedAt: room.phaseStartedAt,
-    testMode: room.testMode, testControllerId: actor.owner && room.testControllerId === actor.id ? actor.id : undefined,
+    ...(actor.owner && actor.id === room.hostId && syntheticBotsAllowed && room.syntheticBotsAuthorized === true
+      ? { canDriveSyntheticBots: true } : {}),
     roundState: round && {
       roundId: round.roundId, order: round.order,
       spies: final ? round.spies : spy ? { [actor.id]: true } : {},
@@ -84,6 +86,39 @@ export function roomSnapshot(room: SpyRoom, actor: Actor, now: number) {
 
 function phase(room: SpyRoom, next: string, duration: number, now: number) {
   Object.assign(room, { phase: next, phaseStartedAt: now, phaseEndsAt: duration ? now + duration : 0, phaseVersion: Number(room.phaseVersion || 0) + 1 });
+}
+
+// Ignore legacy nickname-derived state. Revocation also retires bots in existing rooms.
+export function reconcileSyntheticBots(room: SpyRoom, syntheticBotsAllowed: boolean, now: number): boolean {
+  if (syntheticBotsAllowed && room.syntheticBotsAuthorized === true) return false;
+
+  const bots = new Set(Object.entries(room.playersById).filter(([, player]) => player.isTestBot).map(([id]) => id));
+  const hadMode = room.syntheticBotsAuthorized !== undefined || room.testMode !== undefined ||
+    room.testModeType !== undefined || room.testControllerId !== undefined;
+  if (!hadMode && !bots.size) return false;
+
+  delete room.syntheticBotsAuthorized;
+  delete room.testMode;
+  delete room.testModeType;
+  delete room.testControllerId;
+  for (const id of bots) delete room.playersById[id];
+  room.playerOrder = room.playerOrder.filter(id => !bots.has(id));
+  for (const [key, id] of Object.entries(room.nicknameClaims ?? {})) {
+    if (bots.has(id)) delete room.nicknameClaims?.[key];
+  }
+  if (room.roundState?.order.some(id => bots.has(id)) ||
+      (hadMode && ["discussion", "voting"].includes(room.phase))) {
+    // Retire an affected round without awarding points or altering human balances.
+    room.status = "waiting";
+    room.round = 0;
+    delete room.roundId;
+    delete room.roundState;
+    delete room.votes;
+    delete room.spyGuesses;
+    delete room.result;
+    phase(room, "lobby", 0, now);
+  }
+  return true;
 }
 
 function resolve(room: SpyRoom, reason: string, now: number) {
@@ -135,9 +170,10 @@ function shuffled(ids: string[]) {
 }
 
 export function applyCommand(room: SpyRoom, actor: Actor, command: string, value: unknown, now: number,
-  options: { activeHost: boolean; words?: [string, string] }) {
+  options: { activeHost: boolean; words?: [string, string]; syntheticBotsAllowed?: boolean }) {
   const { id, owner } = actor;
   const player = room.playersById[id];
+  const syntheticBotsEnabled = options.syntheticBotsAllowed === true && room.syntheticBotsAuthorized === true;
   if (["start", "end", "reset", "remove", "bots"].includes(command) && (!owner || room.hostId !== id)) return "FORBIDDEN";
   if (command === "presence") {
     player.lastSeenAt = now; player.online = true; player.left = false;
@@ -169,7 +205,7 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
     room.roundState = { roundId: room.roundId, word: options.words[0], spyWord: options.words[1], order,
       spies: Object.fromEntries(spies.map(key => [key, true])), startedAt: now };
     room.result = null; room.votes = {}; room.spyGuesses = {}; room.resultVersion = (room.resultVersion ?? 0) + 1;
-    phase(room, "discussion", room.testMode ? 5000 : 60000, now);
+    phase(room, "discussion", syntheticBotsEnabled ? 5000 : 60000, now);
   } else if (command === "vote") {
     if (typeof value !== "string" || !recordVote(room, id, value, now)) return "VOTE_REJECTED";
   } else if (command === "guess") {
@@ -185,7 +221,8 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
     } else if (room.phase === "voting") resolve(room, "timeout", now);
     else return "UNCHANGED";
   } else if (command === "bots") {
-    if (room.phase !== "voting" || !room.testMode || room.testControllerId !== id) return "UNCHANGED";
+    if (!syntheticBotsEnabled) return "FORBIDDEN";
+    if (room.phase !== "voting") return "UNCHANGED";
     for (const [key, p] of eligible(room, now)) {
       if (!p.isTestBot || room.phase !== "voting") continue;
       if (room.roundState?.spies[key] && !room.spyGuesses?.[key]) {

@@ -5,14 +5,13 @@ import type { SpyActivation, SpyRoomStore } from "./activation.js";
 const timestamp = { ".sv": "timestamp" };
 const nameKey = (name: string) => Buffer.from(name.toLocaleLowerCase()).toString("hex");
 
-function lobby(intent: SpyActivation) {
+function lobby(intent: SpyActivation, syntheticBotsAllowed: boolean) {
   const { player_id: id, nickname, language, request_id: activationId } = intent;
   const player = (name: string) => ({ nickname: name, joinedAt: timestamp, online: true, lastSeenAt: timestamp, score: 0 });
   const playersById: Record<string, object> = { [id]: player(nickname) };
   const nicknameClaims = { [nameKey(nickname)]: id };
   const playerOrder = [id];
-  const testMode = nickname.toLocaleLowerCase() === "test99";
-  if (testMode) {
+  if (syntheticBotsAllowed) {
     for (let i = 1; i <= 3; i++) {
       const bot = "test_bot_" + i;
       const name = "Test Bot " + i;
@@ -25,7 +24,7 @@ function lobby(intent: SpyActivation) {
     activationId, schemaVersion: 2, gameType: "spy", status: "waiting", phase: "lobby", phaseVersion: 0,
     createdAt: timestamp, updatedAt: timestamp, language, hostId: id, round: 0, matchId: "m_" + activationId,
     nicknameClaims, playersById, playerOrder,
-    ...(testMode ? { testMode: true, testModeType: "Test99", testControllerId: id } : {}),
+    ...(syntheticBotsAllowed ? { syntheticBotsAuthorized: true } : {}),
   };
 }
 
@@ -37,7 +36,7 @@ type FirebaseRoom = {
 };
 
 export function firebaseRoomStore(database: URL, authorization: (signal: AbortSignal) => Promise<string>, send = fetch): SpyRoomStore {
-  async function mutate(intent: SpyActivation, cancel: boolean): Promise<"ready" | "collision"> {
+  async function mutate(intent: SpyActivation, cancel: boolean, syntheticBotsAllowed = false): Promise<"ready" | "collision"> {
     const signal = AbortSignal.timeout(5000);
     const headers = { Authorization: "Bearer " + await authorization(signal) };
     const url = new URL(database);
@@ -59,7 +58,7 @@ export function firebaseRoomStore(database: URL, authorization: (signal: AbortSi
       // Firebase applies this conditional write at the room root atomically.
       const written = await send(url, {
         method: "PUT", headers: { ...headers, "If-Match": etag, "Content-Type": "application/json" },
-        signal, body: JSON.stringify(cancel ? { activationId: intent.request_id, status: "activation-cancelled" } : lobby(intent)),
+        signal, body: JSON.stringify(cancel ? { activationId: intent.request_id, status: "activation-cancelled" } : lobby(intent, syntheticBotsAllowed)),
       });
       await written.body?.cancel();
       if (written.ok) return "ready";
@@ -68,7 +67,7 @@ export function firebaseRoomStore(database: URL, authorization: (signal: AbortSi
     throw new Error("Spy room changed concurrently");
   }
   return {
-    create: intent => mutate(intent, false),
+    create: (intent, syntheticBotsAllowed) => mutate(intent, false, syntheticBotsAllowed),
     cancel: async intent => { await mutate(intent, true); },
   };
 }
