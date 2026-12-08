@@ -340,11 +340,11 @@ async function submitJoinGame() {
       title: currentLanguage() === "ar" ? "نبحث عن الغرفة..." : "Finding your room...",
       message: currentLanguage() === "ar" ? "نتأكد من رمز الدخول" : "Checking the access code",
     });
-    if (!window.tfadhloonApi?.getGame || !window.tfadhloonApi?.joinGame) {
+    if (!window.tfadhloonApi?.previewGame || !window.tfadhloonApi?.joinGame) {
       throw new Error("Game service is unavailable.");
     }
 
-    const gameData = await window.tfadhloonApi.getGame(code);
+    const gameData = await window.tfadhloonApi.previewGame(code);
     if (gameData.status !== "lobby") {
       throw new Error(t("gameAlreadyStarted") || "Game already started.");
     }
@@ -379,8 +379,8 @@ async function initializeRoomLinkJoin() {
   roomCodeInput.value = pendingRoomCode;
 
   try {
-    if (!window.tfadhloonApi?.getGame) throw new Error("Game service is unavailable.");
-    const room = await window.tfadhloonApi.getGame(pendingRoomCode);
+    if (!window.tfadhloonApi?.previewGame) throw new Error("Game service is unavailable.");
+    const room = await window.tfadhloonApi.previewGame(pendingRoomCode);
     if (!room || room.status !== "lobby") throw new Error("Room no longer exists");
 
     roomLinkMode = true;

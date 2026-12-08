@@ -1,20 +1,4 @@
-/**
- * supabase-client.js
- * Thin helper that:
- *   1. Fetches the public Supabase config (URL + anon key) from the API server.
- *   2. Initialises window.supabaseClient using the CDN-loaded @supabase/supabase-js.
- *   3. Exposes a small window.tfadhloonApi wrapper for the game pages to use
- *      instead of calling Firebase directly.
- *
- * Include AFTER the Supabase CDN script:
- *   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
- *   <script src="supabase-client.js"></script>
- *
- * Firebase code remains untouched — this file is the new entry point for all
- * Supabase interactions. Pages that have been migrated should call
- *   window.tfadhloonApi.*  instead of  firebase.database().*
- */
-
+// Room state and voice discovery go through the Dordor API.
 (function () {
   "use strict";
 
@@ -23,59 +7,27 @@
     return backendOrigin.replace(/\/+$/, "") + "/tfadhloon/api";
   })();
 
-  let _supabase = null;
-  let _initPromise = null;
   let _refreshPromise = null;
+  const sessionKey = (code, bot = false) => "tfadhloon:player:" + code + (bot ? ":bot" : "");
 
-  /**
-   * Initialise (or return cached) Supabase client.
-   * Always await this before calling _supabase.* methods.
-   */
-  async function init() {
-    if (_supabase) return _supabase;
-    if (_initPromise) return _initPromise;
-
-    _initPromise = (async () => {
-      try {
-        const res = await fetch(API_BASE + "/config");
-        if (!res.ok) throw new Error("Config endpoint returned " + res.status);
-        const { url, anonKey } = await res.json();
-        if (!window.supabase?.createClient) {
-          throw new Error("Supabase browser library failed to load.");
-        }
-        _supabase = window.supabase.createClient(url, anonKey);
-        window.supabaseClient = _supabase;
-        console.log("[tfadhloon] Supabase client initialised ✓");
-        return _supabase;
-      } catch (err) {
-        console.warn("[tfadhloon] Supabase not available:", err.message);
-        return null;
-      }
-    })();
-
-    return _initPromise;
-  }
-
-  // ─── REST helpers that go through the API server ─────────────────────────
-
-  async function apiFetch(path, options = {}) {
-    let res = await fetch(API_BASE + path, {
-      headers: { "Content-Type": "application/json" },
+  async function apiFetch(path, options = {}, roomSession) {
+    const headers = { "Content-Type": "application/json" };
+    if (roomSession) headers["X-Tfadhloon-Player"] = roomSession;
+    const request = () => fetch(API_BASE + path, {
+      headers,
       credentials: "include",
+      signal: AbortSignal.timeout(10000),
       ...options,
     });
-    if (res.status === 401) {
+    let res = await request();
+    if (res.status === 401 && !roomSession) {
       const authBase = API_BASE.replace(/\/tfadhloon\/api$/, "");
       _refreshPromise ||= fetch(authBase + "/api/auth/refresh", {
         method: "POST",
         credentials: "include",
       }).then((response) => response.ok).catch(() => false).finally(() => { _refreshPromise = null; });
       if (await _refreshPromise) {
-        res = await fetch(API_BASE + path, {
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          ...options,
-        });
+        res = await request();
       }
     }
     if (!res.ok) {
@@ -87,21 +39,32 @@
 
   // ─── Public API ──────────────────────────────────────────────────────────
 
+  function memberFetch(code, suffix = "", options = {}, bot = false) {
+    return apiFetch("/games/" + code + suffix, options, sessionStorage.getItem(sessionKey(code, bot)));
+  }
+
   window.tfadhloonApi = {
 
     // ── Game lifecycle ──────────────────────────────────────────────────────
 
-    createGame: (hostName, language, code) =>
-      apiFetch("/games", { method: "POST", body: JSON.stringify({ hostName, language, code }) }),
+    createGame: async (hostName, language, code) => {
+      const game = await apiFetch("/games", { method: "POST", body: JSON.stringify({ hostName, language, code }) });
+      sessionStorage.removeItem(sessionKey(code));
+      return game;
+    },
 
-    getGame: (code) =>
-      apiFetch("/games/" + code),
+    getGame: (code) => memberFetch(code),
+
+    previewGame: (code) => apiFetch("/games/" + code + "/preview"),
 
     patchGame: (code, updates) =>
       apiFetch("/games/" + code, { method: "PATCH", body: JSON.stringify(updates) }),
 
-    joinGame: (code, playerName) =>
-      apiFetch("/games/" + code + "/join", { method: "POST", body: JSON.stringify({ playerName }) }),
+    joinGame: async (code, playerName, bot = false) => {
+      const joined = await apiFetch("/games/" + code + "/join", { method: "POST", body: JSON.stringify({ playerName }) });
+      sessionStorage.setItem(sessionKey(code, bot), joined.playerSession);
+      return joined;
+    },
 
     updateGame: (code, updates) =>
       apiFetch("/games/" + code, { method: "PATCH", body: JSON.stringify(updates) }),
@@ -110,7 +73,7 @@
       apiFetch("/games/" + code + "/start", { method: "POST" }),
 
     getCurrentRound: (code) =>
-      apiFetch("/games/" + code + "/round"),
+      memberFetch(code, "/round"),
 
     nextAction: (code) =>
       apiFetch("/games/" + code + "/next", { method: "POST" }),
@@ -120,17 +83,16 @@
 
     // ── Gameplay ────────────────────────────────────────────────────────────
 
-    submitAnswer: (code, playerName, answer, turn) =>
-      apiFetch("/games/" + code + "/submit", {
+    submitAnswer: (code, answer, turn, bot = false) =>
+      memberFetch(code, "/submit", {
         method: "POST",
         body: JSON.stringify({
-          playerName,
           answer,
           roundNumber: turn.roundNumber,
           actionNumber: turn.actionNumber,
           questionId: turn.questionId,
         }),
-      }),
+      }, bot),
 
     awardPoints: (code) =>
       apiFetch("/games/" + code + "/award-points", { method: "POST" }),
@@ -141,6 +103,11 @@
       apiFetch("/games/" + code + "/players/" + encodeURIComponent(playerName), {
         method: "DELETE",
       }),
+
+    leaveGame: async (code) => {
+      await memberFetch(code, "/membership", { method: "DELETE" });
+      sessionStorage.removeItem(sessionKey(code));
+    },
 
     // ── Questions (admin) ───────────────────────────────────────────────────
 
@@ -218,7 +185,7 @@
     // ── Suggestions ─────────────────────────────────────────────────────────
 
     suggestQuestions: (code, data) =>
-      apiFetch("/games/" + code + "/suggest", { method: "POST", body: JSON.stringify(data) }),
+      memberFetch(code, "/suggest", { method: "POST", body: JSON.stringify(data) }),
 
     getSuggestions: (status) =>
       apiFetch("/admin/suggestions" + (status ? "?status=" + status : "")),
@@ -230,86 +197,46 @@
 
     getStats: () => apiFetch("/admin/stats"),
 
-    // ── Realtime subscriptions (Supabase Realtime via anon client) ──────────
-
-    /**
-     * Subscribe to live game state changes.
-     * callback(payload) fires on INSERT/UPDATE/DELETE.
-     * Returns an unsubscribe function.
-     *
-     * Usage:
-     *   const unsub = await window.tfadhloonApi.subscribeGame("12345", (payload) => {
-     *     console.log("game changed", payload.new);
-     *   });
-     *   // later: unsub();
-     */
+    // Pull updates through the same membership check on every request.
     subscribeGame: async (code, callback, onError) => {
-      const client = await init();
-      if (!client) {
-        const error = new Error("Realtime initialization failed.");
-        if (onError) onError(error);
-        throw error;
-      }
-      const channel = client
-        .channel("game:" + code)
-        .on("postgres_changes", {
-          event: "*",
-          schema: "public",
-          table: "games",
-          filter: "code=eq." + code,
-        }, callback)
-        .on("postgres_changes", {
-          event: "*",
-          schema: "public",
-          table: "players",
-          filter: "game_code=eq." + code,
-        }, callback)
-        .on("postgres_changes", {
-          event: "*",
-          schema: "public",
-          table: "game_rounds",
-          filter: "game_code=eq." + code,
-        }, callback)
-        .subscribe((status, error) => {
-          if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && onError) {
-            onError(error || new Error("Realtime subscription " + status.toLowerCase()));
-          }
-        });
-
-      return () => client.removeChannel(channel);
+      let previous = JSON.stringify(await memberFetch(code));
+      callback();
+      return pollRoom(async () => {
+        const current = JSON.stringify(await memberFetch(code));
+        if (current !== previous) {
+          previous = current;
+          callback();
+        }
+      }, onError, 1500);
     },
 
     createPresenceChannel: async (code, peerId, onPeers, onError) => {
-      const client = await init();
-      if (!client) throw new Error("Realtime initialization failed.");
-      const channel = client.channel("voice:" + code, {
-        config: { presence: { key: peerId } },
-      });
-      channel.on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState();
-        onPeers(Object.keys(state));
-      });
-      channel.subscribe(async (status, error) => {
-        if (status === "SUBSCRIBED") {
-          await channel.track({ peerId, onlineAt: new Date().toISOString() });
-        } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && onError) {
-          onError(error || new Error("Voice realtime " + status.toLowerCase()));
-        }
-      });
-      return () => client.removeChannel(channel);
+      const heartbeat = async () => {
+        const { peers } = await memberFetch(code, "/presence", {
+          method: "POST", body: JSON.stringify({ peerId }),
+        });
+        onPeers(peers);
+      };
+      await heartbeat();
+      return pollRoom(heartbeat, onError, 5000);
     },
-
-    // ── Connection check ────────────────────────────────────────────────────
-
-    isConnected: async () => {
-      const client = await init();
-      return client !== null;
-    },
-
-    // Internal init (for pages that need the raw supabase client)
-    _init: init,
   };
 
-  // Auto-init on load so it's ready when the page needs it.
-  init();
+  function pollRoom(refresh, onError, interval) {
+    let stopped = false;
+    let timer;
+    async function tick() {
+      if (stopped) return;
+      try {
+        await refresh();
+      } catch (error) {
+        if (error.status === 401 || error.status === 403 || error.status === 404) stopped = true;
+        onError?.(error);
+      } finally {
+        if (!stopped) timer = setTimeout(tick, interval);
+      }
+    }
+    timer = setTimeout(tick, interval);
+    return () => { stopped = true; clearTimeout(timer); };
+  }
 })();

@@ -1,4 +1,4 @@
-// Voice chat uses Supabase Realtime presence for PeerJS discovery.
+// Voice chat uses authorized room presence for PeerJS discovery.
 // It intentionally does not declare or replace the page alert system.
 (() => {
   "use strict";
@@ -76,6 +76,7 @@
     });
 
     peer.on("call", (call) => {
+      if (!knownPeers.has(call.peer)) { call.close(); return; }
       call.answer(localStream || undefined);
       calls.set(call.peer, call);
       call.on("stream", (stream) => playRemoteStream(call.peer, stream));
@@ -102,7 +103,14 @@
               }
             }
           },
-          report,
+          (error) => {
+            if ([401, 403, 404].includes(error.status)) {
+              knownPeers.clear();
+              for (const call of calls.values()) call.close();
+              calls.clear();
+            }
+            report(error);
+          },
         );
       } catch (error) {
         report(error);

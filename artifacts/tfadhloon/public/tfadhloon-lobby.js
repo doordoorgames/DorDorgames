@@ -299,7 +299,7 @@
       const name = document.createElement("span");
       name.textContent = displayName(player.name);
       box.appendChild(name);
-      if (playerName === game.host && !player.is_host && player.name !== TEST_BOT) {
+      if (game.viewer?.isHost && !player.is_host && player.name !== TEST_BOT) {
         const remove = document.createElement("button");
         remove.className = "remove-player-btn small-button icon shape-4";
         remove.textContent = "✖";
@@ -371,7 +371,7 @@
 
   function updateControls() {
     renderStartState();
-    const isHost = playerName === game?.host;
+    const isHost = game?.viewer?.isHost;
     const distributionAvailable = game?.question_distribution_mode === "same"
       || game?.question_distribution_mode === "different";
     if (els.distribution) els.distribution.style.display = isHost && distributionAvailable ? "grid" : "none";
@@ -459,27 +459,29 @@
   }
 
   async function ensurePlayer() {
-    let current = await window.tfadhloonApi.getGame(code);
-    if (!playerName) {
-      const entered = window.prompt(current.game_language === "ar" ? "اكتب اسمك" : "Enter your name");
-      if (!entered?.trim()) throw new Error("Player name is required.");
-      playerName = entered.trim();
-      await window.tfadhloonApi.joinGame(code, playerName);
-      localStorage.setItem("playerName", playerName);
-      localStorage.setItem("gameCode", code);
+    let current;
+    try {
       current = await window.tfadhloonApi.getGame(code);
-    } else if (!current.players?.some((player) => player.name === playerName)) {
-      await window.tfadhloonApi.joinGame(code, playerName);
+    } catch (error) {
+      if (error.status !== 401 && error.status !== 403) throw error;
+      const preview = await window.tfadhloonApi.previewGame(code);
+      if (preview.status !== "lobby") throw error;
+      const entered = window.prompt(preview.game_language === "ar" ? "ادخل اسمك" : "Enter your name", playerName);
+      if (!entered?.trim()) throw error;
+      await window.tfadhloonApi.joinGame(code, entered.trim());
       current = await window.tfadhloonApi.getGame(code);
     }
+    playerName = current.viewer.name;
+    localStorage.setItem("playerName", playerName);
+    localStorage.setItem("gameCode", code);
     const hostNickname = current.host;
     if (
       hostNickname === "Test99" &&
-      playerName === hostNickname &&
+      current.viewer.isHost &&
       !current.players?.some((player) => player.name === TEST_BOT)
     ) {
       try {
-        await window.tfadhloonApi.joinGame(code, TEST_BOT);
+        await window.tfadhloonApi.joinGame(code, TEST_BOT, true);
       } catch (error) {
         const latest = await window.tfadhloonApi.getGame(code);
         if (!latest.players?.some((player) => player.name === TEST_BOT)) throw error;
@@ -652,7 +654,7 @@
   els.start?.addEventListener("click", startGame);
   els.back?.addEventListener("click", async () => {
     try {
-      if (game && playerName !== game.host) await window.tfadhloonApi.removePlayer(code, playerName);
+      if (game && !game.viewer?.isHost) await window.tfadhloonApi.leaveGame(code);
     } finally {
       localStorage.removeItem("gameCode");
       window.location.href = "tfadhloon-homepage.html";

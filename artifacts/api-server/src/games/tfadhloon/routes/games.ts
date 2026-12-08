@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { requireActiveHostSession, requireHostIdentity } from "../../../lib/auth.js";
 import { activateRoom } from "../lib/activation.js";
-import { pool } from "@workspace/db";
+import { issueGuestCredential, withRoom } from "../lib/room-access.js";
 
 const router: IRouter = Router();
 
@@ -89,32 +89,27 @@ router.post("/games", requireHostIdentity, async (req: Request, res: Response) =
 
 // ─── GET GAME ────────────────────────────────────────────────────────────────
 
-// Keep externally provisioned rooms private until their central activation commits.
-router.param("code", async (_req, res, next, code: string) => {
-  const { rows: [pending] } = await pool.query<{ token: string }>(
-    "SELECT token FROM public.tfadhloon_room_activations WHERE code = $1 AND state = 'pending'",
-    [code],
-  );
-  if (pending) {
-    const { data, error } = await getSupabaseClient().from("tfadhloon_room_claims")
-      .select("code").eq("code", code).eq("token", pending.token).eq("cancelled", false)
-      .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
-    if (error) throw new Error("Tfadhloon room store unavailable");
-    if (data) {
-      sendError(res, 404, "Game not found");
-      return;
-    }
-  }
-  next();
-});
+router.get("/games/:code/preview", withRoom("public", false, async (req, res) => {
+  const { data, error } = await getSupabaseClient().from("games").select("status, game_language")
+    .eq("code", req.params.code).maybeSingle();
+  if (error) throw new Error("Tfadhloon room store unavailable");
+  if (!data) { sendError(res, 404, "Game not found"); return; }
+  res.json(data);
+}));
 
-router.get("/games/:code", async (req: Request, res: Response) => {
+// Guests use the scoped player credential. Host reads and submissions use the account session.
+function authenticateMember(req: Request, res: Response, next: Parameters<typeof requireHostIdentity>[2]) {
+  if (req.get("X-Tfadhloon-Player")) { next(); return; }
+  return requireHostIdentity(req, res, next);
+}
+
+router.get("/games/:code", authenticateMember, withRoom("member", false, async (req, res, actor) => {
   const { code } = req.params;
   const db = getSupabaseClient();
 
   const { data, error } = await db
     .from("games")
-    .select("*, players(*)")
+    .select("*, players(name, is_host, is_ready, points)")
     .eq("code", code)
     .single();
 
@@ -134,87 +129,44 @@ router.get("/games/:code", async (req: Request, res: Response) => {
     return;
   }
 
-  res.json({ ...data, current_round: round ?? null });
-});
+  res.json({ ...data, viewer: actor, current_round: round ?? null });
+}));
 
 // ─── JOIN GAME ───────────────────────────────────────────────────────────────
 
-router.post("/games/:code/join", async (req: Request, res: Response) => {
+router.post("/games/:code/join", withRoom("public", true, async (req, res) => {
   const { code } = req.params;
-  const { playerName } = req.body as { playerName?: string };
-
-  if (!playerName?.trim()) {
-    sendError(res, 400, "playerName is required");
+  const playerName: unknown = req.body?.playerName;
+  if (typeof playerName !== "string" || !playerName.trim() || playerName.trim().length > 80) {
+    sendError(res, 400, "A valid player name is required");
     return;
   }
-
-  const db = getSupabaseClient();
-
-  const { data: game, error: gameErr } = await db
-    .from("games")
-    .select("status, player_order")
-    .eq("code", code)
-    .single();
-
-  if (gameErr || !game) {
-    sendError(res, 404, "Game not found");
-    return;
-  }
-
-  if (game.status !== "lobby") {
-    sendError(res, 409, "Game already started");
-    return;
-  }
-
-  const { data: settingsRow } = await db
-    .from("settings")
-    .select("value")
-    .eq("key", "max_players")
-    .single();
-  const maxPlayers = parseInt(settingsRow?.value ?? "101", 10);
-
-  const { count } = await db
-    .from("players")
-    .select("*", { count: "exact", head: true })
-    .eq("game_code", code);
-
-  if ((count ?? 0) >= maxPlayers) {
-    sendError(res, 409, "Game is full");
-    return;
-  }
-
-  const name = playerName.trim();
-  const { error: insertErr } = await db.from("players").insert({
-    game_code: code,
-    name,
-    is_host: false,
-    is_ready: true,
+  const credential = issueGuestCredential();
+  const { data, error } = await getSupabaseClient().rpc("tfadhloon_join_room", {
+    p_code: code, p_name: playerName.trim(), p_hash: credential.hash, p_expiry: credential.expiresAt,
   });
-
-  if (insertErr) {
-    if (insertErr.code === "23505") {
-      sendError(res, 409, "Name already taken in this game");
-    } else {
-      sendError(res, 500, insertErr.message);
-    }
+  if (error) throw new Error("Tfadhloon join unavailable");
+  if (data !== "joined") {
+    sendError(res, data === "missing" ? 404 : 409, data === "duplicate" ? "Name already taken in this game" : "Room is unavailable for joining");
     return;
   }
-
-  const newOrder: string[] = [...(game.player_order as string[]), name];
-  await db.from("games").update({ player_order: newOrder }).eq("code", code);
-  res.json({ joined: true, code });
-});
+  res.json({ joined: true, code, playerSession: credential.token });
+}));
 
 // ─── UPDATE GAME SETTINGS (host only) ────────────────────────────────────────
 
-router.patch("/games/:code", requireActiveHostSession, async (req: Request, res: Response) => {
+router.patch("/games/:code", requireActiveHostSession, withRoom("host", true, async (req, res) => {
   const { code } = req.params;
   const updates = req.body as Record<string, unknown>;
+  if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
+    sendError(res, 400, "Invalid settings");
+    return;
+  }
   const db = getSupabaseClient();
 
   const allowed = [
     "question_limit", "selected_category", "category_language",
-    "game_language", "status",
+    "game_language",
     "question_distribution_mode",
   ];
   const filtered: Record<string, unknown> = {};
@@ -227,17 +179,19 @@ router.patch("/games/:code", requireActiveHostSession, async (req: Request, res:
     return;
   }
 
-  const { error } = await db.from("games").update(filtered).eq("code", code);
+  const { data, error } = await db.from("games").update(filtered).eq("code", code)
+    .eq("status", "lobby").select("code").maybeSingle();
   if (error) {
     sendError(res, 500, error.message);
     return;
   }
+  if (!data) { sendError(res, 409, "Room settings can only be changed in the lobby"); return; }
   res.json({ updated: true });
-});
+}));
 
 // ─── START GAME (host only) ──────────────────────────────────────────────────
 
-router.post("/games/:code/start", requireActiveHostSession, async (req: Request, res: Response) => {
+router.post("/games/:code/start", requireActiveHostSession, withRoom("host", true, async (req, res) => {
   const { code } = req.params;
   const db = getSupabaseClient();
 
@@ -370,9 +324,9 @@ router.post("/games/:code/start", requireActiveHostSession, async (req: Request,
       selected_player: playerOrder[0],
     },
   });
-});
+}));
 
-router.get("/games/:code/round", async (req: Request, res: Response) => {
+router.get("/games/:code/round", authenticateMember, withRoom("member", false, async (req, res) => {
   const { code } = req.params;
   const db = getSupabaseClient();
   const { data, error } = await db
@@ -386,9 +340,9 @@ router.get("/games/:code/round", async (req: Request, res: Response) => {
     return;
   }
   res.json(data);
-});
+}));
 
-router.post("/games/:code/next", requireHostIdentity, async (req: Request, res: Response) => {
+router.post("/games/:code/next", requireHostIdentity, withRoom("host", true, async (req, res) => {
   const { code } = req.params;
   const db = getSupabaseClient();
   const { data, error } = await db.rpc("advance_tfadhloon_turn", { p_game_code: code });
@@ -398,18 +352,18 @@ router.post("/games/:code/next", requireHostIdentity, async (req: Request, res: 
     return;
   }
   res.json(data);
-});
+}));
 
 // ─── SUBMIT ANSWER ────────────────────────────────────────────────────────────
 
-router.post("/games/:code/submit", async (req: Request, res: Response) => {
+router.post("/games/:code/submit", authenticateMember, withRoom("member", true, async (req, res, actor) => {
   const { code } = req.params;
-  const { playerName, answer, roundNumber, actionNumber, questionId } = req.body as {
-    playerName?: string; answer?: string; roundNumber?: number; actionNumber?: number; questionId?: string;
+  const { answer, roundNumber, actionNumber, questionId } = req.body as {
+    answer?: string; roundNumber?: number; actionNumber?: number; questionId?: string;
   };
 
-  if (!playerName || answer === undefined || !roundNumber || !actionNumber || !questionId) {
-    sendError(res, 400, "playerName, answer, roundNumber, actionNumber, and questionId are required");
+  if (typeof answer !== "string" || !Number.isSafeInteger(roundNumber) || !Number.isSafeInteger(actionNumber) || typeof questionId !== "string" || !questionId) {
+    sendError(res, 400, "A valid answer, roundNumber, actionNumber, and questionId are required");
     return;
   }
 
@@ -417,7 +371,7 @@ router.post("/games/:code/submit", async (req: Request, res: Response) => {
 
   const { data, error } = await db.rpc("submit_tfadhloon_answer", {
     p_game_code: code,
-    p_player_name: playerName,
+    p_player_name: actor!.name,
     p_answer: answer,
     p_round_number: roundNumber,
     p_action_number: actionNumber,
@@ -428,11 +382,11 @@ router.post("/games/:code/submit", async (req: Request, res: Response) => {
     return;
   }
   res.json(data);
-});
+}));
 
 // ─── AWARD POINTS (host triggers after all submit) ────────────────────────────
 
-router.post("/games/:code/award-points", requireHostIdentity, async (req: Request, res: Response) => {
+router.post("/games/:code/award-points", requireHostIdentity, withRoom("host", true, async (req, res) => {
   const { code } = req.params;
   const db = getSupabaseClient();
   const { data, error } = await db.rpc("award_tfadhloon_points", { p_game_code: code });
@@ -441,11 +395,11 @@ router.post("/games/:code/award-points", requireHostIdentity, async (req: Reques
     return;
   }
   res.json(data);
-});
+}));
 
 // ─── END GAME ────────────────────────────────────────────────────────────────
 
-router.post("/games/:code/end", requireHostIdentity, async (req: Request, res: Response) => {
+router.post("/games/:code/end", requireHostIdentity, withRoom("host", true, async (req, res) => {
   const { code } = req.params;
   const db = getSupabaseClient();
 
@@ -471,36 +425,42 @@ router.post("/games/:code/end", requireHostIdentity, async (req: Request, res: R
 
   const winner = winners.length === 1 ? winners[0] : `Tie: ${winners.join(", ")}`;
 
-  await db.from("games").update({ status: "ended", winner, final_scores: finalScores }).eq("code", code);
+  const { error } = await db.from("games").update({ status: "ended", winner, final_scores: finalScores }).eq("code", code);
+  if (error) throw new Error("Tfadhloon end unavailable");
   res.json({ ended: true, winner, finalScores });
-});
+}));
 
 // ─── REMOVE PLAYER (host only) ───────────────────────────────────────────────
 
-router.delete("/games/:code/players/:playerName", requireHostIdentity, async (req: Request, res: Response) => {
+router.delete("/games/:code/players/:playerName", requireHostIdentity, withRoom("host", true, async (req, res) => {
   const { code, playerName } = req.params;
   const db = getSupabaseClient();
 
-  await db.from("players").delete().eq("game_code", code).eq("name", playerName);
+  const { error } = await db.rpc("tfadhloon_remove_guest", { p_code: code, p_name: playerName });
+  if (error) throw new Error("Tfadhloon removal unavailable");
 
-  const { data: game } = await db.from("games").select("player_order").eq("code", code).single();
-  if (game) {
-    const newOrder = (game.player_order as string[]).filter((p) => p !== playerName);
-    await db.from("games").update({ player_order: newOrder }).eq("code", code);
-  }
   res.json({ removed: true });
-});
+}));
+
+router.delete("/games/:code/membership", authenticateMember, withRoom("member", true, async (req, res, actor) => {
+  if (actor!.isHost) { sendError(res, 403, "Host membership cannot be removed"); return; }
+  const { error } = await getSupabaseClient().rpc("tfadhloon_remove_guest", {
+    p_code: req.params.code, p_name: actor!.name,
+  });
+  if (error) throw new Error("Tfadhloon departure unavailable");
+  res.json({ removed: true });
+}));
 
 // ─── SUBMIT SUGGESTED QUESTIONS ───────────────────────────────────────────────
 
-router.post("/games/:code/suggest", async (req: Request, res: Response) => {
+router.post("/games/:code/suggest", authenticateMember, withRoom("member", true, async (req, res, actor) => {
   const { code } = req.params;
-  const { categoryName, questions, suggestedBy, language } = req.body as {
+  const { categoryName, questions, language } = req.body as {
     categoryName?: string; questions?: unknown[]; suggestedBy?: string; language?: string;
   };
 
-  if (!categoryName || !questions?.length || !suggestedBy) {
-    sendError(res, 400, "categoryName, questions, and suggestedBy are required");
+  if (!categoryName || !questions?.length) {
+    sendError(res, 400, "categoryName and questions are required");
     return;
   }
 
@@ -508,7 +468,7 @@ router.post("/games/:code/suggest", async (req: Request, res: Response) => {
   const { error } = await db.from("suggested_questions").insert({
     category_name: categoryName,
     questions,
-    suggested_by: suggestedBy,
+    suggested_by: actor!.name,
     game_code: code,
     language: language ?? "ar",
     status: "pending",
@@ -517,7 +477,26 @@ router.post("/games/:code/suggest", async (req: Request, res: Response) => {
   if (error) { sendError(res, 500, error.message); return; }
 
   res.status(201).json({ submitted: true });
-});
+}));
+
+// Peer discovery is private room state, just like the game snapshot.
+router.post("/games/:code/presence", authenticateMember, withRoom("member", true, async (req, res, actor) => {
+  const { code } = req.params;
+  const peerId = req.body?.peerId;
+  if (typeof peerId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(peerId)) {
+    sendError(res, 400, "Invalid voice peer");
+    return;
+  }
+  const db = getSupabaseClient();
+  const { error } = await db.from("players").update({
+    voice_peer: peerId, voice_expires_at: new Date(Date.now() + 15000).toISOString(),
+  }).eq("game_code", code).eq("name", actor!.name).eq("is_host", actor!.isHost);
+  if (error) throw new Error("Tfadhloon presence unavailable");
+  const { data, error: readError } = await db.from("players").select("voice_peer")
+    .eq("game_code", code).gt("voice_expires_at", new Date().toISOString());
+  if (readError) throw new Error("Tfadhloon presence unavailable");
+  res.json({ peers: data.map(player => player.voice_peer) });
+}));
 
 export default router;
 

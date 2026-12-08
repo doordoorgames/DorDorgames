@@ -20,6 +20,14 @@ export function getSupabaseClient(): SupabaseClient {
 
   _client = createClient(url, key, {
     auth: { persistSession: false },
+    global: {
+      fetch: (input, init) => fetch(input, {
+        ...init,
+        signal: init?.signal
+          ? AbortSignal.any([init.signal, AbortSignal.timeout(5000)])
+          : AbortSignal.timeout(5000),
+      }),
+    },
   });
 
   return _client;

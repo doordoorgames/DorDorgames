@@ -7,7 +7,7 @@
   document.documentElement.dir = selectedLanguage === "ar" ? "rtl" : "ltr";
 
   const code = new URLSearchParams(window.location.search).get("code");
-  const playerName = localStorage.getItem("playerName") || "";
+  let playerName = localStorage.getItem("playerName") || "";
   if (!code || !playerName) {
     window.location.href = "tfadhloon-homepage.html";
     return;
@@ -62,7 +62,7 @@
   const localizedError = (error, ar, en) =>
     window.tfadhloonUi?.localizedError(error, ar, en) || text(ar, en);
   const displayName = (name) => name === TEST_BOT ? `${TEST_BOT} [TEST]` : name;
-  const isSoloTestHost = () => game?.host === "Test99" && playerName === game.host;
+  const isSoloTestHost = () => game?.host === "Test99" && game.viewer?.isHost;
 
   let nextOrbitVisible = false;
 
@@ -359,11 +359,11 @@
     const answer = round.options[optionIndex];
     botTimer = window.setTimeout(async () => {
       try {
-        await window.tfadhloonApi.submitAnswer(code, TEST_BOT, answer, {
+        await window.tfadhloonApi.submitAnswer(code, answer, {
           roundNumber: round.round_number,
           actionNumber: round.action_number,
           questionId: round.question_id,
-        });
+        }, true);
         await refresh();
       } catch (error) {
         botActionKey = "";
@@ -428,7 +428,7 @@
     }
 
     try {
-      await window.tfadhloonApi.submitAnswer(code, playerName, option, turnSnapshot);
+      await window.tfadhloonApi.submitAnswer(code, option, turnSnapshot);
       if (!isSelectedPlayer && selectedAnswered) {
         showPersonalResult(option === answers[selectedPlayer]);
       }
@@ -549,7 +549,7 @@
 
     renderOptions(answers, selectedPlayer, selectedAnswered, alreadyAnswered, isSelectedPlayer);
 
-    const isHost = playerName === game.host;
+    const isHost = game.viewer?.isHost;
     const canAdvance = Boolean(isHost && round.points_awarded);
     els.next.classList.toggle("d-none", !canAdvance);
     els.next.textContent = text("التالي", "Next");
@@ -645,6 +645,7 @@
 
   async function performRefresh() {
     game = await window.tfadhloonApi.getGame(code);
+    playerName = game.viewer.name;
     if (game.status === "lobby") {
       window.location.href = `tfadhloon-lobby.html?code=${code}`;
       return;
