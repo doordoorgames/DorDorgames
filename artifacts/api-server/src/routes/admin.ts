@@ -1,81 +1,18 @@
 import { pool } from "@workspace/db";
-import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { Router, type IRouter } from "express";
+import { adminLogin, requireAdminSession, revokeAdminSession } from "../lib/admin-session.js";
 import {
-  AdminLoginBody,
   CreatePromoCodeBody,
   DeletePromoCodeParams,
 } from "@workspace/api-zod";
 import { store } from "../lib/store";
-import { createHmac, timingSafeEqual } from "node:crypto";
-import jwt from "jsonwebtoken";
 
 const router: IRouter = Router();
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? "admin";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN;
-const financialAccess = { issuer: "dordor.games", audience: "dordor-financial-reconciliation" } as const;
-
-function financialSigningKey() {
-  const secret = process.env.SESSION_SECRET;
-  if (!ADMIN_TOKEN || !secret || secret.length < 32) return undefined;
-  return createHmac("sha256", secret).update(financialAccess.audience + ":" + ADMIN_TOKEN).digest();
-}
-
-function requireFinancialAccess(req: Request, res: Response, next: NextFunction): void {
-  res.setHeader("Cache-Control", "no-store");
-  const auth = req.get("authorization");
-  const key = financialSigningKey();
-  if (key && auth?.startsWith("Bearer ") && auth.length < 2048) {
-    try {
-      const payload = jwt.verify(auth.slice(7), key, {
-        ...financialAccess, algorithms: ["HS256"], maxAge: "15m",
-      });
-      if (typeof payload === "object" && payload.sub === "financial-admin" && typeof payload.exp === "number") {
-        next();
-        return;
-      }
-    } catch {
-      // Invalid or expired financial access.
-    }
-  }
-  res.status(401).json({ error: "Unauthorized" });
-}
-
-function credentialsMatch(actual: string | undefined, expected: string | undefined): boolean {
-  if (!actual || !expected) return false;
-  const actualBuffer = Buffer.from(actual);
-  const expectedBuffer = Buffer.from(expected);
-  return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
-}
-
-function requireAdminAuth(req: Request, res: Response, next: NextFunction): void {
-  const auth = req.headers.authorization;
-  if (!ADMIN_TOKEN || !auth || !credentialsMatch(auth, `Bearer ${ADMIN_TOKEN}`)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  next();
-}
-
-router.post("/admin/login", (req, res) => {
-  const body = AdminLoginBody.parse(req.body);
-  if (
-    ADMIN_TOKEN &&
-    credentialsMatch(body.username, ADMIN_USERNAME) &&
-    credentialsMatch(body.password, ADMIN_PASSWORD)
-  ) {
-    req.log.info("Admin logged in");
-    const key = financialSigningKey();
-    const reconciliationToken = key && jwt.sign({}, key, {
-      ...financialAccess, subject: "financial-admin", algorithm: "HS256", expiresIn: "15m",
-    });
-    res.setHeader("Cache-Control", "no-store");
-    res.json({ token: ADMIN_TOKEN, reconciliationToken, success: true });
-    return;
-  }
-  res.status(401).json({ error: "Invalid credentials" });
-});
+router.post("/admin/login", adminLogin("portal"));
+router.post("/admin/logout", revokeAdminSession("portal"));
+const requireAdminAuth = requireAdminSession("portal");
+const requireFinancialAccess = requireAdminSession("financial");
 
 router.get("/admin/stats", requireAdminAuth, (_req, res) => {
   const games = store.games.list();

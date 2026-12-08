@@ -1,3 +1,4 @@
+import { requireAdminSession } from "../lib/admin-session.js";
 import { Router, type IRouter } from "express";
 import {
   CreateGameBody,
@@ -15,7 +16,7 @@ router.get("/games", (_req, res) => {
   res.json(games);
 });
 
-router.post("/games", (req, res) => {
+router.post("/games", requireAdminSession("portal"), (req, res) => {
   const body = CreateGameBody.parse(req.body);
   const game = store.games.create({
     slug: body.slug,
@@ -43,7 +44,7 @@ router.get("/games/:id", (req, res) => {
   res.json(game);
 });
 
-router.patch("/games/:id", (req, res) => {
+router.patch("/games/:id", requireAdminSession("portal"), (req, res) => {
   const { id } = UpdateGameParams.parse(req.params);
   const body = UpdateGameBody.parse(req.body);
   const game = store.games.update(id, {
@@ -65,7 +66,7 @@ router.patch("/games/:id", (req, res) => {
   res.json(game);
 });
 
-router.delete("/games/:id", (req, res) => {
+router.delete("/games/:id", requireAdminSession("portal"), (req, res) => {
   const { id } = DeleteGameParams.parse(req.params);
   const deleted = store.games.delete(id);
   if (!deleted) {

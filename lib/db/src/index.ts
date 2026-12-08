@@ -53,6 +53,13 @@ export async function ensureDatabaseSchema(): Promise<void> {
     await client.query("SET LOCAL search_path TO forehead, public");
     await client.query("SELECT pg_advisory_xact_lock(1179864656)");
     await client.query(`
+      CREATE TABLE IF NOT EXISTS public.admin_sessions (
+        token_hash TEXT PRIMARY KEY, scope TEXT NOT NULL, family_id UUID NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL, revoked_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS admin_sessions_family_idx ON public.admin_sessions (family_id);
+      CREATE INDEX IF NOT EXISTS admin_sessions_expiry_idx ON public.admin_sessions (expires_at);
+
       CREATE TABLE IF NOT EXISTS categories (
         id SERIAL PRIMARY KEY,
         name TEXT NOT NULL,

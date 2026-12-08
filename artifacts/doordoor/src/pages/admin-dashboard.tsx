@@ -4,7 +4,6 @@ import { Layout } from "@/components/layout";
 import {
   useGetAdminStats,
   useListRooms,
-  useCloseRoom,
   useListPromoCodes,
   useCreatePromoCode,
   useDeletePromoCode,
@@ -21,7 +20,7 @@ const inputCls =
 
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
-  const token = localStorage.getItem("admin_token");
+  const token = sessionStorage.getItem("admin_session");
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<"games" | "rooms" | "promo">("games");
@@ -31,15 +30,25 @@ export default function AdminDashboard() {
   const authHeader = { headers: { Authorization: `Bearer ${token}` } };
 
   const { data: stats } = useGetAdminStats({ request: authHeader });
-  const { data: rooms, refetch: refetchRooms } = useListRooms({ request: authHeader });
+  const api = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+  const [rooms, setRooms] = useState<NonNullable<ReturnType<typeof useListRooms>["data"]>>([]);
+  const refetchRooms = async () => {
+    const response = await fetch(api + "/api/admin/rooms", authHeader);
+    if (response.ok) setRooms(await response.json());
+    else if (response.status === 401) {
+      sessionStorage.removeItem("admin_session");
+      setLocation("/admin");
+    }
+  };
+  useEffect(() => { if (token) void refetchRooms().catch(() => {}); }, [token]);
   const { data: promos, refetch: refetchPromos } = useListPromoCodes({ request: authHeader });
   const { data: games, refetch: refetchGames } = useListGames();
 
-  const closeRoom = useCloseRoom();
+
   const createPromo = useCreatePromoCode();
   const deletePromo = useDeletePromoCode();
-  const createGame = useCreateGame();
-  const updateGame = useUpdateGame();
+  const createGame = useCreateGame({ request: authHeader });
+  const updateGame = useUpdateGame({ request: authHeader });
 
   useEffect(() => {
     if (!token) setLocation("/admin");
@@ -53,7 +62,9 @@ export default function AdminDashboard() {
 
   const handleCloseRoom = (code: string) => {
     if (confirm("FORCE CLOSE ROOM?")) {
-      closeRoom.mutate({ code }, { onSuccess: () => refetchRooms() });
+      void fetch(api + "/api/admin/rooms/" + encodeURIComponent(code), { ...authHeader, method: "DELETE" })
+        .then(response => { if (!response.ok) throw new Error("Close failed"); return refetchRooms(); })
+        .catch(() => toast({ title: "Unable to close room", variant: "destructive" }));
     }
   };
 
@@ -133,7 +144,10 @@ export default function AdminDashboard() {
           <h1 className="font-mono text-xl text-destructive animate-flicker">ADMIN_OS</h1>
           <button
             onClick={() => {
-              localStorage.removeItem("admin_token");
+              void fetch(api + "/api/admin/logout", {
+                method: "POST", keepalive: true, headers: { Authorization: `Bearer ${token}` },
+              }).catch(() => {});
+              sessionStorage.removeItem("admin_session");
               setLocation("/admin");
             }}
             className="text-xs font-mono text-destructive border border-destructive px-2 py-1 hover:bg-destructive hover:text-destructive-foreground"

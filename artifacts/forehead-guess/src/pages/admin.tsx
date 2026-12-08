@@ -23,7 +23,7 @@ const loginSchema = z.object({
 
 export default function Admin() {
   const { toast } = useToast();
-  const [password, setPassword] = useState<string | null>(sessionStorage.getItem('fg_admin_pw'));
+  const [password, setPassword] = useState<string | null>(sessionStorage.getItem('fg_admin_session'));
   const verifyMutation = useAdminVerify();
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -33,9 +33,12 @@ export default function Admin() {
   const onLogin = (values: z.infer<typeof loginSchema>) => {
     verifyMutation.mutate({ data: { password: values.password } }, {
       onSuccess: (res) => {
-        if (res.valid) {
-          sessionStorage.setItem('fg_admin_pw', values.password);
-          setPassword(values.password);
+        const token = (res as { token?: string }).token;
+        loginForm.reset();
+        if (res.valid && token) {
+          sessionStorage.removeItem('fg_admin_pw');
+          sessionStorage.setItem('fg_admin_session', token);
+          setPassword(token);
         } else {
           toast({ title: 'Invalid password', variant: 'destructive' });
         }
@@ -77,6 +80,10 @@ export default function Admin() {
   }
 
   return <AdminDashboard password={password} onLogout={() => {
+    void fetch(backendUrl('/api/admin/logout'), {
+      method: 'POST', headers: { 'x-admin-password': password },
+    }).catch(() => {});
+    sessionStorage.removeItem('fg_admin_session');
     sessionStorage.removeItem('fg_admin_pw');
     setPassword(null);
   }} />;

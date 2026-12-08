@@ -1,35 +1,16 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { timingSafeEqual } from "node:crypto";
+import { adminLogin, requireAdminSession, revokeAdminSession } from "../../../lib/admin-session.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 
 const router: IRouter = Router();
 
-function passwordMatches(suppliedPassword: string | undefined): boolean {
-  const configuredPassword = process.env.ADMIN_PASSWORD;
-  if (!configuredPassword || !suppliedPassword) return false;
-
-  const configured = Buffer.from(configuredPassword);
-  const supplied = Buffer.from(suppliedPassword);
-  return configured.length === supplied.length && timingSafeEqual(configured, supplied);
-}
-
-router.post("/verify", (req, res) => {
-  const password = (req.body as { password?: string }).password;
-  res.status(passwordMatches(password) ? 200 : 401).json({ valid: passwordMatches(password) });
-});
-
-router.use((req, res, next) => {
-  const suppliedPassword = req.header("x-admin-password");
-  if (!passwordMatches(suppliedPassword)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-
-  next();
-});
+router.post("/verify", adminLogin("tfadhloon"));
+router.post("/logout", revokeAdminSession("tfadhloon"));
+router.use(requireAdminSession("tfadhloon"));
+router.get("/session", (_req, res) => { res.json({ valid: true }); });
 
 function sendError(res: Response, status: number, message: string) {
-  res.status(status).json({ error: message });
+  res.status(status).json({ error: status >= 500 ? "Administration request failed" : message });
 }
 
 // ─── QUESTIONS ────────────────────────────────────────────────────────────────

@@ -20,7 +20,8 @@ export default function AdminLogin() {
     adminLogin.mutate({ data: { username, password } }, {
       onSuccess: (res) => {
         if (res.token) {
-          localStorage.setItem("admin_token", res.token);
+          localStorage.removeItem("admin_token");
+          sessionStorage.setItem("admin_session", res.token);
           setLocation("/admin/dashboard");
         }
       },

@@ -9,7 +9,7 @@
   const loading = document.querySelector(".loading");
   const backendOrigin = window.DORDOR_API_ORIGIN || window.location.origin;
   const verifyUrl = backendOrigin.replace(/\/+$/, "") + "/tfadhloon/api/admin/verify";
-  const sessionDuration = 24 * 60 * 60 * 1000;
+  const sessionDuration = 30 * 60 * 1000;
 
   toggle.addEventListener("click", function () {
     const showing = passwordInput.type === "text";
@@ -36,7 +36,10 @@
 
       sessionStorage.setItem("adminAuthenticated", "true");
       sessionStorage.setItem("adminLoginTime", Date.now().toString());
-      sessionStorage.setItem("tfadhloonAdminPassword", password);
+      const { token } = await response.json();
+      if (!token) throw new Error("No admin session");
+      sessionStorage.removeItem("tfadhloonAdminPassword");
+      sessionStorage.setItem("tfadhloonAdminSession", token);
       window.location.href = "admin-dashboard.html";
     } catch {
       errorMessage.textContent = "Invalid password. Please try again.";

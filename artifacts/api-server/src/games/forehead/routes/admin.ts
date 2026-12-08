@@ -1,3 +1,6 @@
+import { parseSheet, sheetMatches } from "../../../lib/sheet-import.js";
+import type { RequestHandler } from "express";
+import { adminLogin, requireAdminSession, revokeAdminSession } from "../../../lib/admin-session.js";
 import { Router } from "express";
 import multer from "multer";
 import { db } from "@workspace/db";
@@ -6,30 +9,60 @@ import { eq, count as drizzleCount } from "drizzle-orm";
 import { insertCharacters, listAllCharacters, deleteCharacter } from "../lib/characterPool";
 import { insertCharades, listAllCharades, deleteCharade, deleteAllCharades } from "../lib/charadesPool";
 import {
-  AdminListCategoriesHeader,
   AdminListCategoriesResponseItem,
-  AdminCreateCategoryHeader,
   AdminCreateCategoryBody,
   AdminUpdateCategoryParams,
-  AdminUpdateCategoryHeader,
   AdminUpdateCategoryBody,
   AdminDeleteCategoryParams,
-  AdminDeleteCategoryHeader,
   AdminListItemsParams,
-  AdminListItemsHeader,
   AdminUploadItemsParams,
-  AdminUploadItemsHeader,
-  AdminVerifyBody,
 } from "@workspace/forehead-api-zod";
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-
-function checkAdminPassword(password: string | undefined): boolean {
-  return Boolean(ADMIN_PASSWORD && password === ADMIN_PASSWORD);
+const receive = multer({ storage: multer.memoryStorage(), limits: {
+  fileSize: 1024 * 1024, files: 1, fields: 4, fieldSize: 256, parts: 5,
+} }).single("file");
+let activeImports = 0;
+const uploadSheet: RequestHandler = (req, res, next) => {
+  if (activeImports >= 3) { res.status(429).json({ error: "Import capacity reached" }); return; }
+  if (Number(req.get("content-length")) > 1024 * 1040) {
+    res.status(413).json({ error: "Import exceeds limits" });
+    return;
+  }
+  activeImports++;
+  let received = 0;
+  const count = (chunk: Buffer) => {
+    received += chunk.length;
+    if (received > 1024 * 1040) req.destroy();
+  };
+  const timeout = setTimeout(() => req.destroy(), 15_000);
+  req.on("data", count);
+  res.once("close", () => {
+    activeImports--;
+    clearTimeout(timeout);
+    req.off("data", count);
+  });
+  receive(req, res, error => {
+    if (error) { res.status(413).json({ error: "Import exceeds limits or is malformed" }); return; }
+    const file = req.file;
+    if (!file || !sheetMatches(file.originalname, file.mimetype, file.buffer)) {
+      res.status(415).json({ error: "Unsupported spreadsheet format" });
+      return;
+    }
+    if (/\.csv$/i.test(file.originalname) && file.buffer.toString("utf8").split(/\r?\n/).length > 2001) {
+      res.status(413).json({ error: "Too many CSV rows" });
+      return;
+    }
+    next();
+  });
+};
+async function readSheet(buffer: Buffer, mode: "matrix" | "records") {
+  const result = await parseSheet(buffer, mode);
+  if (!result) throw new Error("Unable to import spreadsheet");
+  return result;
 }
+
+
 
 function buildCategoryResponse(cat: { id: number; name: string; description: string | null; type: string; enabled: boolean; createdAt: Date }, itemCount: number) {
   return AdminListCategoriesResponseItem.parse({
@@ -44,24 +77,12 @@ function buildCategoryResponse(cat: { id: number; name: string; description: str
 }
 
 // POST /api/admin/verify
-router.post("/admin/verify", async (req, res) => {
-  const body = AdminVerifyBody.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: "Invalid body" });
-    return;
-  }
-  res.json({ valid: checkAdminPassword(body.data.password) });
-});
+router.post("/admin/verify", adminLogin("forehead"));
+router.post("/admin/logout", revokeAdminSession("forehead"));
+router.use("/admin", requireAdminSession("forehead"));
 
 // GET /api/admin/categories
 router.get("/admin/categories", async (req, res) => {
-  const headers = AdminListCategoriesHeader.safeParse({
-    "x-admin-password": req.headers["x-admin-password"],
-  });
-  if (!headers.success || !checkAdminPassword(headers.data["x-admin-password"])) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   const categories = await db.select().from(categoriesTable);
   const result = await Promise.all(
     categories.map(async (cat) => {
@@ -74,11 +95,6 @@ router.get("/admin/categories", async (req, res) => {
 
 // POST /api/admin/categories
 router.post("/admin/categories", async (req, res) => {
-  const headers = AdminCreateCategoryHeader.safeParse({ "x-admin-password": req.headers["x-admin-password"] });
-  if (!headers.success || !checkAdminPassword(headers.data["x-admin-password"])) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   const body = AdminCreateCategoryBody.safeParse(req.body);
   if (!body.success) {
     res.status(400).json({ error: "Invalid body" });
@@ -96,11 +112,6 @@ router.post("/admin/categories", async (req, res) => {
 // PUT /api/admin/categories/:id
 router.put("/admin/categories/:id", async (req, res) => {
   const params = AdminUpdateCategoryParams.safeParse({ id: Number(req.params.id) });
-  const headers = AdminUpdateCategoryHeader.safeParse({ "x-admin-password": req.headers["x-admin-password"] });
-  if (!headers.success || !checkAdminPassword(headers.data["x-admin-password"])) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   if (!params.success) {
     res.status(400).json({ error: "Invalid params" });
     return;
@@ -128,11 +139,6 @@ router.put("/admin/categories/:id", async (req, res) => {
 // DELETE /api/admin/categories/:id
 router.delete("/admin/categories/:id", async (req, res) => {
   const params = AdminDeleteCategoryParams.safeParse({ id: Number(req.params.id) });
-  const headers = AdminDeleteCategoryHeader.safeParse({ "x-admin-password": req.headers["x-admin-password"] });
-  if (!headers.success || !checkAdminPassword(headers.data["x-admin-password"])) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   if (!params.success) {
     res.status(400).json({ error: "Invalid params" });
     return;
@@ -147,11 +153,6 @@ router.delete("/admin/categories/:id", async (req, res) => {
 
 // DELETE /api/admin/categories?lang=en|ar  — wipe all categories for a language
 router.delete("/admin/categories", async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   const lang = req.query.lang as string | undefined;
   if (lang !== "en" && lang !== "ar") {
     res.status(400).json({ error: "lang must be 'en' or 'ar'" });
@@ -164,11 +165,6 @@ router.delete("/admin/categories", async (req, res) => {
 // GET /api/admin/categories/:id/items
 router.get("/admin/categories/:id/items", async (req, res) => {
   const params = AdminListItemsParams.safeParse({ id: Number(req.params.id) });
-  const headers = AdminListItemsHeader.safeParse({ "x-admin-password": req.headers["x-admin-password"] });
-  if (!headers.success || !checkAdminPassword(headers.data["x-admin-password"])) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   if (!params.success) {
     res.status(400).json({ error: "Invalid params" });
     return;
@@ -184,13 +180,8 @@ router.get("/admin/categories/:id/items", async (req, res) => {
 });
 
 // POST /api/admin/categories/:id/upload
-router.post("/admin/categories/:id/upload", upload.single("file"), async (req, res) => {
+router.post("/admin/categories/:id/upload", uploadSheet, async (req, res) => {
   const params = AdminUploadItemsParams.safeParse({ id: Number(req.params.id) });
-  const headers = AdminUploadItemsHeader.safeParse({ "x-admin-password": req.headers["x-admin-password"] });
-  if (!headers.success || !checkAdminPassword(headers.data["x-admin-password"])) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   if (!params.success) {
     res.status(400).json({ error: "Invalid params" });
     return;
@@ -227,10 +218,7 @@ router.post("/admin/categories/:id/upload", upload.single("file"), async (req, r
         rows.push({ itemText, imageUrl: imageUrlIdx !== -1 ? cols[imageUrlIdx] || undefined : undefined });
       }
     } else if (ext === "xlsx" || ext === "xls") {
-      const XLSX = await import("xlsx");
-      const wb = XLSX.read(file.buffer, { type: "buffer" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const data = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: "" });
+      const data = await readSheet(file.buffer, "records") as Record<string, string>[];
       for (let i = 0; i < data.length; i++) {
         const row = data[i];
         const itemText = (row["item_text"] || row["Item Text"] || row["ItemText"] || "").trim();
@@ -270,12 +258,7 @@ router.post("/admin/categories/:id/upload", upload.single("file"), async (req, r
 // POST /api/admin/upload-master
 // Accepts one CSV/XLSX where each COLUMN is a category.
 // Row 1 (header) = category name. Rows 2+ = items for that category.
-router.post("/admin/upload-master", upload.single("file"), async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+router.post("/admin/upload-master", uploadSheet, async (req, res) => {
 
   const file = req.file;
   if (!file) {
@@ -320,11 +303,7 @@ router.post("/admin/upload-master", upload.single("file"), async (req, res) => {
         columns.push({ name, items });
       });
     } else if (ext === "xlsx" || ext === "xls") {
-      const XLSX = await import("xlsx");
-      const wb = XLSX.read(file.buffer, { type: "buffer" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      // Use sheet_to_json with header:1 to get rows as arrays
-      const rows = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: "" }) as string[][];
+      const rows = await readSheet(file.buffer, "matrix") as string[][];
       if (rows.length < 1) {
         res.status(400).json({ error: "File is empty" });
         return;
@@ -391,12 +370,7 @@ router.post("/admin/upload-master", upload.single("file"), async (req, res) => {
 
 // POST /api/admin/upload-characters?lang=en|ar
 // CSV: Column A = answer, Columns B-K = hint1..hint10
-router.post("/admin/upload-characters", upload.single("file"), async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+router.post("/admin/upload-characters", uploadSheet, async (req, res) => {
 
   const lang = (req.query.lang as string) || (req.body?.lang as string) || "en";
   if (lang !== "en" && lang !== "ar") {
@@ -434,10 +408,7 @@ router.post("/admin/upload-characters", upload.single("file"), async (req, res) 
       };
       rows = lines.map((l) => splitCsvLine(l));
     } else if (ext === "xlsx" || ext === "xls") {
-      const XLSX = await import("xlsx");
-      const wb = XLSX.read(file.buffer, { type: "buffer" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      rows = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: "" }) as string[][];
+      rows = await readSheet(file.buffer, "matrix") as string[][];
     } else {
       res.status(400).json({ error: "Only CSV and XLSX files are supported" });
       return;
@@ -480,11 +451,6 @@ router.post("/admin/upload-characters", upload.single("file"), async (req, res) 
 
 // GET /api/admin/characters?lang=en|ar  (optional lang filter)
 router.get("/admin/characters", async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   const lang = req.query.lang as string | undefined;
   const chars = await listAllCharacters(lang);
   res.json(chars);
@@ -492,11 +458,6 @@ router.get("/admin/characters", async (req, res) => {
 
 // DELETE /api/admin/characters/:id
 router.delete("/admin/characters/:id", async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   const id = Number(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid id" });
@@ -508,12 +469,7 @@ router.delete("/admin/characters/:id", async (req, res) => {
 
 // POST /api/admin/upload-charades?lang=en|ar
 // CSV: single column of charade answers (no header required)
-router.post("/admin/upload-charades", upload.single("file"), async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+router.post("/admin/upload-charades", uploadSheet, async (req, res) => {
 
   const lang = (req.query.lang as string) || "en";
   if (lang !== "en" && lang !== "ar") {
@@ -542,10 +498,7 @@ router.post("/admin/upload-charades", upload.single("file"), async (req, res) =>
         return firstCol;
       }).filter(Boolean);
     } else if (ext === "xlsx" || ext === "xls") {
-      const XLSX = await import("xlsx");
-      const wb = XLSX.read(file.buffer, { type: "buffer" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const data = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: "" }) as string[][];
+      const data = await readSheet(file.buffer, "matrix") as string[][];
       rows = data.map((r) => String(r[0] ?? "").trim()).filter(Boolean);
     } else {
       res.status(400).json({ error: "Only CSV and XLSX files are supported" });
@@ -582,11 +535,6 @@ router.post("/admin/upload-charades", upload.single("file"), async (req, res) =>
 
 // GET /api/admin/charades?lang=en|ar
 router.get("/admin/charades", async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   const lang = req.query.lang as string | undefined;
   const charades = await listAllCharades(lang);
   res.json(charades);
@@ -594,11 +542,6 @@ router.get("/admin/charades", async (req, res) => {
 
 // DELETE /api/admin/charades/:id
 router.delete("/admin/charades/:id", async (req, res) => {
-  const password = req.headers["x-admin-password"] as string | undefined;
-  if (!checkAdminPassword(password)) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
   const id = Number(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid id" });

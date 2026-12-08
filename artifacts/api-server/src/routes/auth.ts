@@ -75,15 +75,21 @@ async function enforceRateLimit(
   maxAttempts: number,
   windowSeconds: number,
 ): Promise<boolean> {
-  const limit = await consumeRateLimit(
-    `${scope}:${requestIp(req)}:${identifier.toLowerCase()}`,
-    maxAttempts,
-    windowSeconds,
-  );
-  if (limit.allowed) return true;
-  res.setHeader("Retry-After", String(limit.retryAfterSeconds));
-  res.status(429).json({ error: "Too many attempts. Please try again later." });
-  return false;
+  const peer = req.socket.remoteAddress ?? "unknown";
+  const counters = [
+    [`${scope}:global`, maxAttempts * 100],
+    [`${scope}:peer:${peer}`, maxAttempts * 30],
+    [`${scope}:identity:${identifier.toLowerCase()}`, maxAttempts],
+    [`${scope}:ip:${requestIp(req)}:${identifier.toLowerCase()}`, maxAttempts],
+  ] as const;
+  for (const [key, max] of counters) {
+    const limit = await consumeRateLimit(key, max, windowSeconds);
+    if (limit.allowed) continue;
+    res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+    res.status(429).json({ error: "Too many attempts. Please try again later." });
+    return false;
+  }
+  return true;
 }
 
 function refreshCookie(req: Request): string | undefined {

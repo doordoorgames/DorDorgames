@@ -15,7 +15,7 @@
       const storage = firebase.storage();
 
       // Check authentication
-      function checkAuth() {
+      async function checkAuth() {
         if (sessionStorage.getItem("adminAuthenticated") !== "true") {
           window.location.href = "admin.html";
           return false;
@@ -25,18 +25,30 @@
           sessionStorage.getItem("adminLoginTime") || "0",
         );
         const currentTime = Date.now();
-        const sessionDuration = 24 * 60 * 60 * 1000;
+        const sessionDuration = 30 * 60 * 1000;
 
         if (currentTime - loginTime > sessionDuration) {
           logout();
           return false;
         }
 
-        return true;
+        const token = sessionStorage.getItem("tfadhloonAdminSession");
+        const origin = (window.DORDOR_API_ORIGIN || window.location.origin).replace(/\/+$/, "");
+        const valid = token && await fetch(origin + "/tfadhloon/api/admin/session", {
+          headers: { Authorization: "Bearer " + token },
+        }).then(response => response.ok).catch(() => false);
+        if (!valid) logout();
+        return !!valid;
       }
 
       // Logout function
       function logout() {
+        const token = sessionStorage.getItem("tfadhloonAdminSession");
+        const origin = (window.DORDOR_API_ORIGIN || window.location.origin).replace(/\/+$/, "");
+        if (token) void fetch(origin + "/tfadhloon/api/admin/logout", {
+          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true,
+        }).catch(() => {});
+        sessionStorage.removeItem("tfadhloonAdminSession");
         sessionStorage.removeItem("adminAuthenticated");
         sessionStorage.removeItem("adminLoginTime");
         sessionStorage.removeItem("tfadhloonAdminPassword");
@@ -97,9 +109,7 @@
       });
 
       // Initialize dashboard
-      if (checkAuth()) {
-        loadDashboardStats();
-      }
+      void checkAuth().then(valid => { if (valid) loadDashboardStats(); });
 
       // Dashboard stats loading
       function loadDashboardStats() {
@@ -1578,7 +1588,7 @@
       // Cleanup Old Games logic
       function cleanupOldGames() {
         const days = 7;
-        const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+        const cutoff = Date.now() - days * 30 * 60 * 1000;
         if (
           !confirm(
             `Delete all games ended more than ${days} days ago? This cannot be undone!`,

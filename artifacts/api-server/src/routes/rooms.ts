@@ -1,3 +1,4 @@
+import { requireAdminSession } from "../lib/admin-session.js";
 import { Router, type IRouter } from "express";
 import {
   GetRoomParams,
@@ -23,6 +24,16 @@ function roomWithGame(room: ReturnType<typeof store.rooms.get>) {
   const game = store.games.get(room.activeGameId);
   return { ...room, activeGame: game ?? null };
 }
+
+router.get("/admin/rooms", requireAdminSession("portal"), (_req, res) => {
+  res.json(store.rooms.list().map(roomWithGame));
+});
+router.delete("/admin/rooms/:code", requireAdminSession("portal"), (req, res) => {
+  const { code } = CloseRoomParams.parse(req.params);
+  if (!store.rooms.get(code)) { res.status(404).json({ error: "Room not found" }); return; }
+  store.rooms.close(code);
+  res.status(204).end();
+});
 
 router.get("/rooms", requireHostIdentity, (req, res) => {
   const rooms = store.rooms.list().filter((room) => room.hostPhone === req.hostAccount!.phone).map((r) => {
@@ -64,7 +75,8 @@ router.get("/rooms/:code", (req, res) => {
     res.status(404).json({ error: "Room not found" });
     return;
   }
-  res.json(roomWithGame(room));
+  const { hostPhone: _private, ...publicRoom } = room;
+  res.json(roomWithGame({ ...publicRoom, hostPhone: "" }));
 });
 
 router.delete("/rooms/:code", requireHostIdentity, (req, res) => {
@@ -111,7 +123,7 @@ router.post("/rooms/:code/join", (req, res) => {
     res.status(404).json({ error: "Room not found or closed" });
     return;
   }
-  res.json(roomWithGame(room));
+  res.json(roomWithGame({ ...room, hostPhone: "" }));
 });
 
 export default router;
