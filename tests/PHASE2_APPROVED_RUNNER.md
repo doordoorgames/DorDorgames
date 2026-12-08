@@ -117,3 +117,26 @@ BASE_URL="$APPROVED_STAGING_PORTAL" corepack pnpm@9.15.9 --dir tests run test
 Existing Playwright coverage is portal and admin oriented. Separately record staged browser evidence for two-room isolation, host and guest join/reconnect, votes, scores, phase timers, voice and foreground/background transitions in each synchronized game. Exercise Test99 unlimited hosting and separately granted synthetic Spy rooms, then revoke the grant and verify it takes effect. Record Flashgames upload and game playback using the patched locked dependencies.
 
 Use the authorized MyFatoorah sandbox to verify signed notification deliveries, missed-event recovery, duplicates, delay, missing invoice references, incorrect signatures, and refund/dispute audit recording. Keep production recovery disabled. Obtain release approval for the policy decisions and any later switch.
+
+## Final security release gates
+
+Run the refresh fixture in the same approved loopback environment and Bash session as the earlier PostgreSQL suite.
+
+```bash
+psql "$FIXTURE_PG_BASE/postgres" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE dordor_phase1_test_refresh'
+run_pg src/lib/refresh-rotation.integration.test.ts dordor_phase1_test_refresh
+node --test artifacts/api-server/src/lib/sheet-import.fixture.test.mjs tests/phase2-polling.fixture.test.mjs
+```
+
+Obtain the SheetJS artifact through the approved dependency channel and verify its published provenance and integrity. Record the resolved URL and integrity in each lockfile. Run from the root of the named repository. If artifact resolution fails, stop and keep the deployment blocked.
+
+```bash
+# DorDorgames
+corepack pnpm@9.15.9 --filter @workspace/api-server add xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+# Standalone Forehead
+corepack pnpm@10.15.0 --filter @workspace/api-server add xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+# Flashgames
+corepack pnpm@10.15.0 --filter @workspace/api-server --filter @workspace/flash add xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+```
+
+Repeat the frozen installs and builds above after updating the lockfiles. Check every resolved xlsx entry, exercise a representative accepted spreadsheet in each integrated and standalone administrator UI, and run the Flashgames link tests with its own locked dependency set. Verify sign-in, scope isolation, expiry and logout across all admin surfaces and confirm the 15-minute reconciliation bearer is issued separately and replaced by reauthentication. Confirm the previous master bearer is rejected. Test concurrent refresh across browser tabs, response loss, logout, and deployment compatibility with old open tabs. Before production, measure polling and payment/auth latency together in staging with slow game-provider fixtures.
