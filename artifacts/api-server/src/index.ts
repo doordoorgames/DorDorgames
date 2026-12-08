@@ -1,4 +1,5 @@
 import app from "./app";
+import { cleanExpiredEmailChallenges, emailOtpEnabled } from "./lib/email-otp.js";
 import { createServer } from "node:http";
 import { ensureDatabaseSchema, pool } from "@workspace/db";
 import { logger } from "./lib/logger";
@@ -36,11 +37,19 @@ const server = createServer(app);
 const wss = setupWebSocketServer(server);
 let sweepTimer: ReturnType<typeof setInterval> | undefined;
 let shuttingDown = false;
+let emailCleanup: Promise<void> | undefined;
 
 async function start() {
   await ensureDatabaseSchema();
   sweepExpiredRooms();
-  sweepTimer = setInterval(sweepExpiredRooms, SWEEP_INTERVAL_MS);
+  sweepTimer = setInterval(() => {
+    sweepExpiredRooms();
+    if (emailOtpEnabled() && !emailCleanup) {
+      emailCleanup = cleanExpiredEmailChallenges()
+        .catch(() => logger.warn("Email challenge cleanup failed"))
+        .finally(() => { emailCleanup = undefined; });
+    }
+  }, SWEEP_INTERVAL_MS);
 
   server.listen(port, host, () => {
     logger.info({ host, port }, "Server listening");
@@ -59,6 +68,7 @@ async function shutdown(signal: NodeJS.Signals) {
       if (!server.listening) return resolve();
       server.close((error) => (error ? reject(error) : resolve()));
     });
+    await emailCleanup;
     await pool.end();
     process.exit(0);
   } catch (error) {

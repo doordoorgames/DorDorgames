@@ -159,6 +159,29 @@ export async function ensureDatabaseSchema(): Promise<void> {
       CREATE UNIQUE INDEX IF NOT EXISTS hosts_email_key ON public.hosts (LOWER(email));
       CREATE UNIQUE INDEX IF NOT EXISTS hosts_phone_key ON public.hosts (phone);
 
+      ALTER TABLE public.hosts ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+      CREATE TABLE IF NOT EXISTS public.registration_email_challenges (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        language TEXT NOT NULL CHECK (language IN ('en', 'ar')),
+        otp_hash TEXT NOT NULL,
+        issuance TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+        delivered BOOLEAN NOT NULL DEFAULT FALSE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        resend_at TIMESTAMPTZ NOT NULL,
+        discard_at TIMESTAMPTZ NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS registration_email_challenges_discard_idx
+        ON public.registration_email_challenges(discard_at);
+      CREATE TABLE IF NOT EXISTS public.registration_email_budget (
+        day DATE PRIMARY KEY,
+        sends INTEGER NOT NULL CHECK (sends > 0)
+      );
+
       CREATE TABLE IF NOT EXISTS public.pending_registrations (
         phone TEXT PRIMARY KEY,
         role TEXT NOT NULL CHECK (role IN ('host', 'participant')),

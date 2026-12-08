@@ -226,9 +226,10 @@ export async function createSession(
   accountId: string,
   role: AccountRole,
   userAgent: string | undefined,
+  database: Pick<typeof pool, 'query'> = pool,
 ): Promise<SessionGrant> {
   const refreshToken = makeRefreshToken();
-  const result = await pool.query<{ id: string }>(
+  const result = await database.query<{ id: string }>(
     `INSERT INTO public.auth_sessions
       (account_id, role, refresh_token_hash, user_agent, expires_at)
      VALUES ($1, $2, $3, $4, NOW() + INTERVAL '30 days')

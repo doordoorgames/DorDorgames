@@ -29,6 +29,8 @@ import {
 } from "../lib/auth.js";
 import { verifyTurnstileToken } from "../lib/turnstile.js";
 
+import { cancelEmailOtp, emailForChallenge, emailOtpEnabled, issueEmailOtp, OtpError, verifyEmailOtp } from "../lib/email-otp.js";
+
 const router: IRouter = Router();
 const RoleSchema = z.enum(["host", "participant"]);
 const PasswordSchema = z
@@ -39,6 +41,7 @@ const PasswordSchema = z
   .regex(/\d/, "Password must contain a number");
 
 const SignupSchema = z.object({
+  language: z.enum(["en", "ar"]).default("en"),
   role: z.literal("host"),
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254),
@@ -106,7 +109,11 @@ router.post("/auth/signup", async (req, res) => {
   const email = normalizeEmail(result.data.email);
   const phone = normalizePhone(result.data.phone);
 
-  if (!(await enforceRateLimit(req, res, "signup", "host", 10, 60 * 60))) return;
+  res.set("Cache-Control", "no-store");
+  const useOtp = emailOtpEnabled();
+  if (useOtp) {
+    if (!(await otpLimit(req, res, "send"))) return;
+  } else if (!(await enforceRateLimit(req, res, "signup", "host", 10, 60 * 60))) return;
   try {
     if (!(await verifyTurnstileToken(result.data.turnstileToken, requestIp(req)))) {
       res.status(400).json({ error: "Security check failed. Please try again." });
@@ -115,6 +122,14 @@ router.post("/auth/signup", async (req, res) => {
   } catch (error) {
     req.log.error({ err: error }, "Signup security check unavailable");
     res.status(503).json({ error: "Signup is temporarily unavailable." });
+    return;
+  }
+  if (useOtp) {
+    try {
+      if (!(await otpLimit(req, res, "send", email))) return;
+      const passwordHash = await hashPassword(password);
+      res.status(202).json(await issueEmailOtp({ fullName, email, phone, passwordHash, language: result.data.language }));
+    } catch (error) { sendOtpError(res, error); }
     return;
   }
   if (await accountExists(email, phone)) {
@@ -146,6 +161,85 @@ router.post("/auth/signup", async (req, res) => {
     req.log.error({ error }, "Account creation failed");
     res.status(409).json({ error: "Unable to create account" });
   }
+});
+
+
+async function otpLimit(req: Request, res: Response, action: "send" | "verify", email?: string) {
+  const ip = requestIp(req);
+  const peer = req.socket.remoteAddress ?? "unknown";
+  const keys: [string, number, number][] = email ? [] : [
+    [`email-otp:${action}:peer:${peer}`, 300, 900],
+    [`email-otp:${action}:ip:${ip}`, action === "send" ? 12 : 50, 900],
+  ];
+  if (email) {
+    keys.push([`email-otp:${action}:email:${email}`, action === "send" ? 8 : 25, 3600]);
+    if (action === "send") keys.push([`email-otp:cooldown:${email}`, 1, 60]);
+  }
+  for (const [key, max, seconds] of keys) {
+    const limit = await consumeRateLimit(key, max, seconds);
+    if (!limit.allowed) {
+      res.set("Retry-After", String(limit.retryAfterSeconds)).status(429).json({ error: "Try again later." });
+      return false;
+    }
+  }
+  return true;
+}
+
+function sendOtpError(res: Response, error: unknown) {
+  const status = error instanceof OtpError ? error.status : 503;
+  if (error instanceof OtpError && error.retryAfter) res.set("Retry-After", String(error.retryAfter));
+  res.status(status).json({ error: status === 429 ? "Try again later." : "Email verification is temporarily unavailable." });
+}
+
+const ChallengeBody = z.object({ challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+const VerifyBody = ChallengeBody.extend({ code: z.string().regex(/^\d{6}$/) });
+
+router.post("/auth/signup/resend-otp", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!emailOtpEnabled()) { res.sendStatus(404); return; }
+  const body = ChallengeBody.safeParse(req.body);
+  if (!body.success) { res.status(400).json({ error: "Invalid verification request." }); return; }
+  try {
+    if (!(await otpLimit(req, res, "send"))) return;
+    const email = await emailForChallenge(body.data.challenge);
+    if (!email) { res.status(400).json({ error: "Start signup again." }); return; }
+    if (!(await otpLimit(req, res, "send", email))) return;
+    res.status(202).json(await issueEmailOtp(undefined, body.data.challenge));
+  } catch (error) { sendOtpError(res, error); }
+});
+
+router.post("/auth/signup/verify-otp", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!emailOtpEnabled()) { res.sendStatus(404); return; }
+  const body = VerifyBody.safeParse(req.body);
+  if (!body.success) { res.status(400).json({ error: "Enter the six-digit code." }); return; }
+  try {
+    if (!(await otpLimit(req, res, "verify"))) return;
+    const email = await emailForChallenge(body.data.challenge);
+    if (email && !(await otpLimit(req, res, "verify", email))) return;
+    const result = email && await verifyEmailOtp(body.data.challenge, body.data.code, req.get("user-agent"));
+    if (result) {
+      setSessionCookies(res, result.grant);
+      res.status(201).json({ account: safeAccount(result.account) });
+      return;
+    }
+  } catch (error) {
+    // A competing registration with a different challenge can hit the host uniqueness constraint.
+    if ((error as { code?: string } | null)?.code !== "23505") { sendOtpError(res, error); return; }
+  }
+  res.status(400).json({ error: "Unable to verify this code. Check it or start signup again." });
+});
+
+router.post("/auth/signup/cancel-otp", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!emailOtpEnabled()) { res.sendStatus(404); return; }
+  const body = ChallengeBody.safeParse(req.body);
+  if (!body.success) { res.sendStatus(400); return; }
+  try {
+    if (!(await otpLimit(req, res, "verify"))) return;
+    await cancelEmailOtp(body.data.challenge);
+    res.sendStatus(204);
+  } catch (error) { sendOtpError(res, error); }
 });
 
 router.post("/auth/login", async (req, res) => {
