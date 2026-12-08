@@ -223,11 +223,16 @@ export async function ensureDatabaseSchema(): Promise<void> {
 
       ALTER TABLE public.payments
         ADD COLUMN IF NOT EXISTS reconciliation_attempts INTEGER NOT NULL DEFAULT 0,
-        ADD COLUMN IF NOT EXISTS reconcile_after TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '2 minutes');
+        ADD COLUMN IF NOT EXISTS reconcile_after TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '2 minutes'),
+        ADD COLUMN IF NOT EXISTS reconcile_lease_until TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS reconcile_lease_token UUID,
+        ADD COLUMN IF NOT EXISTS reconciliation_last_result TEXT;
 
       CREATE INDEX IF NOT EXISTS payments_reconciliation_due_idx
         ON public.payments (reconcile_after, id)
         WHERE status IN ('pending', 'failed', 'cancelled') AND myfatoorah_invoice_id IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS payments_reconciliation_lease_idx
+        ON public.payments (reconcile_lease_until) WHERE reconcile_lease_until IS NOT NULL;
 
       CREATE TABLE IF NOT EXISTS forehead.room_creation_requests (
         host_id UUID NOT NULL REFERENCES public.hosts(id) ON DELETE CASCADE,

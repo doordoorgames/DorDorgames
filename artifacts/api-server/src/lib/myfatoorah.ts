@@ -75,9 +75,10 @@ function configuration() {
 
 async function request(path: string, init?: RequestInit): Promise<unknown> {
   const { token, baseUrl } = configuration();
+  const timeout = AbortSignal.timeout(path === "/v3/payments" ? 30_000 : 8_000);
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
-    signal: AbortSignal.timeout(path === "/v3/payments" ? 30_000 : 8_000),
+    signal: init?.signal ? AbortSignal.any([timeout, init.signal]) : timeout,
     headers: {
       accept: "application/json",
       authorization: `Bearer ${token}`,
@@ -155,8 +156,9 @@ export async function createMyFatoorahPayment(input: {
 
 export async function getMyFatoorahPayment(
   paymentId: string,
+  signal?: AbortSignal,
 ): Promise<MyFatoorahPaymentDetails> {
-  const raw = await request(`/v3/payments/${encodeURIComponent(paymentId)}`);
+  const raw = await request(`/v3/payments/${encodeURIComponent(paymentId)}`, { signal });
   const parsed = paymentDetailsResponse.parse(raw);
   if (!parsed.IsSuccess)
     throw new Error(parsed.Message || "Unable to verify MyFatoorah payment");
@@ -205,9 +207,10 @@ export function verifyMyFatoorahSignedFields(signature: string | undefined, sign
   );
 }
 
-export async function findPaidInvoiceTransaction(invoiceId: string): Promise<string | undefined> {
+export async function findPaidInvoiceTransaction(invoiceId: string, signal?: AbortSignal): Promise<string | undefined> {
   const raw = await request("/v2/GetPaymentStatus", {
     method: "POST",
+    signal,
     body: JSON.stringify({ Key: invoiceId, KeyType: "InvoiceId" }),
   });
   const reply = z.object({

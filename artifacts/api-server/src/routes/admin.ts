@@ -79,12 +79,22 @@ router.delete("/admin/promo-codes/:code", requireAdminAuth, (req, res) => {
   res.status(204).send();
 });
 
-router.get("/admin/payment-reconciliation", requireAdminAuth, async (_req, res) => {
+router.get("/admin/payment-reconciliation", requireAdminAuth, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
+  const orderId = req.query.orderId;
+  if (orderId !== undefined && (typeof orderId !== "string" ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(orderId))) {
+    res.status(400).json({ error: "Invalid order ID" });
+    return;
+  }
   const [orders, events] = await Promise.all([
-    pool.query(`SELECT id, myfatoorah_invoice_id, status, reconciliation_attempts, reconcile_after, created_at
-      FROM public.payments WHERE status IN ('pending', 'failed', 'cancelled')
-      AND created_at < NOW() - INTERVAL '1 hour' ORDER BY created_at DESC LIMIT 100`),
+    pool.query(`SELECT id, myfatoorah_invoice_id, status, reconciliation_attempts, reconcile_after, created_at,
+        reconciliation_last_result, reconcile_lease_until, myfatoorah_invoice_id IS NULL AS requires_operator
+      FROM public.payments WHERE
+        ($1::uuid IS NOT NULL AND id = $1)
+        OR ($1::uuid IS NULL AND status IN ('pending', 'failed', 'cancelled')
+          AND (created_at < NOW() - INTERVAL '1 hour' OR reconciliation_last_result IN ('claimed', 'deferred')))
+      ORDER BY created_at DESC LIMIT 100`, [orderId ?? null]),
     pool.query(`SELECT f.kind, f.provider_id, f.provider_status, f.invoice_id, f.payment_id,
       f.reported_base_fils, f.received_at, p.id AS order_id
       FROM public.payment_financial_events f LEFT JOIN public.payments p ON p.myfatoorah_invoice_id = f.invoice_id

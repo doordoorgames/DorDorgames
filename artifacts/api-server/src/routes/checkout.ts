@@ -103,11 +103,11 @@ router.post("/checkout/pay", requireHostIdentity, async (req, res) => {
       });
       await paymentStore.attachInvoice(order.id, gateway.invoiceId, gateway.paymentUrl);
       paymentUrl = gateway.paymentUrl;
-      req.log.info({ orderId: order.id, invoiceId: gateway.invoiceId }, "MyFatoorah checkout saved");
+      req.log.info({ orderId: order.id }, "MyFatoorah checkout saved");
     }
     res.status(201).json({ success: true, orderId: order.id, paymentUrl });
-  } catch (error) {
-    req.log.error({ orderId: order.id, err: error }, "MyFatoorah checkout could not be confirmed");
+  } catch {
+    req.log.error({ orderId: order.id }, "MyFatoorah checkout could not be confirmed");
     res.status(503).json({
       success: false,
       message: "Checkout could not be confirmed. Try again to resume the same checkout.",
@@ -151,10 +151,7 @@ router.get("/checkout/callback", async (req, res) => {
     const details = await verifyPaymentNotice(paymentId, false);
     const order = await paymentStore.getByInvoiceId(details.Invoice.Id);
     if (!order) {
-      req.log.warn(
-        { invoiceId: details.Invoice.Id },
-        "Callback received for unknown invoice",
-      );
+      req.log.warn("Callback received for unknown invoice");
       res.redirect(303, paymentResultUrl());
       return;
     }
@@ -164,8 +161,8 @@ router.get("/checkout/callback", async (req, res) => {
       "MyFatoorah callback reconciled",
     );
     res.redirect(303, paymentResultUrl(order.id));
-  } catch (error) {
-    req.log.error({ error }, "Unable to reconcile MyFatoorah callback");
+  } catch {
+    req.log.error("Unable to reconcile MyFatoorah callback");
     res.redirect(303, paymentResultUrl());
   }
 });
@@ -200,10 +197,7 @@ router.post("/checkout/webhook", async (req, res) => {
     const paymentId = parsed.data.Data.Transaction.PaymentId;
     const order = await paymentStore.getByInvoiceId(parsed.data.Data.Invoice.Id);
     if (!order) {
-      req.log.warn(
-        { invoiceId: parsed.data.Data.Invoice.Id },
-        "Webhook received for unknown invoice",
-      );
+      req.log.warn("Webhook received for unknown invoice");
       res.sendStatus(503);
       return;
     }
@@ -214,8 +208,8 @@ router.post("/checkout/webhook", async (req, res) => {
       "MyFatoorah webhook reconciled",
     );
     res.sendStatus(200);
-  } catch (error) {
-    req.log.error({ error }, "Unable to reconcile MyFatoorah webhook");
+  } catch {
+    req.log.error("Unable to reconcile MyFatoorah webhook");
     res
       .status(503)
       .json({ error: "Payment verification is temporarily unavailable" });
