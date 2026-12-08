@@ -16,7 +16,7 @@ test("isolated PostgreSQL commits at most one verified account and session", asy
   const codes: string[] = [];
   globalThis.fetch = async (url, request) => {
     assert.equal(String(url), "https://api.brevo.com/v3/smtp/email");
-    codes.push(JSON.parse(String(request?.body)).textContent.match(/\b\d{6}\b/)[0]);
+    codes.push(JSON.parse(String(request?.body)).htmlContent.match(/>(\d{6})<\/p>/)[1]);
     return new Response(null, { status: 201 });
   };
   const { pool, ensureDatabaseSchema } = await import("@workspace/db");

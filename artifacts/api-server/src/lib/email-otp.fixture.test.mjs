@@ -79,7 +79,7 @@ test("registration OTP lifecycle, quotas and provider fail-closed behavior", asy
     if (providerFails) throw new DOMException("Fixture timeout", "TimeoutError");
     return new Response(null, { status: 201 });
   };
-  const latest = () => emails.at(-1).textContent.match(/\b\d{6}\b/)[0];
+  const latest = () => emails.at(-1).htmlContent.match(/>(\d{6})<\/p>/)[1];
   const signup = email => issueEmailOtp({ email, phone: "+965" + (50000000 + emails.length), fullName: "Fixture Host",
     passwordHash: "fixture-bcrypt-hash", language: "en" });
   try {
