@@ -9,9 +9,18 @@ export const emailOtpEnabled = () => process.env.EMAIL_OTP_ENABLED === "true";
 function settings() {
   const { BREVO_API_KEY: key, BREVO_SENDER_EMAIL: email, BREVO_SENDER_NAME: name, EMAIL_OTP_SECRET: secret } = process.env;
   const budget = Number(process.env.EMAIL_OTP_DAILY_BUDGET ?? "250");
-  if (!key || !email || !name || !secret || Buffer.byteLength(secret) < 32 ||
-      !Number.isSafeInteger(budget) || budget < 1 || budget > 250) throw new OtpError(503);
-  return { key, email, name, secret, budget };
+  const invalid = [
+    !key?.trim() && "BREVO_API_KEY",
+    !email?.trim() && "BREVO_SENDER_EMAIL",
+    !name?.trim() && "BREVO_SENDER_NAME",
+    (!secret || Buffer.byteLength(secret) < 32) && "EMAIL_OTP_SECRET",
+    (!Number.isSafeInteger(budget) || budget < 1 || budget > 250) && "EMAIL_OTP_DAILY_BUDGET",
+  ].filter(Boolean);
+  if (invalid.length || !key || !email || !name || !secret) {
+    console.warn("[email-otp] Invalid configuration:", invalid.join(", "));
+    throw new OtpError(503);
+  }
+  return { key: key.trim(), email: email.trim(), name: name.trim(), secret, budget };
 }
 
 export class OtpError extends Error {
@@ -81,7 +90,9 @@ async function sendCode(config: ReturnType<typeof settings>, email: string, code
     const accepted = response.status === 201;
     void response.body?.cancel().catch(() => {});
     if (accepted) return;
-  } catch {
+    console.warn("[email-otp] Brevo rejected send:", response.status);
+  } catch (error) {
+    console.warn("[email-otp] Brevo request failed:", error instanceof Error && error.name === "TimeoutError" ? "timeout" : "transport");
     // A timeout can mean Brevo accepted the message. Leave the code unusable.
   }
   throw new OtpError(503);
@@ -96,6 +107,10 @@ async function transaction<T>(operation: (db: Awaited<ReturnType<typeof connect>
     await db.query("COMMIT");
     return value;
   } catch (error) {
+    if (!(error instanceof OtpError)) {
+      const code = (error as { code?: unknown } | null)?.code;
+      console.warn("[email-otp] Database transaction failed:", typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : "unknown");
+    }
     try { await db.query("ROLLBACK"); } catch { discard = true; }
     throw error;
   } finally {
