@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { paymentWebhookBody } from "./lib/payment-notices.js";
 import foreheadRouter from "./games/forehead/routes";
 import tfadhloonRouter from "./games/tfadhloon/routes/index.js";
 import spyRouter from "./games/spy/routes.js";
@@ -63,6 +64,7 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(cookieParser());
+app.post("/api/checkout/webhook", paymentWebhookBody);
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use((req, res, next) => {

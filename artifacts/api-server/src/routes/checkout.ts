@@ -12,7 +12,7 @@ import {
 } from "../lib/myfatoorah.js";
 
 import { reconcilePayment } from "../lib/payment-reconciliation.js";
-import { admitPaymentCallback, verifyPaymentNotice } from "../lib/payment-notices.js";
+import { admitPaymentCallback, paymentCallbackPeer, processPaymentNotice, validNoticePaymentId, verifyPaymentNotice } from "../lib/payment-notices.js";
 
 import { parseFinancialNotice, storeFinancialNotice } from "../lib/payment-financial-events.js";
 
@@ -142,25 +142,27 @@ router.get(
 router.get("/checkout/callback", async (req, res) => {
   const paymentId =
     typeof req.query.paymentId === "string" ? req.query.paymentId : "";
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(paymentId) || !admitPaymentCallback(req.ip ?? "unknown")) {
+  if (!validNoticePaymentId(paymentId) || !admitPaymentCallback(paymentCallbackPeer(req))) {
     res.redirect(303, paymentResultUrl());
     return;
   }
 
   try {
-    const details = await verifyPaymentNotice(paymentId, false);
-    const order = await paymentStore.getByInvoiceId(details.Invoice.Id);
-    if (!order) {
+    const reconciled = await processPaymentNotice(paymentId, false, async () => {
+      const details = await verifyPaymentNotice(paymentId, false);
+      const order = await paymentStore.getByInvoiceId(details.Invoice.Id);
+      return order ? reconcilePayment(order, details, paymentId) : null;
+    });
+    if (!reconciled) {
       req.log.warn("Callback received for unknown invoice");
       res.redirect(303, paymentResultUrl());
       return;
     }
-    const reconciled = await reconcilePayment(order, details, paymentId);
     req.log.info(
-      { orderId: order.id, status: reconciled.status },
+      { orderId: reconciled.id, status: reconciled.status },
       "MyFatoorah callback reconciled",
     );
-    res.redirect(303, paymentResultUrl(order.id));
+    res.redirect(303, paymentResultUrl(reconciled.id));
   } catch {
     req.log.error("Unable to reconcile MyFatoorah callback");
     res.redirect(303, paymentResultUrl());
@@ -182,7 +184,8 @@ router.post("/checkout/webhook", async (req, res) => {
   if (
     !parsed.success ||
     parsed.data.Event.Code !== 1 ||
-    parsed.data.Event.Name !== "PAYMENT_STATUS_CHANGED"
+    parsed.data.Event.Name !== "PAYMENT_STATUS_CHANGED" ||
+    !validNoticePaymentId(parsed.data.Data.Transaction.PaymentId)
   ) {
     res.status(400).json({ error: "Unsupported webhook" });
     return;
@@ -195,16 +198,20 @@ router.post("/checkout/webhook", async (req, res) => {
 
   try {
     const paymentId = parsed.data.Data.Transaction.PaymentId;
-    const order = await paymentStore.getByInvoiceId(parsed.data.Data.Invoice.Id);
-    if (!order) {
+    const invoiceId = parsed.data.Data.Invoice.Id;
+    const reconciled = await processPaymentNotice(JSON.stringify([invoiceId, paymentId]), true, async () => {
+      const order = await paymentStore.getByInvoiceId(invoiceId);
+      if (!order) return null;
+      const details = await verifyPaymentNotice(paymentId, true);
+      return reconcilePayment(order, details, paymentId);
+    });
+    if (!reconciled) {
       req.log.warn("Webhook received for unknown invoice");
       res.sendStatus(503);
       return;
     }
-    const details = await verifyPaymentNotice(paymentId, true);
-    const reconciled = await reconcilePayment(order, details, paymentId);
     req.log.info(
-      { orderId: order.id, status: reconciled.status },
+      { orderId: reconciled.id, status: reconciled.status },
       "MyFatoorah webhook reconciled",
     );
     res.sendStatus(200);

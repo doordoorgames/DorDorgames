@@ -158,6 +158,7 @@ export const paymentStore = {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      await client.query("SET LOCAL lock_timeout = '3s'; SET LOCAL statement_timeout = '5s'");
       const selected = await client.query<PaymentRow>(
         "SELECT * FROM public.payments WHERE id = $1 FOR UPDATE",
         [input.orderId],

@@ -86,7 +86,7 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
       ...init?.headers,
     },
   });
-  const text = await response.text();
+  const text = await readProviderBody(response);
   let data: unknown;
   try {
     data = text ? JSON.parse(text) : null;
@@ -126,6 +126,28 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
     );
   }
   return data;
+}
+
+async function readProviderBody(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return text + decoder.decode();
+      bytes += chunk.value.byteLength;
+      if (bytes > 256 * 1024) {
+        void reader.cancel().catch(() => {});
+        throw new Error("MyFatoorah response exceeds size limit");
+      }
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 export async function createMyFatoorahPayment(input: {
