@@ -56,8 +56,6 @@
   const phaseFields = (phase, duration, version) => ({ phase, phaseStartedAt: now(), phaseEndsAt: duration ? now()+duration : 0, phaseVersion: Number(version || 0)+1 });
 
   async function createRoom(nickname, language) {
-    const account = await window.DordorAccountReady;
-    if (account?.role !== "host") throw new Error("HOST_ACCOUNT_REQUIRED");
     nickname = cleanName(nickname); if (!nickname) throw new Error("NAME_REQUIRED");
     language = language === "en" ? "en" : "ar";
     const key = "spyPendingRoom";
@@ -65,9 +63,8 @@
     try { prior = JSON.parse(sessionStorage.getItem(key)); } catch (_) {}
     const requestId = prior?.nickname === nickname && prior?.language === language ? prior.requestId : crypto.randomUUID();
     sessionStorage.setItem(key, JSON.stringify({ requestId, nickname, language }));
-    const apiOrigin = (window.DORDOR_API_ORIGIN || "https://dordorgames-production.up.railway.app").replace(/\/$/, "");
-    const response = await fetch(apiOrigin + "/spy/api/rooms", {
-      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+    const response = await window.SpyAccount.request("/spy/api/rooms", {
+      method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ requestId, nickname, language }),
     });
     const body = await response.json().catch(() => ({}));
