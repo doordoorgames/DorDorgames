@@ -1,3 +1,4 @@
+import type { SpyRoom } from "./room-authority.js";
 import { createSign } from "node:crypto";
 import type { SpyActivation, SpyRoomStore } from "./activation.js";
 
@@ -97,11 +98,48 @@ async function serviceAccountToken(signal: AbortSignal): Promise<string> {
   return cachedToken.token;
 }
 
-export function configuredSpyRoomStore() {
+function configuredDatabase() {
   const url = new URL(process.env.SPY_FIREBASE_DATABASE_URL ?? "");
   if (url.protocol !== "https:" || !/^[a-z0-9-]+\.(firebaseio\.com|[a-z0-9-]+\.firebasedatabase\.app)$/.test(url.hostname) ||
       url.username || url.password || url.port || url.search || url.hash || url.pathname !== "/") {
     throw new Error("Invalid Spy Firebase database URL");
   }
-  return firebaseRoomStore(url, serviceAccountToken);
+  return url;
+}
+
+export function configuredSpyRoomStore() {
+  return firebaseRoomStore(configuredDatabase(), serviceAccountToken);
+}
+
+export async function withFirebaseRoom<T>(code: string, decide: (room: SpyRoom | null) => Promise<{ response: T; write?: boolean }>): Promise<T> {
+  const url = configuredDatabase();
+  url.pathname = "/spy-games/" + code + ".json";
+  const signal = AbortSignal.timeout(5000);
+  const authorization = "Bearer " + await serviceAccountToken(signal);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const read = await fetch(url, { headers: { Authorization: authorization, "X-Firebase-ETag": "true" }, signal });
+    const etag = read.headers.get("etag");
+    if (!read.ok || !etag) throw new Error("Spy room lookup failed");
+    const room = await read.json() as SpyRoom | null;
+    const result = await decide(room);
+    if (!result.write) return result.response;
+    const written = await fetch(url, {
+      method: "PUT", headers: { Authorization: authorization, "If-Match": etag, "Content-Type": "application/json" },
+      signal, body: JSON.stringify(room),
+    });
+    await written.body?.cancel();
+    if (written.ok) return result.response;
+    if (written.status !== 412) throw new Error("Spy room write failed");
+  }
+  throw new Error("Spy room changed concurrently");
+}
+
+export async function readSpyWords(): Promise<unknown> {
+  const url = configuredDatabase();
+  url.pathname = "/admin/spy-words.json";
+  const signal = AbortSignal.timeout(5000);
+  const authorization = "Bearer " + await serviceAccountToken(signal);
+  const response = await fetch(url, { headers: { Authorization: authorization }, signal });
+  if (!response.ok) throw new Error("Spy words unavailable");
+  return response.json();
 }

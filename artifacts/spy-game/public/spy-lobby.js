@@ -11,14 +11,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("copyCodeBtn").onclick=()=>copy(code,"Room code copied.");
   if(navigator.share){$("shareBtn").style.display="inline-block";$("shareBtn").onclick=()=>navigator.share({title:"Join Spy",text:`Join my Spy room ${code}`,url:invite}).catch(()=>{});}
   $("backBtn").onclick=async()=>{if(confirm("Leave this room?")){await C.leaveRoom(code,id);location.href="spy-homepage.html";}};
-  $("startGameBtn").onclick=async function(){this.disabled=true;try{const s=await ref.once("value"),room=s.val();const words=await C.getWordPair(room.language,room.roundState?.word);await C.startRound(code,id,words,true);}catch(e){alert(C.message(e));this.disabled=false;}};
-  let lastRoom=null;
+  $("startGameBtn").onclick=async function(){this.disabled=true;try{await C.startRound(code);}catch(e){alert(C.message(e));this.disabled=false;}};
   ref.on("value",s=>{
-    const room=s.val();lastRoom=room;if(!room||room.playersById?.[id]?.removed){location.href="spy-homepage.html";return;}
+    const room=s.val();if(!room||room.playersById?.[id]?.removed){location.href="spy-homepage.html";return;}
     const ar=room.language!=="en";document.documentElement.lang=ar?"ar":"en";document.documentElement.dir=ar?"rtl":"ltr";$("waitingText").textContent=ar?"بانتظار انضمام اللاعبين…":"Waiting for players to join…";$("playersTitle").textContent=ar?"اللاعبون:":"Players:";$("startGameText").textContent=ar?"ابدأ اللعبة":"Start Game";$("copyLinkBtn").lastChild.textContent=ar?" نسخ الرابط":" Copy Link";$("copyCodeBtn").lastChild.textContent=ar?" نسخ الرمز":" Copy Code";
     if(room.status==="playing"&&!["lobby","setup"].includes(room.phase)){location.href=`spy-gameplay.html?code=${code}`;return;}
     if(room.status==="ended"){location.href=`spy-finalresults.html?code=${code}`;return;}
-    C.claimHost(code,id,false).catch(()=>{});
+
     const entries=C.activePlayers(room), host=room.hostId, mine=host===id, container=$("playersContainer");container.innerHTML="";
     entries.sort((a,b)=>C.orderedIds(room).indexOf(a[0])-C.orderedIds(room).indexOf(b[0])).forEach(([pid,p])=>{
       const online=C.isOnline(p), el=document.createElement("div");el.className=`player-item ${pid===host?"player-host":""}`;
@@ -31,5 +30,4 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("connectionStatus").textContent=room.playersById[id]?.online?"Connected":"Reconnecting…";
     $("spyCountInfo").innerHTML=`<i class="bi bi-bullseye"></i> <strong>${entries.length} players</strong> · ${eligible} ready`;
   });
-  setInterval(()=>{if(lastRoom)C.claimHost(code,id,false).catch(()=>{});},5000);
 });

@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("submitVoteBtn").onclick=async()=>{if(!selected)return;const name=C.playerName(room,selected);if(!confirm(`Lock your vote for ${name}? You cannot change it.`))return;try{await C.submitVote(code,id,selected);}catch(e){alert(C.message(e));}};
   $("guessWordBtn").onclick=()=>show("wordGuessModal",true);$("cancelGuessBtn").onclick=()=>show("wordGuessModal",false);
   $("submitGuessBtn").onclick=async()=>{if(!confirm("Submit this as your only word guess for this round?"))return;try{await C.submitSpyGuess(code,id,$("wordGuessInput").value);show("wordGuessModal",false);}catch(e){alert(C.message(e));}};
-  async function continueRound(){try{const words=await C.getWordPair(room.language,room.roundState?.word);await C.startRound(code,id,words,true);}catch(e){alert(C.message(e));}}
+  async function continueRound(){try{await C.startRound(code);}catch(e){alert(C.message(e));}}
   async function endMatch(){if(confirm("End this match? Scores will remain visible until the host starts a new game."))await C.endMatch(code,id);}
   function renderPlayers(){
     const ar=room.language!=="en";
@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const actions=$("roundActions");if(room.hostId===id){const next=document.createElement("button");next.className="action-btn";next.textContent="Continue Match · Fresh Round";next.onclick=continueRound;const end=document.createElement("button");end.className="action-btn spy";end.textContent="End Match";end.onclick=endMatch;actions.append(next,end);}else actions.textContent="Waiting for host to continue or end the match…";
   }
   function render(){
-    if(!room)return;if(room.playersById?.[id]?.removed||room.playersById?.[id]?.left){location.href="spy-homepage.html";return;}C.claimHost(code,id,false).catch(()=>{});
+    if(!room)return;if(room.playersById?.[id]?.removed||room.playersById?.[id]?.left){location.href="spy-homepage.html";return;}
     const ar=room.language!=="en";document.documentElement.lang=ar?"ar":"en";document.documentElement.dir=ar?"rtl":"ltr";
     if(room.phase==="lobby"){location.href=`spy-lobby.html?code=${code}`;return;}if(room.status==="ended"||room.phase==="ended"){location.href=`spy-finalresults.html?code=${code}`;return;}
     $("loadingState").style.display="none";$("roundInfo").textContent=`${ar?"الجولة":"Round"} ${room.round||1}`;$("actionInfo").textContent=`${ar?"المرحلة":"Phase"}: ${room.phase}`;
@@ -40,5 +40,5 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(botRunKey!==key){botRunKey=key;botRun=C.driveTestBots(code,id).catch(error=>{botRunKey="";console.error("Test bot action failed",error);}).finally(()=>{botRun=null;});}
     }
   });
-  setInterval(()=>{if(!room)return;const left=Math.max(0,Number(room.phaseEndsAt||0)-C.now()),text=`${String(Math.floor(left/60000)).padStart(2,"0")}:${String(Math.floor(left/1000)%60).padStart(2,"0")}`;$("timer").textContent=text;$("discussionTimer").textContent=text;if(room.phaseEndsAt&&left<=0)C.advanceExpiredPhase(code).catch(()=>{});C.claimHost(code,id,false).catch(()=>{});},500);
+  setInterval(()=>{if(!room)return;const left=Math.max(0,Number(room.phaseEndsAt||0)-C.now()),text=`${String(Math.floor(left/60000)).padStart(2,"0")}:${String(Math.floor(left/1000)%60).padStart(2,"0")}`;$("timer").textContent=text;$("discussionTimer").textContent=text;if(room.phaseEndsAt&&left<=0)C.advanceExpiredPhase(code).catch(()=>{});},500);
 });
