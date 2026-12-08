@@ -124,3 +124,41 @@ test("browser keeps guest and TestBot credentials separate and sends no claimed 
   assert.equal(requests[4].headers["X-Tfadhloon-Player"], "bot-session");
   assert.deepEqual(JSON.parse(requests[4].body), { answer: "answer", roundNumber: 1, actionNumber: 2, questionId: "q" });
 });
+
+test("all management routes use the host gate and private reads and actions use the membership gate", () => {
+  const routes = [];
+  const router = Object.fromEntries(["get", "post", "patch", "delete"].map(method => [
+    method, (path, ...handlers) => routes.push({ method, path, handlers }),
+  ]));
+  const { outputText, diagnostics } = ts.transpileModule(
+    readFileSync(new URL("../routes/games.ts", source), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }, reportDiagnostics: true },
+  );
+  assert.deepEqual(diagnostics, []);
+  const identity = () => {};
+  const active = () => {};
+  const modules = {
+    express: { Router: () => router },
+    "../lib/supabase.js": {},
+    "../../../lib/auth.js": { requireHostIdentity: identity, requireActiveHostSession: active },
+    "../lib/activation.js": {},
+    "../lib/room-access.js": { withRoom: (access, mutate) => ({ access, mutate }) },
+  };
+  vm.runInNewContext(outputText, { exports: {}, require: name => modules[name] });
+  const find = (method, suffix = "") => routes.find(route => route.method === method && route.path === "/games/:code" + suffix);
+  for (const [method, suffix] of [
+    ["patch", ""], ["post", "/start"], ["post", "/next"], ["post", "/award-points"],
+    ["post", "/end"], ["delete", "/players/:playerName"],
+  ]) {
+    const { handlers: [auth, gate] } = find(method, suffix);
+    assert.ok(auth === identity || auth === active);
+    assert.equal(gate.access, "host");
+    assert.equal(gate.mutate, true);
+  }
+  for (const [method, suffix] of [
+    ["get", ""], ["get", "/round"], ["post", "/submit"], ["post", "/suggest"],
+    ["post", "/presence"], ["delete", "/membership"],
+  ]) assert.equal(find(method, suffix).handlers[1].access, "member");
+  assert.equal(find("get", "/preview").handlers[0].access, "public");
+  assert.equal(find("post", "/join").handlers[0].access, "public");
+});
