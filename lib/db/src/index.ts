@@ -255,6 +255,8 @@ export async function ensureDatabaseSchema(): Promise<void> {
       );
       CREATE INDEX IF NOT EXISTS payment_financial_events_invoice_idx
         ON public.payment_financial_events (invoice_id, received_at DESC);
+      CREATE INDEX IF NOT EXISTS payment_financial_events_page_idx
+        ON public.payment_financial_events (received_at DESC, event_hash DESC);
 
       CREATE INDEX IF NOT EXISTS payments_host_created_idx
         ON public.payments (host_id, created_at DESC);

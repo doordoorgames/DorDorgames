@@ -13,7 +13,7 @@ const refund = z.object({
 });
 const dispute = z.object({
   Dispute: z.object({ DisputeTransactionId: identifier, Status: state }),
-  Invoice: z.object({ Id: identifier, Status: state, ExternalIdentifier: identifier.nullish() }),
+  Invoice: z.object({ Id: identifier, Status: state, ExternalIdentifier: identifier.or(z.literal("")).nullish() }),
   Transaction: z.object({ Status: state, PaymentId: identifier }),
 });
 const envelope = z.object({ Event: z.object({ Code: z.number(), Name: z.string() }), Data: z.unknown() });
@@ -27,7 +27,7 @@ export function parseFinancialNotice(body: unknown) {
     if (!result.success) return undefined;
     const { Refund, Amount, ReferencedInvoice } = result.data;
     const fils = kwdToFils(Amount.ValueInBaseCurrency);
-    if (fils === null || fils <= 0) return undefined;
+    if (fils === null || fils <= 0 || fils > 2_147_483_647) return undefined;
     return {
       kind: "refund", providerId: Refund.Id, status: Refund.Status,
       invoiceId: ReferencedInvoice.Id, paymentId: null, fils,

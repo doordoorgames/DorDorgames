@@ -18,6 +18,8 @@ function configure(provider: string) {
   Object.assign(process.env, {
     DATABASE_URL: url.href, MYFATOORAH_API_TOKEN: secretMarker, MYFATOORAH_API_BASE_URL: fakeProvider,
     MYFATOORAH_WEBHOOK_SECRET: "fixture-webhook-secret", ADMIN_TOKEN: "fixture-admin-token",
+    ADMIN_USERNAME: "fixture-admin", ADMIN_PASSWORD: "fixture-admin-password",
+    SESSION_SECRET: "fixture-reconciliation-session-key-at-least-32",
     PAYMENT_APP_URL: "https://app.example.invalid", PAYMENT_API_URL: "https://api.example.invalid",
   });
   delete process.env.MYFATOORAH_INVOICE_RECOVERY;
@@ -276,16 +278,19 @@ if (process.env.PAY02_FIXTURE_WORKER === "1") {
       assert.equal((await webhook(unlinked.scenario)).status, 503);
       assert.equal((await callback(unlinked.scenario)).status, 303);
       assert.equal((await row(unlinked.id)).status, "pending");
-      const report = await nativeFetch(origin + "/api/admin/payment-reconciliation", {
-        headers: { Authorization: "Bearer " + process.env.ADMIN_TOKEN },
+      const login = await nativeFetch(origin + "/api/admin/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: process.env.ADMIN_USERNAME, password: process.env.ADMIN_PASSWORD }),
       });
+      assert.equal(login.status, 200);
+      const { reconciliationToken } = await login.json() as { reconciliationToken: string };
+      const auth = { headers: { Authorization: "Bearer " + reconciliationToken } };
+      const report = await nativeFetch(origin + "/api/admin/payment-reconciliation", auth);
       assert.equal(report.status, 200);
       const listed = (await report.json() as { orders: { id: string; requires_operator: boolean; reconciliation_last_result: string }[] }).orders;
       assert.ok(listed.some(item => item.id === unlinked.id && item.requires_operator));
       assert.ok(listed.some(item => item.id === forged.id && item.reconciliation_last_result === "deferred"));
-      const lookup = await nativeFetch(origin + "/api/admin/payment-reconciliation?orderId=" + unlinked.id, {
-        headers: { Authorization: "Bearer " + process.env.ADMIN_TOKEN },
-      });
+      const lookup = await nativeFetch(origin + "/api/admin/payment-reconciliation?orderId=" + unlinked.id, auth);
       assert.equal(lookup.status, 200);
       assert.deepEqual((await lookup.json() as { orders: { id: string }[] }).orders.map(item => item.id), [unlinked.id]);
 
