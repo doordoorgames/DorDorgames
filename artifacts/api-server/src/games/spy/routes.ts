@@ -78,7 +78,14 @@ function roomRequest(operation: Operation): RequestHandler {
       }
       const actor = roomActor(room, activation, req.hostAccount?.id, guestToken, now);
       if (!actor) return { response: failure(403, "ROOM_MEMBERSHIP_REQUIRED") };
-      if (operation === "read") return { response: reply(200, roomSnapshot(room, actor, now, syntheticBotsAllowed)), write: retiredBots };
+      if (operation === "read") {
+        // An elapsed phase is reconciled as part of the normal authenticated snapshot.
+        // The room ETag makes concurrent reads commit the same transition only once.
+        const advanced = room.phaseEndsAt && now >= room.phaseEndsAt &&
+          applyCommand(room, actor, "advance", null, now, { activeHost: false }) === null;
+        return { response: reply(200, roomSnapshot(room, actor, now, syntheticBotsAllowed)), write: retiredBots || !!advanced };
+      }
+      if (command === "advance") return { response: reply(200, { ok: true }), write: retiredBots };
       const words = command === "start" && actor.owner && room.hostId === actor.id
         ? await chooseSpyWords(room.language, room.roundState?.word) : undefined;
       const error = applyCommand(room, actor, command, req.body?.value, now, {

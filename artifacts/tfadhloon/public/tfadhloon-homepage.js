@@ -434,9 +434,14 @@ function updateLocalizedUI() {
 }
 
       // Ad system
+      let publicLobby;
+      function getPublicLobby() {
+        publicLobby ||= window.tfadhloonApi.getPublicLobby().catch(error => { publicLobby = undefined; throw error; });
+        return publicLobby;
+      }
       async function loadAdsFromApi() {
         try {
-          currentAds = (await window.tfadhloonApi.getAds("banner"))
+          currentAds = (await getPublicLobby()).ads
             .filter((ad) => ad.status === "active")
             .map((ad) => ({ ...ad, image: ad.image_url }));
         } catch (error) {
@@ -483,7 +488,7 @@ function updateLocalizedUI() {
 
       async function getMaxPlayers() {
         try {
-          const settings = await window.tfadhloonApi.getSettings();
+          const settings = await getPublicLobby();
           return parseInt(settings.max_players || "101", 10);
         } catch (error) {
           console.error("Error fetching max players:", error);

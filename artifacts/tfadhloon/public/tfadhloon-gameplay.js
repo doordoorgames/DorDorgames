@@ -643,8 +643,8 @@
     window.tfadhloonUi?.announce(screen.querySelector(".tf-end-title").textContent);
   }
 
-  async function performRefresh() {
-    game = await window.tfadhloonApi.getGame(code);
+  async function performRefresh(snapshot) {
+    game = snapshot ?? await window.tfadhloonApi.getGame(code);
     playerName = game.viewer.name;
     if (game.status === "lobby") {
       window.location.href = `tfadhloon-lobby.html?code=${code}`;
@@ -673,8 +673,10 @@
     window.tfadhloonUi?.hideBusy();
   }
 
-  async function refresh() {
+  let pendingSnapshot;
+  async function refresh(snapshot) {
     if (refreshPromise) {
+      pendingSnapshot = snapshot;
       refreshAgain = true;
       return refreshPromise;
     }
@@ -682,7 +684,9 @@
     refreshPromise = (async () => {
       do {
         refreshAgain = false;
-        await performRefresh();
+        await performRefresh(snapshot);
+        snapshot = pendingSnapshot;
+        pendingSnapshot = undefined;
       } while (refreshAgain);
     })();
 
@@ -757,7 +761,13 @@
       await refresh();
       unsubscribe = await window.tfadhloonApi.subscribeGame(
         code,
-        queueRefresh,
+        async snapshot => {
+          await refresh(snapshot);
+          if (realtimeFailed) {
+            realtimeFailed = false;
+            window.tfadhloonUi?.hideBanner();
+          }
+        },
         (error) => {
           if (realtimeFailed) return;
           realtimeFailed = true;
@@ -769,6 +779,7 @@
           });
           console.error("Gameplay realtime error:", error);
         },
+        game,
       );
     } catch (error) {
       console.error("Unable to load game:", error);
@@ -798,10 +809,7 @@
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) queueRefresh();
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") queueRefresh();
-  });
-  window.addEventListener("focus", queueRefresh);
+
   window.addEventListener("beforeunload", () => {
     if (botTimer) window.clearTimeout(botTimer);
     if (unsubscribe) unsubscribe();

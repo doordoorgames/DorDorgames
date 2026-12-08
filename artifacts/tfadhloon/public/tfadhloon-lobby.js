@@ -414,8 +414,8 @@
     categories = Object.keys(CATEGORY_LABELS);
   }
 
-  async function refresh() {
-    game = await window.tfadhloonApi.getGame(code);
+  async function refresh(snapshot) {
+    game = snapshot ?? await window.tfadhloonApi.getGame(code);
     if (game.status === "playing") {
       await gameplayPreloadPromise;
       if (!gameplayAssetsReady) throw gameplayPreloadError || new Error("Gameplay assets are not ready.");
@@ -588,10 +588,16 @@
     try {
       if (!window.tfadhloonApi) throw new Error("Game service is unavailable.");
       await ensurePlayer();
-      await refresh();
+      await refresh(game);
       unsubscribe = await window.tfadhloonApi.subscribeGame(
         code,
-        queueRefresh,
+        async snapshot => {
+          await refresh(snapshot);
+          if (realtimeFailed) {
+            realtimeFailed = false;
+            window.tfadhloonUi?.hideBanner();
+          }
+        },
         (error) => {
           if (realtimeFailed) return;
           realtimeFailed = true;
@@ -603,6 +609,7 @@
           });
           console.error("Lobby realtime error:", error);
         },
+        game,
       );
       initializeQr();
       window.tfadhloonUi?.initScrollIndicator({ gameplay: false });
@@ -663,10 +670,7 @@
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) queueRefresh();
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") queueRefresh();
-  });
-  window.addEventListener("focus", queueRefresh);
+
   window.addEventListener("resize", () => syncOnboardingOutline(highlightedButton));
   window.addEventListener("beforeunload", () => { if (unsubscribe) unsubscribe(); });
 

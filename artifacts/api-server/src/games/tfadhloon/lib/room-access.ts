@@ -19,6 +19,10 @@ export function issueGuestCredential() {
 export type RoomActor = { name: string; isHost: boolean };
 type Access = "host" | "member" | "public";
 type Activation = { host_id: string; name: string };
+// Leave connection capacity for account and payment traffic even when Supabase slows.
+let activeWrites = 0;
+const connect = async () => pool.connect();
+const maxWrites = Math.max(1, Math.floor((pool.options?.max ?? 10) / 3));
 type Handler = (req: Request, res: Response, actor: RoomActor | null) => Promise<void>;
 
 export function withRoom(access: Access, mutate: boolean, handler: Handler) {
@@ -28,8 +32,15 @@ export function withRoom(access: Access, mutate: boolean, handler: Handler) {
       res.status(400).json({ error: "Invalid room code" });
       return;
     }
-    const client = mutate ? await pool.connect() : null;
+    if (mutate && activeWrites >= maxWrites) {
+      res.set("Retry-After", "1").status(503).json({ error: "Room service busy" });
+      return;
+    }
+    if (mutate) activeWrites++;
+    let client: Awaited<ReturnType<typeof connect>> | null = null;
+    let discard = false;
     try {
+      client = mutate ? await connect() : null;
       if (client) {
         await client.query("BEGIN");
         await client.query("SET LOCAL lock_timeout = '3s'");
@@ -73,8 +84,11 @@ export function withRoom(access: Access, mutate: boolean, handler: Handler) {
       // The central row is a serialization lock. Gameplay writes are in Supabase.
       try {
         if (client) await client.query("ROLLBACK");
+      } catch {
+        discard = true;
       } finally {
-        client?.release();
+        if (mutate) activeWrites--;
+        client?.release(discard);
       }
     }
   };

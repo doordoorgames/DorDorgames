@@ -40,5 +40,5 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(botRunKey!==key){botRunKey=key;botRun=C.driveTestBots(code,id).catch(error=>{botRunKey="";console.error("Test bot action failed",error);}).finally(()=>{botRun=null;});}
     }
   });
-  setInterval(()=>{if(!room)return;const left=Math.max(0,Number(room.phaseEndsAt||0)-C.now()),text=`${String(Math.floor(left/60000)).padStart(2,"0")}:${String(Math.floor(left/1000)%60).padStart(2,"0")}`;$("timer").textContent=text;$("discussionTimer").textContent=text;if(room.phaseEndsAt&&left<=0)C.advanceExpiredPhase(code).catch(()=>{});},500);
+  setInterval(()=>{if(!room)return;const left=Math.max(0,Number(room.phaseEndsAt||0)-C.now()),text=`${String(Math.floor(left/60000)).padStart(2,"0")}:${String(Math.floor(left/1000)%60).padStart(2,"0")}`;$("timer").textContent=text;$("discussionTimer").textContent=text;},500);
 });

@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { requireActiveHostSession, requireHostIdentity } from "../../../lib/auth.js";
 import { activateRoom } from "../lib/activation.js";
-import { issueGuestCredential, withRoom } from "../lib/room-access.js";
+import { guestTokenHash, issueGuestCredential, withRoom } from "../lib/room-access.js";
 
 const router: IRouter = Router();
 
@@ -480,7 +480,7 @@ router.post("/games/:code/suggest", authenticateMember, withRoom("member", true,
 }));
 
 // Peer discovery is private room state, just like the game snapshot.
-router.post("/games/:code/presence", authenticateMember, withRoom("member", true, async (req, res, actor) => {
+router.post("/games/:code/presence", authenticateMember, withRoom("member", false, async (req, res, actor) => {
   const { code } = req.params;
   const peerId = req.body?.peerId;
   if (typeof peerId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(peerId)) {
@@ -488,10 +488,14 @@ router.post("/games/:code/presence", authenticateMember, withRoom("member", true
     return;
   }
   const db = getSupabaseClient();
-  const { error } = await db.from("players").update({
+  let update = db.from("players").update({
     voice_peer: peerId, voice_expires_at: new Date(Date.now() + 15000).toISOString(),
   }).eq("game_code", code).eq("name", actor!.name).eq("is_host", actor!.isHost);
+  if (!actor!.isHost) update = update.eq("guest_token_hash", guestTokenHash(req.get("X-Tfadhloon-Player") ?? ""))
+    .gt("guest_token_expires_at", new Date().toISOString());
+  const { data: player, error } = await update.select("name").maybeSingle();
   if (error) throw new Error("Tfadhloon presence unavailable");
+  if (!player) { sendError(res, 403, "Active room membership required"); return; }
   const { data, error: readError } = await db.from("players").select("voice_peer")
     .eq("game_code", code).gt("voice_expires_at", new Date().toISOString());
   if (readError) throw new Error("Tfadhloon presence unavailable");

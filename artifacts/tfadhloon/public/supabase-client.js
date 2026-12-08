@@ -13,6 +13,8 @@
   async function apiFetch(path, options = {}, roomSession) {
     const headers = { "Content-Type": "application/json" };
     if (roomSession) headers["X-Tfadhloon-Player"] = roomSession;
+    const adminToken = path.startsWith("/admin/") && sessionStorage.getItem("tfadhloonAdminSession");
+    if (adminToken) headers.Authorization = "Bearer " + adminToken;
     const request = () => fetch(API_BASE + path, {
       headers,
       credentials: "include",
@@ -20,7 +22,7 @@
       ...options,
     });
     let res = await request();
-    if (res.status === 401 && !roomSession) {
+    if (res.status === 401 && !roomSession && !path.startsWith("/admin/")) {
       const authBase = API_BASE.replace(/\/tfadhloon\/api$/, "");
       _refreshPromise ||= fetch(authBase + "/api/auth/refresh", {
         method: "POST",
@@ -43,6 +45,14 @@
     return apiFetch("/games/" + code + suffix, options, sessionStorage.getItem(sessionKey(code, bot)));
   }
 
+  const snapshots = new Map();
+  function getGame(code) {
+    if (snapshots.has(code)) return snapshots.get(code);
+    const pending = memberFetch(code).finally(() => snapshots.delete(code));
+    snapshots.set(code, pending);
+    return pending;
+  }
+
   window.tfadhloonApi = {
 
     // ── Game lifecycle ──────────────────────────────────────────────────────
@@ -53,7 +63,7 @@
       return game;
     },
 
-    getGame: (code) => memberFetch(code),
+    getGame,
 
     previewGame: (code) => apiFetch("/games/" + code + "/preview"),
 
@@ -163,6 +173,8 @@
 
     // ── Ads (admin) ─────────────────────────────────────────────────────────
 
+    getPublicLobby: () => apiFetch("/public/lobby", {}, null),
+
     getAds: (type) =>
       apiFetch("/admin/ads" + (type ? "?type=" + type : "")),
 
@@ -198,16 +210,23 @@
     getStats: () => apiFetch("/admin/stats"),
 
     // Pull updates through the same membership check on every request.
-    subscribeGame: async (code, callback, onError) => {
-      let previous = JSON.stringify(await memberFetch(code));
-      callback();
+    subscribeGame: async (code, callback, onError, initial) => {
+      let previous = JSON.stringify(initial);
+      let recovering = false;
+      if (!initial) {
+        const snapshot = await getGame(code);
+        previous = JSON.stringify(snapshot);
+        await callback(snapshot);
+      }
       return pollRoom(async () => {
-        const current = JSON.stringify(await memberFetch(code));
-        if (current !== previous) {
+        const snapshot = await getGame(code);
+        const current = JSON.stringify(snapshot);
+        if (recovering || current !== previous) {
+          await callback(snapshot);
           previous = current;
-          callback();
+          recovering = false;
         }
-      }, onError, 1500);
+      }, error => { recovering = true; onError?.(error); }, 1500, true);
     },
 
     createPresenceChannel: async (code, peerId, onPeers, onError) => {
@@ -222,21 +241,44 @@
     },
   };
 
-  function pollRoom(refresh, onError, interval) {
-    let stopped = false;
-    let timer;
+  function pollRoom(refresh, onError, interval, pauseWhenHidden = false) {
+    let stopped = false, running = false, failures = 0, timer;
+    const visibility = typeof document === "undefined" ? null : document;
+    const hidden = () => pauseWhenHidden && visibility?.hidden;
+    const schedule = delay => {
+      clearTimeout(timer);
+      if (!stopped && !running && !hidden()) timer = setTimeout(tick, delay);
+    };
+    const wake = () => {
+      clearTimeout(timer);
+      if (!hidden()) schedule(failures ? delay() : 0);
+    };
+    const stop = () => {
+      stopped = true;
+      clearTimeout(timer);
+      if (pauseWhenHidden) visibility?.removeEventListener("visibilitychange", wake);
+    };
+    function delay() {
+      const base = Math.min(30000, interval * 2 ** Math.min(failures, 5));
+      return failures ? Math.round(base * (0.75 + Math.random() * 0.5)) : base;
+    }
     async function tick() {
-      if (stopped) return;
+      if (stopped || running || hidden()) return;
+      running = true;
       try {
         await refresh();
+        failures = 0;
       } catch (error) {
-        if (error.status === 401 || error.status === 403 || error.status === 404) stopped = true;
+        failures++;
+        if ([401, 403, 404].includes(error.status)) stop();
         onError?.(error);
       } finally {
-        if (!stopped) timer = setTimeout(tick, interval);
+        running = false;
+        schedule(delay());
       }
     }
-    timer = setTimeout(tick, interval);
-    return () => { stopped = true; clearTimeout(timer); };
+    if (pauseWhenHidden) visibility?.addEventListener("visibilitychange", wake);
+    schedule(interval);
+    return stop;
   }
 })();

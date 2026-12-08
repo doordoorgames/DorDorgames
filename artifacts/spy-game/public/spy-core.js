@@ -107,28 +107,19 @@
         return snapshot(room);
       },
       on(_event, listener) {
-        let previous, stopped = false, timer;
-        const tick = async () => {
-          if (stopped) return;
-          try {
-            const { serverTime, ...room } = await roomRequest(code);
-            offset = serverTime - Date.now();
-            const current = JSON.stringify(room);
-            if (!stopped && current !== previous) {
-              previous = current;
-              listener(snapshot(room));
-            }
-          } catch (error) {
-            if (!stopped && [401, 403, 404].includes(error.status)) {
-              stopped = true;
-              listener(snapshot(null));
-            }
-          } finally {
-            if (!stopped) timer = setTimeout(tick, 1200);
+        let previous;
+        const stop = pollRoom(async () => {
+          const { serverTime, ...room } = await roomRequest(code);
+          offset = serverTime - Date.now();
+          const current = JSON.stringify(room);
+          if (current !== previous) {
+            previous = current;
+            listener(snapshot(room));
           }
-        };
-        subscriptions.set(listener, () => { stopped = true; clearTimeout(timer); });
-        void tick();
+        }, error => {
+          if ([401, 403, 404].includes(error.status)) listener(snapshot(null));
+        }, 1200, true);
+        subscriptions.set(listener, stop);
       },
       off(_event, listener) { subscriptions.get(listener)?.(); subscriptions.delete(listener); },
     };
@@ -136,15 +127,48 @@
 
   const command = (code, action, value) => roomRequest(code, "/commands", { command: action, value });
   function startPresence(code) {
-    let stopped = false, timer;
-    async function tick() {
-      if (stopped) return;
-      try { await command(code, "presence"); }
-      catch (error) { if ([401, 403, 404].includes(error.status)) stopped = true; }
-      finally { if (!stopped) timer = setTimeout(tick, 8000); }
+    return pollRoom(() => command(code, "presence"), null, 8000);
+  }
+
+  function pollRoom(refresh, onError, interval, pauseWhenHidden = false) {
+    let stopped = false, running = false, failures = 0, timer;
+    const visibility = typeof document === "undefined" ? null : document;
+    const hidden = () => pauseWhenHidden && visibility?.hidden;
+    const schedule = delay => {
+      clearTimeout(timer);
+      if (!stopped && !running && !hidden()) timer = setTimeout(tick, delay);
+    };
+    const wake = () => {
+      clearTimeout(timer);
+      if (!hidden()) schedule(failures ? delay() : 0);
+    };
+    const stop = () => {
+      stopped = true;
+      clearTimeout(timer);
+      if (pauseWhenHidden) visibility?.removeEventListener("visibilitychange", wake);
+    };
+    function delay() {
+      const base = Math.min(30000, interval * 2 ** Math.min(failures, 5));
+      return failures ? Math.round(base * (0.75 + Math.random() * 0.5)) : base;
     }
-    void tick();
-    return () => { stopped = true; clearTimeout(timer); };
+    async function tick() {
+      if (stopped || running || hidden()) return;
+      running = true;
+      try {
+        await refresh();
+        failures = 0;
+      } catch (error) {
+        failures++;
+        if ([401, 403, 404].includes(error.status)) stop();
+        onError?.(error);
+      } finally {
+        running = false;
+        schedule(delay());
+      }
+    }
+    if (pauseWhenHidden) visibility?.addEventListener("visibilitychange", wake);
+    schedule(0);
+    return stop;
   }
 
   async function leaveRoom(code) {
