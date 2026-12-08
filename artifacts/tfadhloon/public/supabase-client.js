@@ -213,7 +213,7 @@
     subscribeGame: async (code, callback, onError, initial) => {
       let previous = JSON.stringify(initial);
       let recovering = false;
-      if (!initial) {
+      if (!initial && (typeof document === "undefined" || !document.hidden)) {
         const snapshot = await getGame(code);
         previous = JSON.stringify(snapshot);
         await callback(snapshot);

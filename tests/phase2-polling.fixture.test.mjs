@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-function simulation(service, latency) {
+function simulation(service, latency, hidden = false) {
   let time = 0, nextId = 0;
   const pending = new Map();
   const counts = { snapshots: 0, presence: 0, peak: 0 };
@@ -32,6 +32,7 @@ function simulation(service, latency) {
   const filename = service === "Spy" ? "spy-game/public/spy-core.js" : "tfadhloon/public/supabase-client.js";
   vm.runInNewContext(readFileSync(new URL("../artifacts/" + filename, import.meta.url), "utf8"), {
     window, fetch: request, sessionStorage: storage, localStorage: storage, AbortSignal,
+    document: { hidden, addEventListener() {}, removeEventListener() {} },
     setTimeout: schedule, clearTimeout: id => pending.delete(id),
   });
   let refreshes = 0;
@@ -65,5 +66,13 @@ for (const config of [
 ]) {
   test(config.service + " polling at " + config.latency + " ms simulated latency", async () => {
     assert.deepEqual(await simulation(config.service, config.latency).measure(), config.expected);
+  });
+}
+
+for (const [service, presence] of [["Spy", 8], ["Tfadhloon", 12]]) {
+  test(service + " background snapshot polling pauses while presence continues", async () => {
+    assert.deepEqual(await simulation(service, 0, true).measure(), {
+      snapshots: 0, presence, peak: 1, refreshes: 0,
+    });
   });
 }
