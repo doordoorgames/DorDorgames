@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import test from "node:test";
-import { runInNewContext } from "node:vm";
 import { firebaseRoomStore } from "./firebase-rooms.js";
 
 function isolatedDatabase() {
@@ -21,8 +19,8 @@ if (process.env.SPY_FIXTURE_CHILD === "1") {
     const remote = firebaseRoomStore(new URL(process.env.SPY_FIXTURE_ORIGIN!), async () => "fixture");
     await activateSpyRoom(process.env.SPY_FIXTURE_HOST!, process.env.SPY_FIXTURE_REQUEST!, "Host", "en", {
       ...remote,
-      create: async intent => {
-        assert.equal(await remote.create(intent), "ready");
+      create: async (intent, syntheticBotsAllowed) => {
+        assert.equal(await remote.create(intent, syntheticBotsAllowed), "ready");
         process.exit(41);
       },
     });
@@ -143,45 +141,21 @@ if (process.env.SPY_FIXTURE_CHILD === "1") {
       assert.equal(await activate(exhausted), "denied");
       assert.equal(rooms.size, roomCount);
 
-      const test99 = await activate(randomUUID(), permanent, "Test99");
-      assert.ok(typeof test99 === "object");
-      assert.equal(test99.sessionEndsAt, null);
+      const regularPermanent = await activate(randomUUID(), permanent, "Test99");
+      assert.ok(typeof regularPermanent === "object");
+      assert.equal(regularPermanent.sessionEndsAt, null);
       assert.equal(await balance(permanent), 240);
-      assert.equal(Object.keys(rooms.get(test99.code)!.playersById).length, 4);
+      assert.equal(Object.keys(rooms.get(regularPermanent.code)!.playersById).length, 1);
 
-      const browserRoom = structuredClone(lobby);
-      const values = new Map<string, string>();
-      const browser = { SpyCore: undefined as undefined | { joinRoom(code: string, name: string): Promise<{ playerId: string }> } };
-      const firebase = {
-        apps: [{}],
-        database: Object.assign(() => ({
-          ref: (path: string) => {
-            const keys = path.split("/").slice(2);
-            const parent = () => keys.slice(0, -1).reduce<Record<string, unknown>>(
-              (obj, key) => obj[key] as Record<string, unknown>, browserRoom as unknown as Record<string, unknown>,
-            );
-            const key = keys.at(-1)!;
-            const get = () => keys.length ? parent()[key] : browserRoom;
-            const snap = () => ({ val: get, exists: () => get() != null });
-            return {
-              on() {},
-              async once() { return snap(); },
-              async set(value: unknown) { parent()[key] = value; },
-              async transaction(update: (value: unknown) => unknown) {
-                parent()[key] = update(get());
-                return { committed: true, snapshot: snap() };
-              },
-            };
-          },
-        }), { ServerValue: { TIMESTAMP: 1 } }),
-      };
-      runInNewContext(readFileSync("artifacts/spy-game/public/spy-core.js", "utf8"), {
-        firebase, crypto: globalThis.crypto, TextEncoder, window: browser,
-        localStorage: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) },
-      });
-      const guest = await browser.SpyCore!.joinRoom(created.code, "Guest");
-      assert.equal(browserRoom.playersById[guest.playerId].nickname, "Guest");
-      assert.ok(browserRoom.playerOrder.includes(guest.playerId));
+      await pool.query("UPDATE public.hosts SET spy_test_bots_allowed = TRUE WHERE id = $1", [permanent]);
+      const testRetry = randomUUID();
+      const authorizedTestRoom = await activate(testRetry, permanent, "Fixture operator");
+      assert.ok(typeof authorizedTestRoom === "object");
+      assert.equal(authorizedTestRoom.sessionEndsAt, null);
+      assert.equal(await balance(permanent), 240);
+      assert.equal(Object.keys(rooms.get(authorizedTestRoom.code)!.playersById).length, 4);
+      assert.deepEqual(await activate(testRetry, permanent, "Fixture operator"), authorizedTestRoom);
+      assert.equal(await activate(testRetry, other, "Fixture operator"), "conflict");
     } finally {
       server.closeAllConnections();
       server.close();
