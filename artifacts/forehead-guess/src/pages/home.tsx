@@ -13,7 +13,8 @@ import khaminLogo from '@assets/IMG_1974_1780586546169.png';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createRoom, useCreateRoom, useJoinRoom } from '@workspace/forehead-api-client-react';
+import { useCreateRoom, useJoinRoom } from '@workspace/forehead-api-client-react';
+import { readRoomRequest, rememberRoomRequest, roomRequestFor, sendRoomRequest } from '@/lib/room-request';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -65,15 +66,28 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
     });
   };
 
-  const roomRequest = useRef<{ body: string; key: string } | null>(null);
+  const roomRequest = useRef(readRoomRequest());
   const createRoomMutation = useCreateRoom({
     mutation: {
-      mutationFn: ({ data }) => {
-        const body = JSON.stringify(data);
-        if (roomRequest.current?.body !== body) {
-          roomRequest.current = { body, key: crypto.randomUUID() };
+      mutationFn: async ({ data }) => {
+        const request = roomRequestFor(data, roomRequest.current);
+        roomRequest.current = request;
+        rememberRoomRequest(request);
+        const clearRequest = () => {
+          if (roomRequest.current?.key === request.key) {
+            roomRequest.current = null;
+            rememberRoomRequest(null);
+          }
+        };
+        try {
+          const room = await sendRoomRequest(data, request);
+          clearRequest();
+          return room;
+        } catch (error) {
+          const status = (error as { status?: number }).status;
+          if (status === 400 || status === 403 || status === 409) clearRequest();
+          throw error;
         }
-        return createRoom(data, { headers: { "Idempotency-Key": roomRequest.current.key } });
       },
     },
   });
@@ -129,7 +143,7 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [tutorial]);
 
-  const requestCreateAccess = async () => {
+  const requestCreateAccess = async (retryPendingRoom = false) => {
     type AccountAccess = { permanentTestAccess?: boolean; role?: string; remainingMinutes?: number; activeSessionEndsAt?: string | null };
     let account = (window as typeof window & { DordorAccount?: AccountAccess }).DordorAccount;
     try {
@@ -165,7 +179,7 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
     }
 
     const active = !!account?.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now();
-    if (account?.role === 'host' && (account.permanentTestAccess === true || active || (account.remainingMinutes ?? 0) > 0)) return true;
+    if (account?.role === 'host' && (retryPendingRoom || account.permanentTestAccess === true || active || (account.remainingMinutes ?? 0) > 0)) return true;
     if (account?.role !== 'host') {
       const message = lang === 'ar'
         ? 'أول 30 دقيقة علينا.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة.'
@@ -196,17 +210,17 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
   };
 
   const openCreateView = async () => {
-    if (await requestCreateAccess()) setView('create');
+    if (await requestCreateAccess(roomRequest.current !== null)) setView('create');
   };
 
   const onCreateSubmit = async (values: z.infer<typeof createRoomSchema>) => {
-    if (!(await requestCreateAccess())) return;
+    const data = { hostName: values.hostName, mode: mode === 'dykm' ? 'forehead' : mode, lang };
+    if (!(await requestCreateAccess(roomRequest.current?.body === JSON.stringify(data)))) return;
     console.log('[CreateRoom] submitting', { hostName: values.hostName, mode, lang });
     createRoomMutation.mutate(
-      { data: { hostName: values.hostName, mode: mode === 'dykm' ? 'forehead' : mode, lang } },
+      { data },
       {
         onSuccess: (data) => {
-          roomRequest.current = null;
           console.log('[CreateRoom] success', data);
           const host = data.players.find(p => p.isHost);
           try {

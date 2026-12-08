@@ -86,12 +86,15 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
       WHERE id = ${hostId} AND permanent_test_access = FALSE AND remaining_minutes > 0
         AND (active_session_ends_at IS NULL OR active_session_ends_at <= NOW())
     `);
-    const access = await tx.execute<{ active_session_ends_at: Date | null; permanent_test_access: boolean }>(
+    const access = await tx.execute<{ active_session_ends_at: string | Date | null; permanent_test_access: boolean }>(
       sql`SELECT active_session_ends_at, permanent_test_access FROM public.hosts
           WHERE id = ${hostId} AND (permanent_test_access OR active_session_ends_at > NOW())`,
     );
     const host = access.rows[0];
     if (!host) return null;
+    const accessEndsAt = host.permanent_test_access || !host.active_session_ends_at
+      ? null
+      : new Date(host.active_session_ends_at);
 
     for (let attempt = 0; attempt < 10; attempt++) {
       const [room] = await tx.insert(roomsTable).values({
@@ -101,7 +104,7 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
         categoryId: body.data.categoryId ?? null,
         fullAccess: true,
         permanentTestAccess: host.permanent_test_access,
-        accessEndsAt: host.permanent_test_access ? null : host.active_session_ends_at,
+        accessEndsAt,
         turnDuration: body.data.turnDuration ?? 60,
         roundCount: body.data.roundCount ?? 1,
       }).onConflictDoNothing({ target: roomsTable.code }).returning();
