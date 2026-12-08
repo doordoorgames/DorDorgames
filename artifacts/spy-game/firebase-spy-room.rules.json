@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "spy-games": {
+      "$code": {
+        ".read": true,
+        ".write": "data.exists() && newData.exists() && data.child('status').val() !== 'activation-cancelled' && newData.child('status').val() !== 'activation-cancelled' && data.child('activationId').val() === newData.child('activationId').val()"
+      }
+    }
+  }
+}

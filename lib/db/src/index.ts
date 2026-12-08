@@ -146,6 +146,13 @@ export async function ensureDatabaseSchema(): Promise<void> {
         session_ends_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      CREATE TABLE IF NOT EXISTS public.spy_room_activations (
+        request_id UUID PRIMARY KEY, host_id UUID NOT NULL,
+        nickname TEXT NOT NULL, language TEXT NOT NULL, code TEXT NOT NULL, player_id TEXT NOT NULL,
+        state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'complete', 'denied', 'collision')),
+        session_ends_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
       CREATE TABLE IF NOT EXISTS public.hosts (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         full_name TEXT NOT NULL,

@@ -6,6 +6,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import foreheadRouter from "./games/forehead/routes";
 import tfadhloonRouter from "./games/tfadhloon/routes/index.js";
+import spyRouter from "./games/spy/routes.js";
 
 const app: Express = express();
 app.set("trust proxy", 1);
@@ -82,5 +83,6 @@ app.get("/", (_req, res) => {
 app.use("/api", router);
 app.use("/forehead/api", foreheadRouter);
 app.use("/tfadhloon/api", tfadhloonRouter);
+app.use("/spy/api", spyRouter);
 
 export default app;

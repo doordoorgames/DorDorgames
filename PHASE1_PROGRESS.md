@@ -68,3 +68,11 @@ Previously a browser return or webhook was required to look up payment, and an u
 
 Phase 1 is incomplete. Do not deploy these checkpoints as a commercial launch release. PAY-01 Fixed and Verified for the tested PostgreSQL write paths. PAY-02 Partially Fixed. OPS-02 Partially Fixed (mocked behavior verified). OPS-03 Partially Fixed (integrated Word Games only). PAY-03 Partially Fixed technically and Awaiting Client Decision for customer policy. Latest checked Tfadhloon f892038a44ce33edf744090e6897d704548068a4 and Spy 3d11915a713845014d7479ffd6cf0d8d990deb32 still depend on external room stores.
 
+
+## Spy OPS-03 local verification
+
+The existing activation, Firebase adapter, route and rules files survived the disconnect. Restored API mounting, additive PostgreSQL schema and the Spy browser retry flow, and created the missing regression fixture. An authenticated host owns each durable request. The room and host are written together with a Firebase conditional PUT before the PostgreSQL debit. A retry resumes the same request. Compensation conditionally tombstones only the matching activation and never restores minutes.
+
+The isolated PostgreSQL suite passed with a controlled Firebase REST fixture. It exercised atomic room/host errors, response loss after a write, a real subprocess exit and recovery, transaction rollback, duplicate/concurrent requests, cross-account rejection, scoped compensation, no extra debits, permanent Test99 access and guest joining through the existing browser code with a Firebase double. API typecheck, API build and frontend syntax checks passed. Firebase Emulator and hosted Firebase verification are open.
+
+Before any rollout, configure SPY_FIREBASE_DATABASE_URL, SPY_FIREBASE_CLIENT_EMAIL and SPY_FIREBASE_PRIVATE_KEY on the API server only. Validate the proposed Spy Firebase rules against the full active rules in the emulator, including ancestor grants, guest joins, and existing lobby operations. Coordinate the API, rules, and standalone Spy frontend rollout. Recovery requires an authenticated retry with the original request ID. No production data was touched.

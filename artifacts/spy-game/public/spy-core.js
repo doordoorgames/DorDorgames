@@ -55,27 +55,37 @@
   const playerName = (room,id) => room.playersById?.[id]?.nickname || "Player";
   const phaseFields = (phase, duration, version) => ({ phase, phaseStartedAt: now(), phaseEndsAt: duration ? now()+duration : 0, phaseVersion: Number(version || 0)+1 });
 
-  function generateCode() { return String(Math.floor(10000 + Math.random()*90000)); }
-  async function uniqueCode() {
-    for (let i=0;i<20;i++) { const c=generateCode(); if (!(await roomRef(c).once("value")).exists()) return c; }
-    throw new Error("Could not create a unique room code.");
-  }
-
   async function createRoom(nickname, language) {
     const account = await window.DordorAccountReady;
     if (account?.role !== "host") throw new Error("HOST_ACCOUNT_REQUIRED");
-    await window.DordorActivateHostSession();
     nickname = cleanName(nickname); if (!nickname) throw new Error("NAME_REQUIRED");
-    const code = await uniqueCode(); const id=randomId(); const t=now();
-    await roomRef(code).set({ schemaVersion:2, gameType:"spy", status:"waiting", phase:"lobby", phaseVersion:0, createdAt:SERVER_TIMESTAMP, updatedAt:SERVER_TIMESTAMP, language:language === "en" ? "en" : "ar", hostId:id, round:0, matchId:"m_"+t, nicknameClaims:{[nameKey(nickname)]:id}, playersById:{[id]:{nickname,joinedAt:t,online:true,lastSeenAt:t,score:0}}, playerOrder:[id] });
-    if(isTest99(nickname)) await ensureTestBots(code,id);
-    saveIdentity(code,{playerId:id,nickname}); return {code,playerId:id,nickname};
+    language = language === "en" ? "en" : "ar";
+    const key = "spyPendingRoom";
+    let prior;
+    try { prior = JSON.parse(sessionStorage.getItem(key)); } catch (_) {}
+    const requestId = prior?.nickname === nickname && prior?.language === language ? prior.requestId : crypto.randomUUID();
+    sessionStorage.setItem(key, JSON.stringify({ requestId, nickname, language }));
+    const apiOrigin = (window.DORDOR_API_ORIGIN || "https://dordorgames-production.up.railway.app").replace(/\/$/, "");
+    const response = await fetch(apiOrigin + "/spy/api/rooms", {
+      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId, nickname, language }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (response.status === 409 || body.error === "HOSTING_TIME_REQUIRED") sessionStorage.removeItem(key);
+    if (body.error === "HOSTING_TIME_REQUIRED") throw new Error(body.error);
+    if (response.status === 401 || response.status === 403) throw new Error("HOST_ACCOUNT_REQUIRED");
+    if (!response.ok) throw new Error("Could not create a room. Please try again.");
+    const { code, playerId } = body;
+    saveIdentity(code, { playerId, nickname });
+    sessionStorage.removeItem(key);
+    return { code, playerId, nickname };
   }
 
   async function inspectRoom(code) {
     code=cleanCode(code); if (code.length!==5) return {ok:false,reason:"invalid"};
     const s=await roomRef(code).once("value"); if (!s.exists()) return {ok:false,reason:"missing"};
     const room=s.val();
+    if (room.status === "activation-cancelled") return {ok:false,reason:"missing"};
     if (activePlayers(room).length>=MAX_PLAYERS) return {ok:false,reason:"full",room};
     if (!["waiting","lobby"].includes(room.status) || !["lobby","setup"].includes(room.phase)) return {ok:false,reason:"started",room};
     return {ok:true,room};
@@ -85,6 +95,7 @@
     code=cleanCode(code); nickname=cleanName(nickname); if (!nickname) throw new Error("NAME_REQUIRED");
     const snapshot=await roomRef(code).once("value"); if(!snapshot.exists())throw new Error("MISSING");
     const room=snapshot.val(), prior=getIdentity(code);
+    if (room.status === "activation-cancelled") throw new Error("MISSING");
     if (prior?.playerId && room.playersById?.[prior.playerId] && !room.playersById[prior.playerId].removed &&
         room.playersById[prior.playerId].nickname.toLocaleLowerCase()===nickname.toLocaleLowerCase()) {
       const joined={playerId:prior.playerId,nickname:room.playersById[prior.playerId].nickname};
