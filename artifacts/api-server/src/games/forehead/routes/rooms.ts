@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { issuePlayerSession, playerSessionSecret } from "../lib/player-session";
+import { createHash, randomUUID } from "node:crypto";
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { roomsTable, playersTable, categoriesTable } from "@workspace/db";
@@ -58,6 +59,7 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
     return;
   }
 
+  playerSessionSecret();
   const hostId = req.hostAccount!.id;
   const requestKey = req.get("idempotency-key");
   if (requestKey && !/^[A-Za-z0-9_-]{1,128}$/.test(requestKey)) {
@@ -74,9 +76,14 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
             WHERE host_id = ${hostId} AND request_key = ${requestKey}`,
       );
       const saved = prior.rows[0];
-      if (saved) return saved.request_hash === signature
-        ? { roomId: saved.room_id, playerId: saved.player_id }
-        : "conflict" as const;
+      if (saved) {
+        if (saved.request_hash !== signature) return "conflict" as const;
+        const player = await tx.query.playersTable.findFirst({
+          where: and(eq(playersTable.id, saved.player_id), eq(playersTable.roomId, saved.room_id)),
+        });
+        if (!player?.sessionToken) return "revoked" as const;
+        return { roomId: saved.room_id, playerId: saved.player_id, generation: player.sessionToken };
+      }
     }
     await tx.execute(sql`
       UPDATE public.hosts
@@ -109,10 +116,12 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
         roundCount: body.data.roundCount ?? 1,
       }).onConflictDoNothing({ target: roomsTable.code }).returning();
       if (!room) continue;
+      const generation = randomUUID();
       const [player] = await tx.insert(playersTable).values({
         roomId: room.id,
         name: body.data.hostName,
         isHost: true,
+        sessionToken: generation,
         score: 0,
         connected: true,
       }).returning();
@@ -120,7 +129,7 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
         INSERT INTO forehead.room_creation_requests (host_id, request_key, request_hash, room_id, player_id)
         VALUES (${hostId}, ${requestKey}, ${signature}, ${room.id}, ${player.id})
       `);
-      return { roomId: room.id, playerId: player.id };
+      return { roomId: room.id, playerId: player.id, generation };
     }
     throw new Error("Could not reserve a room code");
   });
@@ -128,12 +137,21 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
     res.status(409).json({ error: "Room request changed" });
     return;
   }
+  if (created === "revoked") {
+    res.status(409).json({ error: "Room session ended" });
+    return;
+  }
   if (!created) {
     res.status(403).json({ error: "No hosting time remaining. Please purchase more time." });
     return;
   }
   const result = await getRoomWithPlayers(created.roomId);
-  res.status(201).json({ ...result, hostPlayerId: created.playerId });
+  if (!result) {
+    res.status(404).json({ error: "Room not found" });
+    return;
+  }
+  res.set("Cache-Control", "no-store");
+  res.status(201).json({ ...result, hostPlayerId: created.playerId, playerSession: issuePlayerSession(result.code, created.playerId, created.generation) });
 });
 
 // GET /api/rooms/:code
@@ -180,19 +198,24 @@ router.post("/rooms/:code/join", async (req, res) => {
     return;
   }
 
+  playerSessionSecret();
+  const guestGeneration = randomUUID();
   const [player] = await db.insert(playersTable).values({
     roomId: room.id,
     name: body.data.playerName,
+    sessionToken: guestGeneration,
     isHost: false,
     score: 0,
     connected: true,
   }).returning();
 
   const result = await getRoomWithPlayers(room.id);
+  res.set("Cache-Control", "no-store");
   res.json({
     room: result,
     playerId: player.id,
     playerName: player.name,
+    playerSession: issuePlayerSession(room.code, player.id, guestGeneration),
   });
 });
 

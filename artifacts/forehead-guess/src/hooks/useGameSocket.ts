@@ -128,6 +128,7 @@ export function useGameSocket(roomCode: string, playerId: number | null, playerN
     error: null,
   });
 
+  const commandRef = useRef<{ challenge: string; sequence: number } | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shouldReconnectRef = useRef(true);
@@ -141,16 +142,22 @@ export function useGameSocket(roomCode: string, playerId: number | null, playerN
     const socket = new WebSocket(wsUrl);
     socketRef.current = socket;
 
+    commandRef.current = null;
     socket.onopen = () => {
-      reconnectAttemptsRef.current = 0;
-      setState(s => ({ ...s, isConnected: true, error: null }));
-      socket.send(JSON.stringify({ type: 'join', payload: { roomCode, playerId, playerName } }));
+      socket.send(JSON.stringify({ type: 'join', payload: {
+        roomCode, playerSession: sessionStorage.getItem(`fg_playerSession_${roomCode}`),
+      } }));
     };
 
     socket.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
         switch (msg.type) {
+          case 'joined':
+            commandRef.current = { challenge: msg.payload.challenge, sequence: 0 };
+            reconnectAttemptsRef.current = 0;
+            setState(s => ({ ...s, isConnected: true, error: null }));
+            break;
           case 'roomUpdate':
             setState(s => ({ ...s, roomState: msg.payload as RoomState }));
             break;
@@ -198,7 +205,13 @@ export function useGameSocket(roomCode: string, playerId: number | null, playerN
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
+      if (socketRef.current !== socket) return;
+      commandRef.current = null;
+      if (event.code === 1008) {
+        setState(s => ({ ...s, isConnected: false, error: 'Room session ended. Please rejoin.' }));
+        return;
+      }
       setState(s => ({ ...s, isConnected: false }));
       if (shouldReconnectRef.current && roomCode && playerId && playerName) {
         const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 15000);
@@ -228,8 +241,9 @@ export function useGameSocket(roomCode: string, playerId: number | null, playerN
   }, [roomCode, playerId, playerName, connect]);
 
   const sendMessage = useCallback((type: string, payload: Record<string, unknown>) => {
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({ type, payload }));
+    const command = commandRef.current;
+    if (command && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({ type, payload, challenge: command.challenge, sequence: ++command.sequence }));
     }
   }, []);
 

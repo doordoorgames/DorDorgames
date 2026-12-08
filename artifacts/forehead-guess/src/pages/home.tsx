@@ -221,10 +221,14 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       { data },
       {
         onSuccess: (data) => {
-          console.log('[CreateRoom] success', data);
-          const host = data.players.find(p => p.isHost);
+          const { playerSession, hostPlayerId } = data as typeof data & {
+            playerSession?: string;
+            hostPlayerId?: number;
+          };
+          const host = data.players.find(p => p.id === hostPlayerId);
           try {
             if (host) {
+              sessionStorage.setItem(`fg_playerSession_${data.code}`, playerSession ?? "");
               sessionStorage.setItem(`fg_playerId_${data.code}`, String(host.id));
               sessionStorage.setItem(`fg_playerName_${data.code}`, host.name);
               sessionStorage.setItem(`fg_roomMode_${data.code}`, mode);
@@ -265,8 +269,9 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       { code: values.roomCode, data: { playerName: values.playerName } },
       {
         onSuccess: (data) => {
-          console.log('[JoinRoom] success', data);
           try {
+            const { playerSession } = data as typeof data & { playerSession?: string };
+            sessionStorage.setItem(`fg_playerSession_${data.room.code}`, playerSession ?? "");
             sessionStorage.setItem(`fg_playerId_${data.room.code}`, String(data.playerId));
             sessionStorage.setItem(`fg_playerName_${data.room.code}`, data.playerName);
             sessionStorage.setItem(`fg_roomMode_${data.room.code}`, mode);

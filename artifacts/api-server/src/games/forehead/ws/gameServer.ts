@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { readPlayerSession } from "../lib/player-session";
 import { WebSocketServer, WebSocket } from "ws";
 import { IncomingMessage } from "http";
 import { db } from "@workspace/db";
@@ -17,8 +19,13 @@ type CharacterEntry = SupabaseCharacterEntry;
 interface WsClient {
   ws: WebSocket;
   roomCode: string | null;
+  roomId: number | null;
   playerId: number | null;
   playerName: string | null;
+  challenge: string;
+  sequence: number;
+  expiresAt: number;
+  generation: string | null;
 }
 
 // ── HOST GRACE PERIOD & HEARTBEAT ────────────────────────────────────────────
@@ -80,6 +87,21 @@ interface CharadesRoundState {
 }
 
 const clients = new Map<WebSocket, WsClient>();
+
+// Serialize room commands across sockets, including reconnect and host handover.
+const roomOperations = new Map<string, Promise<void>>();
+
+async function inRoomOrder(roomCode: string, operation: () => Promise<void>) {
+  const previous = roomOperations.get(roomCode) ?? Promise.resolve();
+  const current = previous.catch(() => {}).then(operation);
+  roomOperations.set(roomCode, current);
+  try {
+    await current;
+  } finally {
+    if (roomOperations.get(roomCode) === current) roomOperations.delete(roomCode);
+  }
+}
+
 const roomTimers = new Map<string, ReturnType<typeof setInterval>>();
 const roomRoundState = new Map<string, RoundState>();
 const roomCharacterState = new Map<string, CharacterRoundState>();
@@ -100,6 +122,11 @@ function broadcast(roomCode: string, message: object, excludeWs?: WebSocket) {
 
 function sendTo(ws: WebSocket, message: object) {
   if (ws.readyState === WebSocket.OPEN) {
+    const client = clients.get(ws);
+    if (client?.playerId != null && client.expiresAt <= Date.now()) {
+      ws.close(1008, "Invalid player session");
+      return;
+    }
     ws.send(JSON.stringify(message));
   }
 }
@@ -277,7 +304,10 @@ async function startCountdown(roomCode: string) {
 
     if (secondsLeft <= 0) {
       clearRoomTimer(roomCode);
-      await beginWordDisplay(roomCode);
+      await inRoomOrder(roomCode, async () => {
+        const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
+        if (room?.status === "countdown") await beginWordDisplay(roomCode);
+      });
     }
   }, 1000);
   roomTimers.set(roomCode, interval);
@@ -386,26 +416,66 @@ async function beginWordDisplay(roomCode: string) {
 // ── MESSAGE HANDLER ───────────────────────────────────────────────────────────
 
 async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
-  let msg: { type: string; payload: Record<string, unknown> };
+  let msg: { type: string; payload: Record<string, unknown>; challenge?: string; sequence?: number };
   try {
     msg = JSON.parse(raw);
   } catch {
     return;
   }
 
+  if (!msg || typeof msg.type !== "string" || !msg.payload ||
+      typeof msg.payload !== "object" || Array.isArray(msg.payload)) return;
   const { type, payload } = msg;
 
   // ── PONG (heartbeat reply from client) ───────────────────────────────────
   if (type === "pong") return;
 
   // ── JOIN ──────────────────────────────────────────────────────────────────
-  if (type === "join") {
-    const { roomCode, playerId, playerName } = payload as { roomCode: string; playerId: number; playerName: string };
-    client.roomCode = roomCode;
-    client.playerId = Number(playerId);
-    client.playerName = playerName;
+  const joinSession = type === "join" && client.playerId === null ? readPlayerSession(payload.playerSession) : null;
+  const orderedRoom = client.roomCode ?? joinSession?.roomCode;
+  const apply = () => dispatchMessage(ws, client, msg, joinSession);
+  if (orderedRoom) await inRoomOrder(orderedRoom, apply);
+  else await apply();
+}
 
-    await db.update(playersTable).set({ connected: true }).where(eq(playersTable.id, Number(playerId)));
+function findSocketMember(roomId: number, playerId: number) {
+  return db.query.playersTable.findFirst({
+    where: and(eq(playersTable.roomId, roomId), eq(playersTable.id, playerId)),
+  });
+}
+
+async function dispatchMessage(
+  ws: WebSocket,
+  client: WsClient,
+  msg: { type: string; payload: Record<string, unknown>; challenge?: string; sequence?: number },
+  joinSession: ReturnType<typeof readPlayerSession>,
+) {
+  const { type, payload } = msg;
+  if (ws.readyState !== WebSocket.OPEN) return;
+  if (type === "join") {
+    if (client.playerId !== null) return;
+    const session = joinSession;
+    if (!session || session.expiresAt <= Date.now() || payload.roomCode !== session.roomCode) {
+      ws.close(1008, "Invalid player session");
+      return;
+    }
+    const { roomCode, playerId, expiresAt } = session;
+    const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
+    const player = room && await db.query.playersTable.findFirst({
+      where: and(eq(playersTable.roomId, room.id), eq(playersTable.id, playerId)),
+    });
+    if (!room || !player || player.sessionToken !== session.generation || ws.readyState !== WebSocket.OPEN) {
+      ws.close(1008, "Invalid player session");
+      return;
+    }
+    await db.update(playersTable).set({ connected: true }).where(eq(playersTable.id, playerId));
+    client.roomCode = roomCode;
+    client.roomId = room.id;
+    client.playerId = player.id;
+    client.playerName = player.name;
+    client.expiresAt = expiresAt;
+    client.generation = session.generation;
+    sendTo(ws, { type: "joined", payload: { challenge: client.challenge } });
 
     // If this player had a host grace timer running, cancel it — they reconnected in time
     const grace = hostGraceTimers.get(roomCode);
@@ -510,7 +580,15 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     return;
   }
 
-  if (!client.roomCode) return;
+  if (!client.roomCode || client.playerId === null || client.roomId === null) return;
+  if (msg.challenge !== client.challenge || msg.sequence !== client.sequence + 1) return;
+  client.sequence = msg.sequence;
+  if (payload.roomCode !== client.roomCode) return;
+  const member = await findSocketMember(client.roomId, client.playerId);
+  if (!member || member.sessionToken !== client.generation || client.expiresAt <= Date.now()) {
+    ws.close(1008, "Invalid player session");
+    return;
+  }
 
   // ── FOREHEAD: SET CATEGORY ────────────────────────────────────────────────
   if (type === "setCategory") {
@@ -605,7 +683,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     if (host?.id !== client.playerId) return;
 
     const rs = roomRoundState.get(roomCode);
-    if (!rs) return;
+    if (!rs || !Object.hasOwn(rs.playerWords, targetPlayerId)) return;
 
     const usedWords = new Set(
       Object.entries(rs.playerWords)
@@ -1058,19 +1136,30 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
 // ── WS SERVER SETUP ───────────────────────────────────────────────────────────
 
 export function setupWebSocketServer(server: import("http").Server) {
-  const wss = new WebSocketServer({ server, path: "/forehead/ws" });
+  const wss = new WebSocketServer({ server, maxPayload: 16 * 1024, path: "/forehead/ws" });
 
   wss.on("connection", (ws: WebSocket, _req: IncomingMessage) => {
-    const client: WsClient = { ws, roomCode: null, playerId: null, playerName: null };
+    const client: WsClient = { ws, roomCode: null, roomId: null, playerId: null, playerName: null, challenge: randomUUID(), sequence: 0, expiresAt: 0, generation: null };
     clients.set(ws, client);
 
-    ws.on("message", (data) => {
-      handleMessage(ws, client, data.toString()).catch((err) => {
+    let pending = 0;
+    let messages = Promise.resolve();
+    ws.on("message", (data, binary) => {
+      if (binary || pending >= 16) {
+        ws.close(1008, "Invalid message stream");
+        return;
+      }
+      pending++;
+      messages = messages.then(async () => {
+        if (ws.readyState === WebSocket.OPEN) await handleMessage(ws, client, data.toString());
+      }).catch((err) => {
         logger.error({ err }, "WS message handler error");
-      });
+      }).finally(() => { pending--; });
     });
 
     ws.on("close", async () => {
+      await messages;
+      clients.delete(ws);
       // Clear outgoing ping interval for this connection
       const pingInterval = clientPingIntervals.get(ws);
       if (pingInterval) { clearInterval(pingInterval); clientPingIntervals.delete(ws); }
@@ -1078,81 +1167,87 @@ export function setupWebSocketServer(server: import("http").Server) {
       if (client.playerId && client.roomCode) {
         const disconnectedId = client.playerId;
         const roomCode = client.roomCode;
-        try {
-          await db.update(playersTable).set({ connected: false }).where(eq(playersTable.id, disconnectedId));
-          const player = await db.query.playersTable.findFirst({ where: eq(playersTable.id, disconnectedId) });
+        await inRoomOrder(roomCode, async () => {
+          if ([...clients.values()].some(other => other.playerId === disconnectedId && other.roomCode === roomCode)) return;
+          try {
+            await db.update(playersTable).set({ connected: false }).where(eq(playersTable.id, disconnectedId));
+            const player = await db.query.playersTable.findFirst({ where: eq(playersTable.id, disconnectedId) });
 
-          if (player?.isHost) {
-            // ── HOST DISCONNECTED: start grace period instead of transferring immediately ──
-            logger.info({ roomCode, playerId: disconnectedId }, '[Host] Disconnected — starting 90 s grace period');
+            if (player?.isHost) {
+              // ── HOST DISCONNECTED: start grace period instead of transferring immediately ──
+              logger.info({ roomCode, playerId: disconnectedId }, '[Host] Disconnected — starting 90 s grace period');
 
-            const timer = setTimeout(async () => {
-              hostGraceTimers.delete(roomCode);
-              logger.info({ roomCode, playerId: disconnectedId }, '[Host] Grace period expired — transferring host');
-              try {
+              const timer = setTimeout(() => void inRoomOrder(roomCode, async () => {
+                if (hostGraceTimers.get(roomCode)?.timer !== timer) return;
+                hostGraceTimers.delete(roomCode);
+                logger.info({ roomCode, playerId: disconnectedId }, '[Host] Grace period expired — transferring host');
+                try {
+                  const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
+                  if (!room) return;
+                  const others = await db.select().from(playersTable).where(
+                    and(eq(playersTable.roomId, room.id), eq(playersTable.connected, true))
+                  );
+                  if (others.length > 0) {
+                    await db.transaction(async tx => {
+                      await tx.update(playersTable).set({ isHost: false }).where(eq(playersTable.roomId, room.id));
+                      await tx.update(playersTable).set({ isHost: true }).where(eq(playersTable.id, others[0].id));
+                    });
+                  }
+                  // Transfer character/charades admin too
+                  const cs = roomCharacterState.get(roomCode);
+                  if (cs && cs.adminId === disconnectedId && others.length > 0) {
+                    cs.adminId = others[0].id;
+                    await broadcastCharacterState(roomCode);
+                  }
+                  const crs = roomCharadesState.get(roomCode);
+                  if (crs && crs.hostId === disconnectedId && others.length > 0) {
+                    crs.hostId = others[0].id;
+                    await broadcastCharadesState(roomCode);
+                  }
+                  const state = await getRoomState(roomCode);
+                  if (state) broadcast(roomCode, { type: "roomUpdate", payload: state });
+                } catch (err) {
+                  logger.error({ err }, '[Host] Error during grace period host transfer');
+                }
+              }), GRACE_PERIOD_MS);
+
+              timer.unref();
+              hostGraceTimers.set(roomCode, { timer, playerId: disconnectedId });
+
+              // Broadcast immediately so players see "Host reconnecting…"
+              const state = await getRoomState(roomCode);
+              if (state) broadcast(roomCode, { type: "roomUpdate", payload: state });
+
+            } else {
+              // ── NON-HOST DISCONNECTED: transfer in-game roles immediately ──
+              const cs = roomCharacterState.get(roomCode);
+              if (cs && cs.adminId === disconnectedId) {
                 const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
-                if (!room) return;
-                const others = await db.select().from(playersTable).where(
-                  and(eq(playersTable.roomId, room.id), eq(playersTable.connected, true))
-                );
-                if (others.length > 0) {
-                  await db.update(playersTable).set({ isHost: false }).where(eq(playersTable.roomId, room.id));
-                  await db.update(playersTable).set({ isHost: true }).where(eq(playersTable.id, others[0].id));
+                if (room) {
+                  const others = await db.select().from(playersTable).where(
+                    and(eq(playersTable.roomId, room.id), eq(playersTable.connected, true))
+                  );
+                  if (others.length > 0) { cs.adminId = others[0].id; await broadcastCharacterState(roomCode); }
                 }
-                // Transfer character/charades admin too
-                const cs = roomCharacterState.get(roomCode);
-                if (cs && cs.adminId === disconnectedId && others.length > 0) {
-                  cs.adminId = others[0].id;
-                  await broadcastCharacterState(roomCode);
-                }
-                const crs = roomCharadesState.get(roomCode);
-                if (crs && crs.hostId === disconnectedId && others.length > 0) {
-                  crs.hostId = others[0].id;
-                  await broadcastCharadesState(roomCode);
-                }
-                const state = await getRoomState(roomCode);
-                if (state) broadcast(roomCode, { type: "roomUpdate", payload: state });
-              } catch (err) {
-                logger.error({ err }, '[Host] Error during grace period host transfer');
               }
-            }, GRACE_PERIOD_MS);
-
-            hostGraceTimers.set(roomCode, { timer, playerId: disconnectedId });
-
-            // Broadcast immediately so players see "Host reconnecting…"
-            const state = await getRoomState(roomCode);
-            if (state) broadcast(roomCode, { type: "roomUpdate", payload: state });
-
-          } else {
-            // ── NON-HOST DISCONNECTED: transfer in-game roles immediately ──
-            const cs = roomCharacterState.get(roomCode);
-            if (cs && cs.adminId === disconnectedId) {
-              const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
-              if (room) {
-                const others = await db.select().from(playersTable).where(
-                  and(eq(playersTable.roomId, room.id), eq(playersTable.connected, true))
-                );
-                if (others.length > 0) { cs.adminId = others[0].id; await broadcastCharacterState(roomCode); }
+              const crs = roomCharadesState.get(roomCode);
+              if (crs && crs.hostId === disconnectedId) {
+                const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
+                if (room) {
+                  const others = await db.select().from(playersTable).where(
+                    and(eq(playersTable.roomId, room.id), eq(playersTable.connected, true))
+                  );
+                  if (others.length > 0) { crs.hostId = others[0].id; await broadcastCharadesState(roomCode); }
+                }
               }
+              const state = await getRoomState(roomCode);
+              if (state) broadcast(roomCode, { type: "roomUpdate", payload: state });
             }
-            const crs = roomCharadesState.get(roomCode);
-            if (crs && crs.hostId === disconnectedId) {
-              const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
-              if (room) {
-                const others = await db.select().from(playersTable).where(
-                  and(eq(playersTable.roomId, room.id), eq(playersTable.connected, true))
-                );
-                if (others.length > 0) { crs.hostId = others[0].id; await broadcastCharadesState(roomCode); }
-              }
-            }
-            const state = await getRoomState(roomCode);
-            if (state) broadcast(roomCode, { type: "roomUpdate", payload: state });
+          } catch (err) {
+            logger.error({ err }, "Error handling WS close");
           }
-        } catch (err) {
-          logger.error({ err }, "Error handling WS close");
-        }
+        });
       }
-      clients.delete(ws);
     });
 
     ws.on("error", (err) => {
@@ -1162,7 +1257,17 @@ export function setupWebSocketServer(server: import("http").Server) {
     // ── HEARTBEAT: ping client every 25 s ────────────────────────────────────
     const pingInterval = setInterval(() => {
       if (ws.readyState === WebSocket.OPEN) {
-        sendTo(ws, { type: "ping" });
+        if (client.roomId === null || client.playerId === null || client.expiresAt <= Date.now()) {
+          ws.close(1008, "Invalid player session");
+          return;
+        }
+        void findSocketMember(client.roomId, client.playerId).then(member => {
+          if (!member || member.sessionToken !== client.generation) ws.close(1008, "Invalid player session");
+          else sendTo(ws, { type: "ping" });
+        }).catch(err => {
+          logger.error({ err }, "WS membership check failed");
+          ws.close(1011, "Membership check unavailable");
+        });
       } else {
         clearInterval(pingInterval);
         clientPingIntervals.delete(ws);
