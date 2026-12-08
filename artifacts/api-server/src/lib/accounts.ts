@@ -238,33 +238,53 @@ export async function createSession(
   return { sessionId: result.rows[0].id, refreshToken, accountId, role };
 }
 
-export async function rotateSession(cookieValue: string): Promise<SessionGrant | undefined> {
-  const separator = cookieValue.indexOf(".");
-  if (separator < 1) return undefined;
-  const sessionId = cookieValue.slice(0, separator);
-  const presentedToken = cookieValue.slice(separator + 1);
-  if (!presentedToken) return undefined;
+function refreshCredentials(cookie: string) {
+  const parts = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/i.exec(cookie);
+  return parts && { id: parts[1], hash: hashToken(parts[2]) };
+}
 
+export async function rotateSession(cookieValue: string): Promise<SessionGrant | "in-progress" | undefined> {
+  const presented = refreshCredentials(cookieValue);
+  if (!presented) return undefined;
+  const { id: sessionId, hash } = presented;
   const nextToken = makeRefreshToken();
-  const result = await pool.query<{ account_id: string; role: AccountRole }>(
+  const { rows: [row] } = await pool.query<{ account_id: string; role: AccountRole }>(
     `UPDATE public.auth_sessions
-     SET refresh_token_hash = $3, last_used_at = NOW()
-     WHERE id = $1
-       AND refresh_token_hash = $2
-       AND revoked_at IS NULL
-       AND expires_at > NOW()
+     SET previous_refresh_token_hash = refresh_token_hash, refresh_token_hash = $3, last_used_at = clock_timestamp()
+     WHERE id = $1 AND refresh_token_hash = $2 AND revoked_at IS NULL AND expires_at > clock_timestamp()
      RETURNING account_id, role`,
-    [sessionId, hashToken(presentedToken), hashToken(nextToken)],
+    [sessionId, hash, hashToken(nextToken)],
   );
-  const row = result.rows[0];
-  if (!row) {
-    await pool.query(
-      "UPDATE public.auth_sessions SET revoked_at = COALESCE(revoked_at, NOW()) WHERE id = $1",
-      [sessionId],
-    );
-    return undefined;
-  }
-  return { sessionId, refreshToken: nextToken, accountId: row.account_id, role: row.role };
+  if (row) return { sessionId, refreshToken: nextToken, accountId: row.account_id, role: row.role };
+
+  // A losing concurrent request never receives a new credential or clears the winning cookies.
+  // Only a known previous credential can revoke the family, after the concurrency window.
+  const { rows: [concurrent] } = await pool.query(
+    `SELECT 1 FROM public.auth_sessions WHERE id = $1 AND previous_refresh_token_hash = $2
+       AND revoked_at IS NULL AND expires_at > clock_timestamp()
+       AND last_used_at > clock_timestamp() - INTERVAL '5 seconds'`,
+    [sessionId, hash],
+  );
+  if (concurrent) return "in-progress";
+  await pool.query(
+    `UPDATE public.auth_sessions SET revoked_at = clock_timestamp()
+     WHERE id = $1 AND previous_refresh_token_hash = $2 AND revoked_at IS NULL
+       AND last_used_at <= clock_timestamp() - INTERVAL '5 seconds'`,
+    [sessionId, hash],
+  );
+  return undefined;
+}
+
+export async function revokeRefreshSession(cookieValue: string): Promise<void> {
+  const presented = refreshCredentials(cookieValue);
+  if (!presented) return;
+  await pool.query(
+    `UPDATE public.auth_sessions SET revoked_at = clock_timestamp()
+     WHERE id = $1 AND revoked_at IS NULL AND expires_at > clock_timestamp()
+       AND (refresh_token_hash = $2 OR (previous_refresh_token_hash = $2
+         AND last_used_at > clock_timestamp() - INTERVAL '5 seconds'))`,
+    [presented.id, presented.hash],
+  );
 }
 
 export async function sessionIsActive(

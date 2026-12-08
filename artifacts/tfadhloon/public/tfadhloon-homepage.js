@@ -238,7 +238,8 @@ async function submitNewGame() {
     let response = await fetch("https://dordorgames-production.up.railway.app/api/auth/me", { credentials: "include", headers: { Accept: "application/json" } });
     if (response.status === 401) {
       const refreshed = await fetch("https://dordorgames-production.up.railway.app/api/auth/refresh", { method: "POST", credentials: "include" });
-      if (refreshed.ok) response = await fetch("https://dordorgames-production.up.railway.app/api/auth/me", { credentials: "include", headers: { Accept: "application/json" } });
+      if (refreshed.status === 409) await new Promise(resolve => setTimeout(resolve, 250));
+      if (refreshed.ok || refreshed.status === 409) response = await fetch("https://dordorgames-production.up.railway.app/api/auth/me", { credentials: "include", headers: { Accept: "application/json" } });
     }
     if (response.status === 401 || response.status === 403) {
       await promptHostLogin();
@@ -851,7 +852,7 @@ function updateLocalizedUI() {
       window.showToast = (message, type = "info") => {
         return window.beautifulAlert.toast(message, type);
       };
-    
+
 
       // Voice Chat Initialization
       document.addEventListener("DOMContentLoaded", function () {
@@ -962,4 +963,3 @@ function updateLocalizedUI() {
     requestAnimationFrame(() => requestAnimationFrame(schedule));
   });
 })();
-

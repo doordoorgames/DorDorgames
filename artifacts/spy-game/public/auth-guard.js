@@ -16,7 +16,7 @@
     if (response.status === 401 && refresh) {
       refreshing ||= fetch(apiOrigin + "/api/auth/refresh", {
         method: "POST", credentials: "include",
-      }).then(result => result.ok).finally(() => { refreshing = undefined; });
+      }).then(async result => { if (result.status === 409) await new Promise(resolve => setTimeout(resolve, 250)); return result.ok || result.status === 409; }).finally(() => { refreshing = undefined; });
       if (await refreshing) response = await send();
     }
     return response;

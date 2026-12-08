@@ -14,6 +14,7 @@ import {
   revokeAllSessions,
   revokeSession,
   rotateSession,
+  revokeRefreshSession,
 } from "../lib/accounts.js";
 import {
   REFRESH_COOKIE,
@@ -88,12 +89,6 @@ async function enforceRateLimit(
 function refreshCookie(req: Request): string | undefined {
   const value = req.cookies?.[REFRESH_COOKIE];
   return typeof value === "string" && value ? value : undefined;
-}
-
-function refreshSessionId(req: Request): string | undefined {
-  const value = refreshCookie(req);
-  const separator = value?.indexOf(".") ?? -1;
-  return separator > 0 ? value!.slice(0, separator) : undefined;
 }
 
 router.post("/auth/signup", async (req, res) => {
@@ -179,22 +174,24 @@ router.post("/auth/login", async (req, res) => {
 });
 
 router.post("/auth/refresh", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   const cookie = refreshCookie(req);
   if (!cookie) {
-    clearSessionCookies(res);
     res.status(401).json({ error: "Session expired" });
     return;
   }
   const grant = await rotateSession(cookie);
+  if (grant === "in-progress") {
+    res.status(409).json({ error: "Refresh in progress" });
+    return;
+  }
   if (!grant) {
-    clearSessionCookies(res);
     res.status(401).json({ error: "Session expired" });
     return;
   }
   const account = await findAccount(grant.role, grant.accountId);
   if (!account) {
     await revokeSession(grant.sessionId);
-    clearSessionCookies(res);
     res.status(401).json({ error: "Account is unavailable" });
     return;
   }
@@ -260,8 +257,8 @@ router.post("/auth/change-password", requireAccount, async (req, res) => {
 });
 
 router.post("/auth/logout", async (req, res) => {
-  const sessionId = req.authSessionId ?? refreshSessionId(req);
-  if (sessionId) await revokeSession(sessionId);
+  const cookie = refreshCookie(req);
+  if (cookie) await revokeRefreshSession(cookie);
   clearSessionCookies(res);
   res.status(204).send();
 });

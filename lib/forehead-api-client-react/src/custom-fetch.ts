@@ -26,7 +26,10 @@ function refreshSession(): Promise<boolean> {
     method: "POST",
     credentials: "include",
     headers: { accept: DEFAULT_JSON_ACCEPT },
-  }).then((result) => result.ok).catch(() => false).finally(() => { _refreshPromise = null; });
+  }).then(async (result) => {
+      if (result.status === 409) await new Promise(resolve => setTimeout(resolve, 250));
+      return result.ok || result.status === 409;
+    }).catch(() => false).finally(() => { _refreshPromise = null; });
   return _refreshPromise;
 }
 

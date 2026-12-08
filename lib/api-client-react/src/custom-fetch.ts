@@ -53,7 +53,10 @@ function refreshSession(): Promise<boolean> {
     credentials: "include",
     headers: { accept: DEFAULT_JSON_ACCEPT },
   })
-    .then((response) => response.ok)
+    .then(async (response) => {
+      if (response.status === 409) await new Promise(resolve => setTimeout(resolve, 250));
+      return response.ok || response.status === 409;
+    })
     .catch(() => false)
     .finally(() => {
       _refreshPromise = null;

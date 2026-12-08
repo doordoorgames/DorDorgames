@@ -46,7 +46,8 @@ function AccountGate({ children }: { children: ReactNode }) {
         let response = await request("/api/auth/me");
         if (response.status === 401) {
           const refresh = await request("/api/auth/refresh", "POST");
-          if (refresh.ok) response = await request("/api/auth/me");
+          if (refresh.status === 409) await new Promise(resolve => setTimeout(resolve, 250));
+      if (refresh.ok || refresh.status === 409) response = await request("/api/auth/me");
         }
         if (response.status === 401 || response.status === 403) {
 

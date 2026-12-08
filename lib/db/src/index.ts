@@ -195,6 +195,8 @@ export async function ensureDatabaseSchema(): Promise<void> {
         last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      ALTER TABLE public.auth_sessions ADD COLUMN IF NOT EXISTS previous_refresh_token_hash TEXT;
+
       CREATE INDEX IF NOT EXISTS auth_sessions_account_idx
         ON public.auth_sessions (account_id, role);
       CREATE INDEX IF NOT EXISTS auth_sessions_expiry_idx

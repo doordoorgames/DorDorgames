@@ -25,7 +25,7 @@
       _refreshPromise ||= fetch(authBase + "/api/auth/refresh", {
         method: "POST",
         credentials: "include",
-      }).then((response) => response.ok).catch(() => false).finally(() => { _refreshPromise = null; });
+      }).then(async response => { if (response.status === 409) await new Promise(resolve => setTimeout(resolve, 250)); return response.ok || response.status === 409; }).catch(() => false).finally(() => { _refreshPromise = null; });
       if (await _refreshPromise) {
         res = await request();
       }

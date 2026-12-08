@@ -16,7 +16,8 @@
     let response = await request("/api/auth/me");
     if (response.status === 401) {
       const refreshed = await request("/api/auth/refresh", { method: "POST" });
-      if (refreshed.ok) response = await request("/api/auth/me");
+      if (refreshed.status === 409) await new Promise(resolve => setTimeout(resolve, 250));
+      if (refreshed.ok || refreshed.status === 409) response = await request("/api/auth/me");
     }
     if (response.status === 401 || response.status === 403) {
       return null;

@@ -154,7 +154,8 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       });
       if (response.status === 401) {
         const refreshed = await fetch(`${authOrigin}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
-        if (refreshed.ok) response = await fetch(`${authOrigin}/api/auth/me`, { credentials: 'include', headers: { Accept: 'application/json' } });
+        if (refreshed.status === 409) await new Promise(resolve => setTimeout(resolve, 250));
+      if (refreshed.ok || refreshed.status === 409) response = await fetch(`${authOrigin}/api/auth/me`, { credentials: 'include', headers: { Accept: 'application/json' } });
       }
       if (response.status === 401 || response.status === 403) {
         const message = lang === 'ar'
