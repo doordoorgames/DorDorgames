@@ -46,22 +46,22 @@ const codeHash = (secret: string, id: string, email: string, issuance: string, c
 // Keep the code as contiguous text so it can be selected and copied from the inbox.
 function emailCodeHtml(code: string): string {
   return `<!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <body style="margin:0;background:#f7f7fa;color:#241a31;font-family:Arial,sans-serif">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
   <tr><td align="center" style="padding:24px 12px">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#fff;border:1px solid #e7e0ee;border-radius:12px;text-align:center">
-      <tr><td style="padding:24px 24px 8px;font-size:14px;font-weight:bold;color:#592d73">Dordor Games <span lang="ar" dir="rtl">دور دور</span></td></tr>
+      <tr><td style="padding:24px 24px 8px;font-size:14px;font-weight:bold;color:#592d73">دور دور <span lang="en" dir="ltr">Dordor Games</span></td></tr>
       <tr><td style="padding:0 24px">
-        <h1 style="margin:12px 0 8px;font-size:24px;line-height:1.3">Verify your email</h1>
-        <p style="margin:0 0 6px;font-size:16px;line-height:1.5">Enter this code to finish creating your account.</p>
-        <p lang="ar" dir="rtl" style="margin:0 0 20px;font-size:16px;line-height:1.5"><strong>أكّد بريدك الإلكتروني.</strong> أدخل هذا الرمز لإكمال إنشاء حسابك.</p>
+        <h1 style="margin:12px 0 8px;font-size:24px;line-height:1.3">أكّد بريدك الإلكتروني</h1>
+        <p style="margin:0 0 8px;font-size:16px;line-height:1.5">أدخل هذا الرمز لإكمال إنشاء حسابك.</p>
+        <p lang="en" dir="ltr" style="margin:0 0 20px;font-size:16px;line-height:1.5">Enter this code to finish creating your account.</p>
       </td></tr>
       <tr><td style="padding:0 24px">
         <p dir="ltr" style="margin:0;padding:16px 8px;background:#f2eaf7;border-radius:8px;color:#412452;font-size:34px;font-weight:bold;letter-spacing:5px">${code}</p>
       </td></tr>
-      <tr><td style="padding:16px 24px 24px;font-size:14px;line-height:1.5;color:#5d5367"><p style="margin:0 0 6px">This code expires in 5 minutes. Do not share it.</p>
-        <p lang="ar" dir="rtl" style="margin:0">تنتهي صلاحية الرمز بعد 5 دقائق. لا تشاركه مع أي شخص.</p></td></tr>
+      <tr><td style="padding:16px 24px 24px;font-size:14px;line-height:1.5;color:#5d5367"><p style="margin:0 0 6px">تنتهي صلاحية الرمز بعد 5 دقائق. لا تشاركه مع أي شخص.</p>
+        <p lang="en" dir="ltr" style="margin:0">This code expires in 5 minutes. Do not share it.</p></td></tr>
     </table>
   </td></tr>
 </table>
