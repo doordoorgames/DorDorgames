@@ -179,8 +179,10 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
       setChallengeDeadline(result.resendAfter);
       setChallenge(result.challenge);
     } catch (error) {
-      const status = (error as { status?: number })?.status;
-      const description = status === 429 ? t("Too many requests. Please wait and try again.", "طلبات كثيرة. يرجى الانتظار والمحاولة مجدداً.")
+      const { status, data } = (error ?? {}) as { status?: number; data?: { code?: string } };
+      const description = status === 409 && data?.code === "PHONE_ALREADY_REGISTERED"
+        ? t("This phone number is already registered. Sign in or use a different number.", "رقم الهاتف هذا مسجّل بالفعل. سجّل الدخول أو استخدم رقماً آخر.")
+        : status === 429 ? t("Too many requests. Please wait and try again.", "طلبات كثيرة. يرجى الانتظار والمحاولة مجدداً.")
         : status === 503 ? t("Email verification is temporarily unavailable. Try again later.", "التحقق من البريد الإلكتروني غير متاح مؤقتاً. حاول لاحقاً.")
         : t("Check your signup details and complete the security check again.", "تحقّق من بيانات التسجيل وأكمل التحقق الأمني مرة أخرى.");
       toast({ title: t("SIGNUP FAILED", "تعذّر إنشاء الحساب"), description, variant: "destructive" });

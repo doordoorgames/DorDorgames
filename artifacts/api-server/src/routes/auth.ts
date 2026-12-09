@@ -124,9 +124,23 @@ router.post("/auth/signup", async (req, res) => {
     res.status(503).json({ error: "Signup is temporarily unavailable." });
     return;
   }
+  try {
+    if (useOtp && !(await otpLimit(req, res, "send", email))) return;
+    const [host, participant] = await Promise.all([
+      store.hosts.getByPhone(phone),
+      participants.getByPhone(phone),
+    ]);
+    if (host || participant) {
+      res.status(409).json({ code: "PHONE_ALREADY_REGISTERED", error: "This phone number is already registered. Sign in or use a different number." });
+      return;
+    }
+  } catch (error) {
+    req.log.error({ err: error }, "Signup availability check failed");
+    res.status(503).json({ error: "Signup is temporarily unavailable." });
+    return;
+  }
   if (useOtp) {
     try {
-      if (!(await otpLimit(req, res, "send", email))) return;
       const passwordHash = await hashPassword(password);
       res.status(202).json(await issueEmailOtp({ fullName, email, phone, passwordHash, language: result.data.language }));
     } catch (error) { sendOtpError(res, error); }
