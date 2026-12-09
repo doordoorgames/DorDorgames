@@ -1188,13 +1188,13 @@ export const useAuthLogin = <
  * @summary Get the current authenticated account profile
  */
 export const getGetAuthMeUrl = () => {
-  return `/api/auth/me`;
+  return `/api/auth/me?optional=1`;
 };
 
 export const getAuthMe = async (
   options?: RequestInit,
-): Promise<AccountProfile> => {
-  return customFetch<AccountProfile>(getGetAuthMeUrl(), {
+): Promise<AccountProfile | null> => {
+  return customFetch<AccountProfile | null>(getGetAuthMeUrl(), {
     ...options,
     method: "GET",
   });

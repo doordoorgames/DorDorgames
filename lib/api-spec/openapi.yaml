@@ -314,6 +314,13 @@ paths:
       summary: Get the current authenticated account profile
       security:
         - CookieAuth: []
+      parameters:
+        - in: query
+          name: optional
+          description: Return 204 for visitors without session credentials when set to 1.
+          schema:
+            type: string
+            enum: ["1"]
       responses:
         "200":
           description: Account profile
@@ -321,6 +328,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AccountProfile"
+        "204":
+          description: No session credentials supplied for an optional session check
         "401":
           description: Authentication required
 

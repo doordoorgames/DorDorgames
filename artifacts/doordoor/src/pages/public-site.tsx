@@ -811,7 +811,7 @@ export function PaymentResult() {
                   )}
                 </p>
               )}
-              {account.isError && (
+              {(account.isError || account.data === null) && (
                 <p>
                   {t(
                     "Log in with the account that started this payment to view the result.",

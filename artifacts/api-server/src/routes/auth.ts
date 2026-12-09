@@ -16,6 +16,7 @@ import {
   rotateSession,
 } from "../lib/accounts.js";
 import {
+  ACCESS_COOKIE,
   REFRESH_COOKIE,
   clearSessionCookies,
   comparePassword,
@@ -319,7 +320,14 @@ router.post("/auth/refresh", async (req, res) => {
   res.json({ account: safeAccount(account) });
 });
 
-router.get("/auth/me", requireAccount, (req, res) => {
+router.get("/auth/me", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  if (req.query.optional === "1" && !req.cookies?.[ACCESS_COOKIE] && !refreshCookie(req) && !req.get("authorization")) {
+    res.status(204).end();
+    return;
+  }
+  return requireAccount(req, res, next);
+}, (req, res) => {
   res.json(safeAccount(req.account!));
 });
 

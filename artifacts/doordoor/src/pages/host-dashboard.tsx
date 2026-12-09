@@ -121,7 +121,7 @@ export default function HostDashboard() {
   };
 
   useEffect(() => {
-    if (hostError) {
+    if (hostError || host === null) {
       setLocation("/host");
     } else if (host && host.role !== "host") {
       setLocation("/account");
