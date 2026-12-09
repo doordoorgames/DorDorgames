@@ -14,6 +14,7 @@ import {
   useGetAuthMe,
   useUpdateAuthProfile,
 } from "@workspace/api-client-react";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { PublicLayout } from "@/pages/public-site";
 import { useSiteLanguage } from "./site-language";
 import { useToast } from "@/hooks/use-toast";
@@ -335,7 +336,30 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
             <form onSubmit={submitOtp} className="space-y-3" dir={ar ? "rtl" : "ltr"}>
               <h2 className="text-lg font-bold">{t("Verify your email", "??? ????? ??????????")}</h2>
               <p className="text-sm text-muted-foreground">{t("Enter the six-digit code sent to", "???? ????? ??????? ?? ??? ????? ?????? ???")} <bdi className="break-all">{email.trim()}</bdi>.</p>
-              <input autoFocus dir="ltr" className={inputClass} aria-label={t("Verification code", "??? ??????")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} disabled={busy} onChange={event => setCode(event.target.value.replace(/[?-??-?]/g, digit => String(digit.charCodeAt(0) & 15)).replace(/[^0-9]/g, ""))} />
+              <div dir="ltr">
+                <InputOTP
+                  autoFocus
+                  aria-label={t("Verification code", "رمز التحقق")}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  disabled={busy}
+                  onChange={(value) => setCode(value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) & 15)).replace(/[^0-9]/g, ""))}
+                  pasteTransformer={(value) => value.replace(/\s|-/g, "")}
+                  containerClassName="justify-center"
+                >
+                  <InputOTPGroup aria-hidden="true" className="grid w-full max-w-sm grid-cols-6 gap-1.5 sm:gap-2">
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <InputOTPSlot
+                        key={index}
+                        index={index}
+                        className="h-12 w-full rounded-none border border-border bg-background text-xl font-bold text-foreground first:rounded-none last:rounded-none"
+                      />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
               {otpError && <p role="alert" className="text-sm text-destructive">{otpError}</p>}
               <button className="w-full dd-button" disabled={busy || code.length !== 6}>{busy ? t("Please wait.", "???? ????????.") : t("Verify email", "????? ?????? ??????????")}</button>
               <div className="flex flex-wrap justify-between gap-3 text-sm">
