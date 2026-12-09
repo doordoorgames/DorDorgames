@@ -211,12 +211,19 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
     if (busy || resendSeconds) return;
     setBusy(true);
     setOtpError("");
-    setCode("");
-    setChallengeDeadline(60);
     try {
       const result = await signupRequest<{ resendAfter: number }>("/resend-otp", { challenge });
+      setCode("");
       setChallengeDeadline(result.resendAfter);
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 429) {
+        const retryAfter = "headers" in error && error.headers instanceof Headers
+          ? Number(error.headers.get("Retry-After"))
+          : 0;
+        setChallengeDeadline(Number.isSafeInteger(retryAfter) && retryAfter > 0 ? retryAfter : 60);
+        setOtpError(t("Please wait before requesting another code.", "يرجى الانتظار قبل طلب رمز آخر."));
+        return;
+      }
       setOtpError(t("A new code could not be sent. Wait and retry or start signup again.", "???? ????? ??? ????. ????? ????? ??? ???? ?? ??? ???????."));
     } finally { setBusy(false); }
   }
@@ -304,7 +311,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
   return (
     <PublicLayout>
       <div className="min-h-[calc(100dvh-150px)] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
-        <motion.section initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-lg dd-panel p-5 sm:p-8">
+        <motion.section initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} translate="no" className="notranslate w-full max-w-lg dd-panel p-5 sm:p-8">
           <div className="text-center mb-7">
             <p className="text-xs tracking-[0.3em] text-primary">{t("ONE ACCOUNT ? EVERY GAME", "???? ???? ??? ???????")}</p>
             <h1 className="text-3xl font-black text-foreground mt-3">{mode === "login" ? t("Welcome back", "????? ??????") : t("Create your Dordor ID", "???? ????? ??? ???")}</h1>
@@ -360,10 +367,10 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
                   </InputOTPGroup>
                 </InputOTP>
               </div>
-              {otpError && <p role="alert" className="text-sm text-destructive">{otpError}</p>}
+              <p role="alert" hidden={!otpError} className="text-sm text-destructive"><span>{otpError}</span></p>
               <button className="w-full dd-button" disabled={busy || code.length !== 6}>{busy ? t("Please wait.", "???? ????????.") : t("Verify email", "????? ?????? ??????????")}</button>
               <div className="flex flex-wrap justify-between gap-3 text-sm">
-                <button type="button" disabled={busy || resendSeconds > 0} onClick={resendOtp}>{resendSeconds ? t(`Resend in ${resendSeconds}s`, `????? ??????? ??? ${resendSeconds} ?`) : t("Resend code", "????? ????? ?????")}</button>
+                <button type="button" disabled={busy || resendSeconds > 0} onClick={resendOtp}><span>{resendSeconds ? t(`Resend in ${resendSeconds}s`, `????? ??????? ??? ${resendSeconds} ?`) : t("Resend code", "????? ????? ?????")}</span></button>
                 <button type="button" disabled={busy} onClick={changeEmail}>{t("Change email", "????? ?????? ??????????")}</button>
               </div>
             </form>
