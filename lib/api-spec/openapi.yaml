@@ -759,7 +759,7 @@ components:
           type: string
         password:
           type: string
-          minLength: 10
+          minLength: 6
           maxLength: 72
         turnstileToken:
           type: string
@@ -801,7 +801,7 @@ components:
           type: string
         newPassword:
           type: string
-          minLength: 10
+          minLength: 6
           maxLength: 72
 
     PromoValidate:

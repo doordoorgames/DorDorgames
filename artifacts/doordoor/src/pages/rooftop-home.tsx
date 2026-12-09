@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
+import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
 import { HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
@@ -481,6 +482,7 @@ function startRain(canvas: HTMLCanvasElement) {
 /* ------------------------------------------------------------------ */
 
 export default function RooftopHome() {
+  const account = useGetAuthMe();
   const { ar, toggleLanguage } = useSiteLanguage();
   const { games } = useLiveGames();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -676,7 +678,14 @@ export default function RooftopHome() {
           <span>{t("Start playing", "ابدأ اللعب")}</span>
         </Link>
         <Link className="rh-slant rh-violet rh-login" href="/account">
-          <span>{t("Log in", "تسجيل الدخول")}</span>
+          {account.data ? (
+            <span className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-white/20">
+                {account.data.fullName.trim().charAt(0).toUpperCase()}
+              </span>
+              {t("My account", "حسابي")}
+            </span>
+          ) : <span>{account.isPending ? t("Account", "الحساب") : t("Log in", "تسجيل الدخول")}</span>}
         </Link>
       </nav>
     </div>

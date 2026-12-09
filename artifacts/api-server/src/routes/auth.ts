@@ -35,7 +35,7 @@ const router: IRouter = Router();
 const RoleSchema = z.enum(["host", "participant"]);
 const PasswordSchema = z
   .string()
-  .min(10, "Password must be at least 10 characters")
+  .min(6, "Password must be at least 6 characters")
   .max(72, "Password must be at most 72 characters")
   .regex(/[A-Za-z]/, "Password must contain a letter")
   .regex(/\d/, "Password must contain a number");
@@ -218,6 +218,10 @@ router.post("/auth/signup/verify-otp", async (req, res) => {
     const email = await emailForChallenge(body.data.challenge);
     if (email && !(await otpLimit(req, res, "verify", email))) return;
     const result = email && await verifyEmailOtp(body.data.challenge, body.data.code, req.get("user-agent"));
+    if (result && "conflict" in result) {
+      res.status(409).json({ error: "Email or phone is already registered" });
+      return;
+    }
     if (result) {
       setSessionCookies(res, result.grant);
       res.status(201).json({ account: safeAccount(result.account) });
@@ -225,7 +229,12 @@ router.post("/auth/signup/verify-otp", async (req, res) => {
     }
   } catch (error) {
     // A competing registration with a different challenge can hit the host uniqueness constraint.
-    if ((error as { code?: string } | null)?.code !== "23505") { sendOtpError(res, error); return; }
+    if ((error as { code?: string } | null)?.code === "23505") {
+      res.status(409).json({ error: "Email or phone is already registered" });
+      return;
+    }
+    sendOtpError(res, error);
+    return;
   }
   res.status(400).json({ error: "Unable to verify this code. Check it or start signup again." });
 });

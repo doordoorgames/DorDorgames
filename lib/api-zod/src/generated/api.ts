@@ -279,7 +279,7 @@ export const JoinRoomResponse = zod.object({
 /**
  * @summary Create a host account
  */
-export const authSignupBodyPasswordMin = 10;
+export const authSignupBodyPasswordMin = 6;
 export const authSignupBodyPasswordMax = 72;
 
 export const AuthSignupBody = zod.object({
@@ -401,7 +401,7 @@ export const UpdateAuthProfileResponse = zod.object({
 /**
  * @summary Change password and revoke other sessions
  */
-export const changeAuthPasswordBodyNewPasswordMin = 10;
+export const changeAuthPasswordBodyNewPasswordMin = 6;
 export const changeAuthPasswordBodyNewPasswordMax = 72;
 
 export const ChangeAuthPasswordBody = zod.object({

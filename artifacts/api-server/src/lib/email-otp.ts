@@ -209,7 +209,7 @@ export async function verifyEmailOtp(token: string, code: string, userAgent?: st
        UNION ALL SELECT 1 FROM public.participants WHERE LOWER(email) = $1 OR phone = $2 LIMIT 1`,
       [row.email, row.phone],
     );
-    if (duplicate.rowCount) return;
+    if (duplicate.rowCount) return { conflict: true as const };
 
     const started = new Date();
     const ends = new Date(started.getTime() + FREE_TRIAL_MINUTES * 60_000).toISOString();

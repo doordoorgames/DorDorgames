@@ -33,7 +33,7 @@ test("isolated PostgreSQL commits at most one verified account and session", asy
       ...Array.from({ length: 4 }, () => verifyEmailOtp(first.challenge, currentCode)),
       ...Array.from({ length: 4 }, () => verifyEmailOtp(second.challenge, codes[1])),
     ]);
-    assert.equal(outcomes.filter(result => result.status === "fulfilled" && result.value).length, 1);
+    assert.equal(outcomes.filter(result => result.status === "fulfilled" && result.value && "account" in result.value).length, 1);
     for (const result of outcomes) if (result.status === "rejected") assert.equal(result.reason.code, "23505");
     const host = await pool.query("SELECT id, email_verified_at, permanent_test_access FROM public.hosts WHERE email = $1", [email]);
     assert.equal(host.rowCount, 1);
@@ -41,7 +41,15 @@ test("isolated PostgreSQL commits at most one verified account and session", asy
     assert.equal(host.rows[0].permanent_test_access, false);
     assert.equal((await pool.query("SELECT id FROM public.auth_sessions WHERE account_id = $1", [host.rows[0].id])).rowCount, 1);
     assert.equal(await verifyEmailOtp(first.challenge, currentCode), undefined);
-    assert.equal(await verifyEmailOtp(second.challenge, codes[1]), undefined);
+    await verifyEmailOtp(second.challenge, codes[1]);
+
+    const otherEmail = randomUUID() + "@example.invalid";
+    const other = await issueEmailOtp({ ...input, email: otherEmail });
+    const otherCode = codes.at(-1)!;
+    assert.equal(await verifyEmailOtp(other.challenge, otherCode === "000000" ? "000001" : "000000"), undefined);
+    assert.deepEqual(await verifyEmailOtp(other.challenge, otherCode), { conflict: true });
+    assert.equal(await verifyEmailOtp(other.challenge, otherCode), undefined);
+    assert.equal((await pool.query("SELECT id FROM public.hosts WHERE email = $1", [otherEmail])).rowCount, 0);
   } finally {
     globalThis.fetch = originalFetch;
     await pool.query("DELETE FROM public.auth_sessions WHERE account_id IN (SELECT id FROM public.hosts WHERE email = $1)", [email]);

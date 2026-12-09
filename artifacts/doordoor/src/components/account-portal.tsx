@@ -112,10 +112,10 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
       {
         onSuccess: async ({ account }) => {
           await refreshProfile();
-          toast({ title: t("WELCOME BACK", "????? ??????"), description: account.fullName });
+          toast({ title: t("WELCOME BACK", "أهلاً بعودتك"), description: account.fullName });
           continueAfterAuth(account.role);
         },
-        onError: (error) => toast({ title: t("LOGIN FAILED", "????? ????? ??????"), description: errorMessage(error, t("Invalid credentials", "?????? ????? ?????? ??? ?????")), variant: "destructive" }),
+        onError: (error) => toast({ title: t("LOGIN FAILED", "تعذّر تسجيل الدخول"), description: errorMessage(error, t("Invalid credentials", "بيانات تسجيل الدخول غير صحيحة")), variant: "destructive" }),
       },
     );
   };
@@ -157,10 +157,10 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
     await refreshProfile();
     const endTime = formatEndTime(account.activeSessionEndsAt);
     toast({
-      title: t("ACCOUNT READY", "????? ????"),
+      title: t("ACCOUNT READY", "حسابك جاهز"),
       description: t(
         `Your free 30-minute session is active${endTime ? ` until ${endTime}` : ""}.`,
-        `????? ???????? ???? 30 ????? ????${endTime ? ` ??? ${endTime}` : ""}.`,
+        `جلستك المجانية لمدة 30 دقيقة نشطة${endTime ? ` حتى ${endTime}` : ""}.`,
       ),
     });
     continueAfterAuth(account.role);
@@ -180,10 +180,10 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
       setChallenge(result.challenge);
     } catch (error) {
       const status = (error as { status?: number })?.status;
-      const description = status === 429 ? t("Too many requests. Please wait and try again.", "????? ?????. ????? ?? ???? ??? ????.")
-        : status === 503 ? t("Email verification is temporarily unavailable. Try again later.", "????? ?????? ?????????? ??? ???? ??????. ???? ??????.")
-        : t("Check your signup details and complete the security check again.", "???? ?????? ??????? ???? ?????? ??????.");
-      toast({ title: t("SIGNUP FAILED", "???? ???????"), description, variant: "destructive" });
+      const description = status === 429 ? t("Too many requests. Please wait and try again.", "طلبات كثيرة. يرجى الانتظار والمحاولة مجدداً.")
+        : status === 503 ? t("Email verification is temporarily unavailable. Try again later.", "التحقق من البريد الإلكتروني غير متاح مؤقتاً. حاول لاحقاً.")
+        : t("Check your signup details and complete the security check again.", "تحقّق من بيانات التسجيل وأكمل التحقق الأمني مرة أخرى.");
+      toast({ title: t("SIGNUP FAILED", "تعذّر إنشاء الحساب"), description, variant: "destructive" });
     } finally {
       setTurnstileToken("");
       turnstile.current?.reset();
@@ -201,9 +201,10 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
       await finishSignup(result.account);
     } catch (error) {
       const status = (error as { status?: number })?.status;
-      setOtpError(status === 429 ? t("Too many attempts. Please wait and try again.", "??????? ?????. ????? ?? ???? ??? ????.")
-        : status === 503 ? t("Verification is temporarily unavailable.", "?????? ??? ???? ??????.")
-        : t("The code could not be verified. Check it or start signup again.", "???? ????? ?????. ???? ??? ?? ??? ???????."));
+      setOtpError(status === 409 ? t("This email or phone number is already registered. Sign in or start signup with different details.", "هذا البريد الإلكتروني أو رقم الهاتف مسجّل بالفعل. سجّل الدخول أو ابدأ التسجيل ببيانات أخرى.")
+        : status === 429 ? t("Too many attempts. Please wait and try again.", "محاولات كثيرة. يرجى الانتظار والمحاولة مجدداً.")
+        : status === 503 ? t("Verification is temporarily unavailable.", "التحقق غير متاح مؤقتاً.")
+        : t("The code could not be verified. Check it or start signup again.", "تعذّر التحقق من الرمز. تأكّد منه أو ابدأ التسجيل من جديد."));
     } finally { setBusy(false); }
   }
 
@@ -224,7 +225,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
         setOtpError(t("Please wait before requesting another code.", "يرجى الانتظار قبل طلب رمز آخر."));
         return;
       }
-      setOtpError(t("A new code could not be sent. Wait and retry or start signup again.", "???? ????? ??? ????. ????? ????? ??? ???? ?? ??? ???????."));
+      setOtpError(t("A new code could not be sent. Wait and retry or start signup again.", "تعذّر إرسال رمز جديد. انتظر وحاول مجدداً أو ابدأ التسجيل من جديد."));
     } finally { setBusy(false); }
   }
 
@@ -236,7 +237,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
       setCode("");
       setOtpError("");
     } catch {
-      setOtpError(t("Could not cancel verification. Please try again.", "???? ????? ??????. ???? ??? ????."));
+      setOtpError(t("Could not cancel verification. Please try again.", "تعذّر إلغاء التحقق. يرجى المحاولة مجدداً."));
     } finally { setBusy(false); }
   }
 
@@ -252,7 +253,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
   };
 
   if (me.isLoading) {
-    return <PublicLayout><div className="min-h-[65vh] grid place-items-center px-4 text-center text-primary animate-pulse">{t("RESTORING SESSION...", "???? ??????? ??????.")}</div></PublicLayout>;
+    return <PublicLayout><div className="min-h-[65vh] grid place-items-center px-4 text-center text-primary animate-pulse">{t("RESTORING SESSION...", "جارٍ استعادة الجلسة…")}</div></PublicLayout>;
   }
 
   if (me.data) {
@@ -263,45 +264,45 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
           <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-3xl dd-panel p-5 sm:p-8 lg:p-10">
             <div className="flex flex-col items-start justify-between gap-4 mb-7 sm:flex-row sm:mb-8">
               <div>
-                <p className="text-xs tracking-[0.28em] text-primary">{t("DORDOR ID", "????? ??? ???")}</p>
+                <p className="text-xs tracking-[0.28em] text-primary">{t("DORDOR ID", "معرّف دور دور")}</p>
                 <h1 className="text-3xl font-black text-foreground mt-2">{account.fullName}</h1>
                 <p className="break-all text-muted-foreground text-sm mt-1"><bdi>{account.email}</bdi></p>
               </div>
-              <span className="px-3 py-1 rounded-full border border-border text-primary text-xs font-bold uppercase">{account.role === "host" ? t("Host", "????") : t("Player", "????")}</span>
+              <span className="px-3 py-1 rounded-full border border-border text-primary text-xs font-bold uppercase">{account.role === "host" ? t("Host", "مضيف") : t("Player", "لاعب")}</span>
             </div>
 
             <div className="grid gap-3 text-sm mb-6 sm:grid-cols-2">
-              <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Phone", "??? ??????")}</span><p className="text-foreground mt-1"><bdi>{account.phone}</bdi></p></div>
-              {account.role === "host" && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Game time", "??? ?????")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "???? ?????? ??? ?????") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `????? ?????? ??? ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `??????? ???????: ${account.remainingMinutes}`)}</p></div>}
+              <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Phone", "الهاتف")}</span><p className="text-foreground mt-1"><bdi>{account.phone}</bdi></p></div>
+              {account.role === "host" && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Game time", "وقت اللعب")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "وصول تجريبي غير محدود") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `تنتهي الجلسة عند ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `الدقائق المشتراة المتاحة: ${account.remainingMinutes}`)}</p></div>}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button">{t("HOST DASHBOARD", "???? ???? ??????")}</button>}
-              <button onClick={() => setEditingProfile((value) => !value)} className="dd-button dd-secondary">{t("EDIT PROFILE", "????? ????? ??????")}</button>
-              <button onClick={() => setChangingPassword((value) => !value)} className="dd-button dd-secondary">{t("CHANGE PASSWORD", "????? ???? ??????")}</button>
-              <button onClick={() => performLogout(false)} className="dd-button dd-secondary dd-danger">{t("LOG OUT", "????? ??????")}</button>
+              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button">{t("HOST DASHBOARD", "لوحة تحكم المضيف")}</button>}
+              <button onClick={() => setEditingProfile((value) => !value)} className="dd-button dd-secondary">{t("EDIT PROFILE", "تعديل الملف الشخصي")}</button>
+              <button onClick={() => setChangingPassword((value) => !value)} className="dd-button dd-secondary">{t("CHANGE PASSWORD", "تغيير كلمة المرور")}</button>
+              <button onClick={() => performLogout(false)} className="dd-button dd-secondary dd-danger">{t("LOG OUT", "تسجيل الخروج")}</button>
             </div>
 
             <AnimatePresence>
               {editingProfile && <motion.form initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-5 pt-5 border-t border-border space-y-3" onSubmit={(event) => {
                 event.preventDefault();
-                updateProfile.mutate({ data: { fullName: profileName } }, { onSuccess: async () => { await refreshProfile(); setEditingProfile(false); toast({ title: t("PROFILE UPDATED", "?? ????? ????? ??????") }); }, onError: (error) => toast({ title: t("UPDATE FAILED", "????? ???????"), description: errorMessage(error, t("Try again", "???? ??? ????")), variant: "destructive" }) });
+                updateProfile.mutate({ data: { fullName: profileName } }, { onSuccess: async () => { await refreshProfile(); setEditingProfile(false); toast({ title: t("PROFILE UPDATED", "تم تحديث الملف الشخصي") }); }, onError: (error) => toast({ title: t("UPDATE FAILED", "تعذّر التحديث"), description: errorMessage(error, t("Try again", "حاول مجدداً")), variant: "destructive" }) });
               }}>
-                <input className={inputClass} aria-label={t("Full name", "????? ??????")} value={profileName} onChange={(event) => setProfileName(event.target.value)} autoComplete="name" />
-                <button className="w-full dd-button" disabled={updateProfile.isPending || profileName.trim().length < 2}>{t("SAVE NAME", "??? ?????")}</button>
+                <input className={inputClass} aria-label={t("Full name", "الاسم الكامل")} value={profileName} onChange={(event) => setProfileName(event.target.value)} autoComplete="name" />
+                <button className="w-full dd-button" disabled={updateProfile.isPending || profileName.trim().length < 2}>{t("SAVE NAME", "حفظ الاسم")}</button>
               </motion.form>}
 
               {changingPassword && <motion.form initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-5 pt-5 border-t border-border space-y-3" onSubmit={(event) => {
                 event.preventDefault();
-                changePassword.mutate({ data: { currentPassword, newPassword } }, { onSuccess: () => { setChangingPassword(false); setCurrentPassword(""); setNewPassword(""); toast({ title: t("PASSWORD CHANGED", "?? ????? ???? ??????"), description: t("Other devices were logged out.", "?? ????? ?????? ?? ??????? ??????.") }); }, onError: (error) => toast({ title: t("PASSWORD NOT CHANGED", "????? ????? ???? ??????"), description: errorMessage(error, t("Check your current password", "???? ?? ???? ?????? ???????")), variant: "destructive" }) });
+                changePassword.mutate({ data: { currentPassword, newPassword } }, { onSuccess: () => { setChangingPassword(false); setCurrentPassword(""); setNewPassword(""); toast({ title: t("PASSWORD CHANGED", "تم تغيير كلمة المرور"), description: t("Other devices were logged out.", "تم تسجيل الخروج من الأجهزة الأخرى.") }); }, onError: (error) => toast({ title: t("PASSWORD NOT CHANGED", "تعذّر تغيير كلمة المرور"), description: errorMessage(error, t("Check your current password", "تحقّق من كلمة المرور الحالية")), variant: "destructive" }) });
               }}>
-                <input type="password" className={inputClass} aria-label={t("Current password", "???? ?????? ???????")} placeholder={t("Current password", "???? ?????? ???????")} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
-                <input type="password" className={inputClass} aria-label={t("New password (10+ characters, letter + number)", "???? ?????? ??????? (10 ???? ??? ?????? ???? ????? ??????)")} placeholder={t("New password (10+ characters, letter + number)", "???? ?????? ??????? (10 ???? ??? ?????? ???? ????? ??????)")} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" />
-                <button className="w-full dd-button" disabled={changePassword.isPending}>{t("UPDATE PASSWORD", "????? ???? ??????")}</button>
+                <input type="password" className={inputClass} aria-label={t("Current password", "كلمة المرور الحالية")} placeholder={t("Current password", "كلمة المرور الحالية")} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
+                <input type="password" className={inputClass} aria-label={t("New password (6+ characters, letter + number)", "كلمة المرور الجديدة (٦ أحرف على الأقل، تتضمن حرفاً ورقماً)")} placeholder={t("New password (6+ characters, letter + number)", "كلمة المرور الجديدة (٦ أحرف على الأقل، تتضمن حرفاً ورقماً)")} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" minLength={6} />
+                <button className="w-full dd-button" disabled={changePassword.isPending}>{t("UPDATE PASSWORD", "تحديث كلمة المرور")}</button>
               </motion.form>}
             </AnimatePresence>
 
-            <button onClick={() => performLogout(true)} className="w-full mt-7 text-xs text-muted-foreground hover:text-destructive">{t("Log out all devices", "????? ?????? ?? ?? ???????")}</button>
+            <button onClick={() => performLogout(true)} className="w-full mt-7 text-xs text-muted-foreground hover:text-destructive">{t("Log out all devices", "تسجيل الخروج من جميع الأجهزة")}</button>
           </motion.section>
         </div>
       </PublicLayout>
@@ -313,36 +314,36 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
       <div className="min-h-[calc(100dvh-150px)] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
         <motion.section initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} translate="no" className="notranslate w-full max-w-lg dd-panel p-5 sm:p-8">
           <div className="text-center mb-7">
-            <p className="text-xs tracking-[0.3em] text-primary">{t("ONE ACCOUNT ? EVERY GAME", "???? ???? ??? ???????")}</p>
-            <h1 className="text-3xl font-black text-foreground mt-3">{mode === "login" ? t("Welcome back", "????? ??????") : t("Create your Dordor ID", "???? ????? ??? ???")}</h1>
-            <p className="text-muted-foreground text-sm mt-2">{t("Start games and manage your game time. Your friends join for free with a room code.", "???? ??????? ???? ??? ?????. ???? ??????? ?????? ???? ??????.")}</p>
+            <p className="text-xs tracking-[0.3em] text-primary">{t("ONE ACCOUNT · EVERY GAME", "حساب واحد لكل الألعاب")}</p>
+            <h1 className="text-3xl font-black text-foreground mt-3">{mode === "login" ? t("Welcome back", "أهلاً بعودتك") : t("Create your Dordor ID", "أنشئ معرّف دور دور")}</h1>
+            <p className="text-muted-foreground text-sm mt-2">{t("Start games and manage your game time. Your friends join for free with a room code.", "ابدأ الألعاب وأدر وقت اللعب. يمكن لأصدقائك الانضمام مجاناً برمز الغرفة.")}</p>
           </div>
 
           <div className="grid grid-cols-2 border-b border-border mb-6">
-            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" disabled={busy} onClick={() => { setMode(value); setShowPassword(false); setTurnstileToken(""); }} className={`py-3 text-sm font-bold uppercase border-b-2 transition ${mode === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{value === "login" ? t("Log in", "????? ??????") : t("Sign up", "????? ????")}</button>)}
+            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" disabled={busy} onClick={() => { setMode(value); setShowPassword(false); setTurnstileToken(""); }} className={`py-3 text-sm font-bold uppercase border-b-2 transition ${mode === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{value === "login" ? t("Log in", "تسجيل الدخول") : t("Sign up", "إنشاء حساب")}</button>)}
           </div>
 
           {mode === "login" ? (
             <form onSubmit={submitLogin} className="space-y-3">
-              <input className={inputClass} aria-label={t("Username, email or phone", "??? ???????? ?? ?????? ?????????? ?? ??????")} placeholder={t("Username, email or phone", "??? ???????? ?? ?????? ?????????? ?? ??????")} value={identifier} onChange={(event) => setIdentifier(event.target.value)} autoComplete="username" />
+              <input className={inputClass} aria-label={t("Username, email or phone", "اسم المستخدم أو البريد الإلكتروني أو الهاتف")} placeholder={t("Username, email or phone", "اسم المستخدم أو البريد الإلكتروني أو الهاتف")} value={identifier} onChange={(event) => setIdentifier(event.target.value)} autoComplete="username" />
               <div className="relative">
-                <input type={showPassword ? "text" : "password"} className={inputClass} style={{ paddingInlineEnd: "3rem" }} aria-label={t("Password", "???? ??????")} placeholder={t("Password", "???? ??????")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
+                <input type={showPassword ? "text" : "password"} className={inputClass} style={{ paddingInlineEnd: "3rem" }} aria-label={t("Password", "كلمة المرور")} placeholder={t("Password", "كلمة المرور")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
                 <button
                   type="button"
                   className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                  aria-label={showPassword ? t("Hide password", "????? ???? ??????") : t("Show password", "????? ???? ??????")}
+                  aria-label={showPassword ? t("Hide password", "إخفاء كلمة المرور") : t("Show password", "إظهار كلمة المرور")}
                   onClick={() => setShowPassword((visible) => !visible)}
                 >
                   {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
               </div>
-              <button className="w-full dd-button" disabled={login.isPending || !identifier || !password}>{login.isPending ? t("SIGNING IN...", "???? ????? ??????.") : t("Sign in", "???? ??????")}</button>
+              <button className="w-full dd-button" disabled={login.isPending || !identifier || !password}>{login.isPending ? t("SIGNING IN...", "جارٍ تسجيل الدخول…") : t("Sign in", "تسجيل الدخول")}</button>
             </form>
 
           ) : challenge ? (
             <form onSubmit={submitOtp} className="space-y-3" dir={ar ? "rtl" : "ltr"}>
-              <h2 className="text-lg font-bold">{t("Verify your email", "??? ????? ??????????")}</h2>
-              <p className="text-sm text-muted-foreground">{t("Enter the six-digit code sent to", "???? ????? ??????? ?? ??? ????? ?????? ???")} <bdi className="break-all">{email.trim()}</bdi>.</p>
+              <h2 className="text-lg font-bold">{t("Verify your email", "تحقّق من بريدك الإلكتروني")}</h2>
+              <p className="text-sm text-muted-foreground">{t("Enter the six-digit code sent to", "أدخل الرمز المكوّن من ستة أرقام المُرسل إلى")} <bdi className="break-all">{email.trim()}</bdi>.</p>
               <div dir="ltr">
                 <InputOTP
                   autoFocus
@@ -368,30 +369,30 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
                 </InputOTP>
               </div>
               <p role="alert" hidden={!otpError} className="text-sm text-destructive"><span>{otpError}</span></p>
-              <button className="w-full dd-button" disabled={busy || code.length !== 6}>{busy ? t("Please wait.", "???? ????????.") : t("Verify email", "????? ?????? ??????????")}</button>
+              <button className="w-full dd-button" disabled={busy || code.length !== 6}>{busy ? t("Please wait.", "يرجى الانتظار.") : t("Verify email", "تحقّق من البريد الإلكتروني")}</button>
               <div className="flex flex-wrap justify-between gap-3 text-sm">
-                <button type="button" disabled={busy || resendSeconds > 0} onClick={resendOtp}><span>{resendSeconds ? t(`Resend in ${resendSeconds}s`, `????? ??????? ??? ${resendSeconds} ?`) : t("Resend code", "????? ????? ?????")}</span></button>
-                <button type="button" disabled={busy} onClick={changeEmail}>{t("Change email", "????? ?????? ??????????")}</button>
+                <button type="button" disabled={busy || resendSeconds > 0} onClick={resendOtp}><span>{resendSeconds ? t(`Resend in ${resendSeconds}s`, `إعادة الإرسال بعد ${resendSeconds} ث`) : t("Resend code", "إعادة إرسال الرمز")}</span></button>
+                <button type="button" disabled={busy} onClick={changeEmail}>{t("Change email", "تغيير البريد الإلكتروني")}</button>
               </div>
             </form>
           ) : (
             <form onSubmit={submitSignup} className="space-y-3">
-              <input className={inputClass} aria-label={t("Full name", "????? ??????")} placeholder={t("Full name", "????? ??????")} value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" />
-              <input type="email" className={inputClass} aria-label={t("Email", "?????? ??????????")} placeholder={t("Email", "?????? ??????????")} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
-              <input type="tel" className={inputClass} aria-label={t("Phone (+965...)", "?????? (+965.)")} placeholder={t("Phone (+965...)", "?????? (+965.)")} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" />
+              <input className={inputClass} aria-label={t("Full name", "الاسم الكامل")} placeholder={t("Full name", "الاسم الكامل")} value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" />
+              <input type="email" className={inputClass} aria-label={t("Email", "البريد الإلكتروني")} placeholder={t("Email", "البريد الإلكتروني")} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
+              <input type="tel" className={inputClass} aria-label={t("Phone (+965...)", "الهاتف (+965…)")} placeholder={t("Phone (+965...)", "الهاتف (+965…)")} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" />
               <div className="relative">
-                <input type={showPassword ? "text" : "password"} className={inputClass} style={{ paddingInlineEnd: "3rem" }} aria-label={t("Password (10+ characters, letter + number)", "???? ?????? (10 ???? ??? ?????? ???? ????? ??????)")} placeholder={t("Password (10+ characters, letter + number)", "???? ?????? (10 ???? ??? ?????? ???? ????? ??????)")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+                <input type={showPassword ? "text" : "password"} className={inputClass} style={{ paddingInlineEnd: "3rem" }} aria-label={t("Password (6+ characters, letter + number)", "كلمة المرور (٦ أحرف على الأقل، تتضمن حرفاً ورقماً)")} placeholder={t("Password (6+ characters, letter + number)", "كلمة المرور (٦ أحرف على الأقل، تتضمن حرفاً ورقماً)")} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={6} />
                 <button
                   type="button"
                   className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                  aria-label={showPassword ? t("Hide password", "????? ???? ??????") : t("Show password", "????? ???? ??????")}
+                  aria-label={showPassword ? t("Hide password", "إخفاء كلمة المرور") : t("Show password", "إظهار كلمة المرور")}
                   onClick={() => setShowPassword((visible) => !visible)}
                 >
                   {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
               </div>
               <TurnstileWidget ref={turnstile} onToken={setTurnstileToken} />
-              <button className="w-full dd-button" disabled={busy || !turnstileToken}>{busy ? t("CREATING ACCOUNT...", "???? ????? ??????.") : t("CREATE ACCOUNT", "???? ??????")}</button>
+              <button className="w-full dd-button" disabled={busy || !turnstileToken}>{busy ? t("CREATING ACCOUNT...", "جارٍ إنشاء الحساب…") : t("CREATE ACCOUNT", "إنشاء الحساب")}</button>
             </form>
           )}
 
