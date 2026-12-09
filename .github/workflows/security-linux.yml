@@ -1,0 +1,44 @@
+name: Linux security verification
+on:
+  push:
+    branches: [verify/security-linux]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked dependencies
+        run: |
+          version=$(node -p "(require('./package.json').packageManager || 'pnpm@10.30.2').split('@')[1]")
+          corepack enable
+          corepack prepare "pnpm@$version" --activate
+          pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Run security regression fixtures
+        shell: bash
+        run: |
+          shopt -s nullglob
+          tests=(
+            artifacts/api-server/src/games/spy/*.fixture.test.mjs
+            artifacts/api-server/src/games/tfadhloon/lib/*.fixture.test.mjs
+            artifacts/api-server/src/lib/*.fixture.test.mjs
+            artifacts/api-server/src/routes/upload.fixture.test.mjs
+            tests/phase2-polling.fixture.test.mjs
+          )
+          if [[ -f artifacts/forehead-guess/src/lib/room-request.test.ts ]]; then
+            tests+=(artifacts/forehead-guess/src/lib/room-request.test.ts)
+          fi
+          if (( ${#tests[@]} == 0 )); then
+            echo "No security regression fixtures found"
+            exit 1
+          fi
+          node --test "${tests[@]}"
