@@ -1,10 +1,10 @@
 import { SiteLanguageProvider } from "@/components/site-language";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Redirect, Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AnimatePresence } from "framer-motion";
-import { setBaseUrl } from "@workspace/api-client-react";
+import { setBaseUrl, useGetAuthMe } from "@workspace/api-client-react";
 import NotFound from "@/pages/not-found";
 import {
   PaymentResult,
@@ -37,12 +37,20 @@ const queryClient = new QueryClient({
   },
 });
 
+function LandingRoute() {
+  const account = useGetAuthMe();
+  if (account.isPending) return null;
+  if (account.data?.role === "host") return <Redirect to="/host/dashboard" replace />;
+  if (account.data?.role === "participant") return <Redirect to="/account" replace />;
+  return <RooftopHome />;
+}
+
 function Router() {
   return (
     <AnimatePresence mode="wait">
       <Switch>
         {/* Platform routes */}
-        <Route path="/" component={RooftopHome} />
+        <Route path="/" component={LandingRoute} />
         <Route path="/pricing" component={Pricing} />
         <Route path="/checkout" component={Purchase} />
         <Route path="/purchase" component={Purchase} />
