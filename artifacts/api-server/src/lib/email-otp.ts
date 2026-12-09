@@ -44,27 +44,24 @@ const codeHash = (secret: string, id: string, email: string, issuance: string, c
   digest(secret, "signup-email-otp", id, email, issuance, code);
 
 // Keep the code as contiguous text so it can be selected and copied from the inbox.
-function emailCodeHtml(code: string, ar: boolean): string {
-  const heading = ar ? "أكّد بريدك الإلكتروني" : "Verify your email";
-  const instructions = ar ? "أدخل هذا الرمز لإكمال إنشاء حسابك." : "Enter this code to finish creating your account.";
-  const notice = ar ? "تنتهي صلاحية الرمز بعد 5 دقائق. لا تشاركه مع أي شخص." : "This code expires in 5 minutes. Do not share it.";
-  const brand = ar ? "دور دور" : "Dordor Games";
-
+function emailCodeHtml(code: string): string {
   return `<!doctype html>
-<html lang="${ar ? "ar" : "en"}" dir="${ar ? "rtl" : "ltr"}">
+<html lang="en" dir="ltr">
 <body style="margin:0;background:#f7f7fa;color:#241a31;font-family:Arial,sans-serif">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
   <tr><td align="center" style="padding:24px 12px">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#fff;border:1px solid #e7e0ee;border-radius:12px;text-align:center">
-      <tr><td style="padding:24px 24px 8px;font-size:14px;font-weight:bold;color:#592d73">${brand}</td></tr>
+      <tr><td style="padding:24px 24px 8px;font-size:14px;font-weight:bold;color:#592d73">Dordor Games <span lang="ar" dir="rtl">دور دور</span></td></tr>
       <tr><td style="padding:0 24px">
-        <h1 style="margin:12px 0 8px;font-size:24px;line-height:1.3">${heading}</h1>
-        <p style="margin:0 0 20px;font-size:16px;line-height:1.5">${instructions}</p>
+        <h1 style="margin:12px 0 8px;font-size:24px;line-height:1.3">Verify your email</h1>
+        <p style="margin:0 0 6px;font-size:16px;line-height:1.5">Enter this code to finish creating your account.</p>
+        <p lang="ar" dir="rtl" style="margin:0 0 20px;font-size:16px;line-height:1.5"><strong>أكّد بريدك الإلكتروني.</strong> أدخل هذا الرمز لإكمال إنشاء حسابك.</p>
       </td></tr>
       <tr><td style="padding:0 24px">
         <p dir="ltr" style="margin:0;padding:16px 8px;background:#f2eaf7;border-radius:8px;color:#412452;font-size:34px;font-weight:bold;letter-spacing:5px">${code}</p>
       </td></tr>
-      <tr><td style="padding:16px 24px 24px;font-size:14px;line-height:1.5;color:#5d5367">${notice}</td></tr>
+      <tr><td style="padding:16px 24px 24px;font-size:14px;line-height:1.5;color:#5d5367"><p style="margin:0 0 6px">This code expires in 5 minutes. Do not share it.</p>
+        <p lang="ar" dir="rtl" style="margin:0">تنتهي صلاحية الرمز بعد 5 دقائق. لا تشاركه مع أي شخص.</p></td></tr>
     </table>
   </td></tr>
 </table>
@@ -83,7 +80,7 @@ async function sendCode(config: ReturnType<typeof settings>, email: string, code
         sender: { email: config.email, name: config.name },
         to: [{ email }],
         subject: ar ? "رمز التحقق من بريدك الإلكتروني في دور دور" : "Your Dordor Games verification code",
-        htmlContent: emailCodeHtml(code, ar),
+        htmlContent: emailCodeHtml(code),
       }),
     });
     // Only Brevo's acceptance status enables verification. Never retry or log its response.
