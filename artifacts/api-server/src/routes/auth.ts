@@ -36,10 +36,8 @@ const router: IRouter = Router();
 const RoleSchema = z.enum(["host", "participant"]);
 const PasswordSchema = z
   .string()
-  .min(6, "Password must be at least 6 characters")
-  .max(72, "Password must be at most 72 characters")
-  .regex(/[A-Za-z]/, "Password must contain a letter")
-  .regex(/\d/, "Password must contain a number");
+  .min(3, "Password must be at least 3 characters")
+  .max(72, "Password must be at most 72 characters");
 
 const SignupSchema = z.object({
   language: z.enum(["en", "ar"]).default("en"),

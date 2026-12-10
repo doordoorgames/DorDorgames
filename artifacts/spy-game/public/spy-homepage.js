@@ -47,8 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.documentElement.lang=lang(); document.documentElement.dir=lang()==="ar"?"rtl":"ltr";
   $("langToggleText").textContent=lang()==="ar"?"English":"العربية";
   const t=copy[lang()];$("gameSubtitle").textContent=t.subtitle;$("newGameBtn").textContent=t.create;$("joinGameBtn").textContent=t.join;$("newGameInput").placeholder=t.name;$("joinGameInput").placeholder=t.code;$("inviteRoomText").childNodes[0].textContent=t.joining+" ";$("inviteNicknameInput").placeholder=t.name;$("inviteJoinBtn").textContent=t.joinRoom;$("howToPlayBtn").textContent="▶ "+t.how;$("howToPlayTitle").textContent=t.how+":";
-  fetch("https://dordorgames-production.up.railway.app/api/auth/me", { credentials: "include", headers: { Accept: "application/json" } })
-    .then(response => response.ok ? response.json() : null)
+  window.DordorAccountReady
     .then(account => {
       accountName = typeof account?.fullName === "string" ? account.fullName.trim().slice(0, 24) : "";
       if (accountName && !$("newGameInput").value) $("newGameInput").value = accountName;
@@ -74,8 +73,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let creating=false;
   $("newGameBtn").onclick=async()=>{
-    let account=await window.DordorAccountReady;
-    try{let response=await fetch("https://dordorgames-production.up.railway.app/api/auth/me",{credentials:"include",headers:{Accept:"application/json"}});if(response.status===401){const refreshed=await fetch("https://dordorgames-production.up.railway.app/api/auth/refresh",{method:"POST",credentials:"include"});if(refreshed.ok)response=await fetch("https://dordorgames-production.up.railway.app/api/auth/me",{credentials:"include",headers:{Accept:"application/json"}});}if(response.status===401||response.status===403){await promptHostLogin();return;}if(!response.ok)throw new Error("ACCOUNT_CHECK_FAILED");account=await response.json();}catch(_){alert(lang()==="ar"?"تعذر التحقق من وقت اللعب. حاول مرة أخرى.":"Unable to verify game time. Please try again.");return;}
+    let account;
+    try {
+      account = await window.DordorResolveAccount();
+    } catch (_) {
+      alert(lang()==="ar"?"تعذر التحقق من وقت اللعب. حاول مرة أخرى.":"Unable to verify game time. Please try again.");
+      return;
+    }
     if(account?.role!=="host"){
       await promptHostLogin();
       return;
@@ -84,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if(account.permanentTestAccess!==true&&!active&&Number(account.remainingMinutes||0)<=0){const wantsTime=await showDecisionModal({title:lang()==="ar"?"انتهى وقت اللعب":"Game time ended",message:lang()==="ar"?"احصل على وقت لعب إضافي لبدء لعبة جديدة.":"Get more game time to start a new game.",confirmText:lang()==="ar"?"احصل على وقت لعب":"Get More Game Time",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});if(wantsTime)location.href="https://www.dordor.games/pricing?game=spy";return;}
     if($("newGameInput").classList.contains("d-none")){$("newGameInput").classList.remove("d-none");$("joinGameSection").classList.add("d-none");$("newGameInput").focus();return;}
     if(creating)return;creating=true;
-    try{const created=await C.createRoom($("newGameInput").value,lang());navigate(created.code);}catch(e){if(String(e?.message)==="HOSTING_TIME_REQUIRED"){const wantsTime=await showDecisionModal({title:lang()==="ar"?"انتهى وقت اللعب":"Game time ended",message:lang()==="ar"?"احصل على وقت لعب إضافي لبدء لعبة جديدة.":"Get more game time to start a new game.",confirmText:lang()==="ar"?"احصل على وقت لعب":"Get More Game Time",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});if(wantsTime)location.href="https://www.dordor.games/pricing?game=spy";}else alert(C.message(e));creating=false;}
+    try{const created=await C.createRoom($("newGameInput").value,lang());navigate(created.code);}catch(e){if(e?.message==="HOST_ACCOUNT_REQUIRED"){await promptHostLogin();}else if(e?.message==="HOSTING_TIME_REQUIRED"){const wantsTime=await showDecisionModal({title:lang()==="ar"?"انتهى وقت اللعب":"Game time ended",message:lang()==="ar"?"احصل على وقت لعب إضافي لبدء لعبة جديدة.":"Get more game time to start a new game.",confirmText:lang()==="ar"?"احصل على وقت لعب":"Get More Game Time",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});if(wantsTime)location.href="https://www.dordor.games/pricing?game=spy";}else alert(C.message(e));creating=false;}
   };
 
   let joining=false;

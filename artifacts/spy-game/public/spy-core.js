@@ -62,10 +62,8 @@
   }
 
   async function createRoom(nickname, language) {
-    const account = await window.DordorAccountReady;
-    if (account?.role !== "host") throw new Error("HOST_ACCOUNT_REQUIRED");
-    await window.DordorActivateHostSession();
     nickname = cleanName(nickname); if (!nickname) throw new Error("NAME_REQUIRED");
+    await window.DordorActivateHostSession();
     const code = await uniqueCode(); const id=randomId(); const t=now();
     await roomRef(code).set({ schemaVersion:2, gameType:"spy", status:"waiting", phase:"lobby", phaseVersion:0, createdAt:SERVER_TIMESTAMP, updatedAt:SERVER_TIMESTAMP, language:language === "en" ? "en" : "ar", hostId:id, round:0, matchId:"m_"+t, nicknameClaims:{[nameKey(nickname)]:id}, playersById:{[id]:{nickname,joinedAt:t,online:true,lastSeenAt:t,score:0}}, playerOrder:[id] });
     if(isTest99(nickname)) await ensureTestBots(code,id);

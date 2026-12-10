@@ -13,12 +13,13 @@
   }
 
   async function loadAccount() {
-    let response = await request("/api/auth/me");
+    let response = await request("/api/auth/me?optional=1");
     if (response.status === 401) {
       const refreshed = await request("/api/auth/refresh", { method: "POST" });
-      if (refreshed.ok) response = await request("/api/auth/me");
+      if (refreshed.ok) return refreshed.json();
+      if (refreshed.status !== 401 && refreshed.status !== 403) throw new Error("Account refresh returned " + refreshed.status);
     }
-    if (response.status === 401 || response.status === 403) {
+    if ([204, 401, 403].includes(response.status)) {
       return null;
     }
     if (!response.ok)
@@ -26,23 +27,27 @@
     return response.json();
   }
 
-  window.DordorAccountReady = loadAccount()
-    .then(function (account) {
-      window.DordorAccount = account;
-      if (!account) return null;
-      window.dispatchEvent(
-        new CustomEvent("dordor-account-ready", { detail: account }),
-      );
-      return account;
-    })
-    .catch(function (error) {
-      console.error("[Account] Verification failed.", error);
-      return null;
-    });
+  let pendingAccount;
+  window.DordorResolveAccount = function () {
+    if (!pendingAccount) {
+      pendingAccount = loadAccount().then(account => {
+        window.DordorAccount = account;
+        if (account) window.dispatchEvent(new CustomEvent("dordor-account-ready", { detail: account }));
+        return account;
+      }).finally(() => { pendingAccount = undefined; });
+    }
+    return pendingAccount;
+  };
+  window.DordorAccountReady = window.DordorResolveAccount().catch(() => null);
 
   window.DordorActivateHostSession = async function () {
     const response = await request("/api/auth/host-session/activate", { method: "POST" });
-    if (!response.ok) throw new Error("HOSTING_TIME_REQUIRED");
+    if (response.status === 401) throw new Error("HOST_ACCOUNT_REQUIRED");
+    if (response.status === 403) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.error === "Host account required" ? "HOST_ACCOUNT_REQUIRED" : "HOSTING_TIME_REQUIRED");
+    }
+    if (!response.ok) throw new Error("ACCOUNT_CHECK_FAILED");
     const result = await response.json();
     const account = { ...window.DordorAccount, activeSessionEndsAt: result.sessionEndsAt };
     window.DordorAccount = account;
