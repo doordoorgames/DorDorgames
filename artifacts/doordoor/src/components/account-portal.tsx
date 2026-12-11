@@ -1,3 +1,4 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "./turnstile-widget";
@@ -453,14 +454,31 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
               <input type="email" className={inputClass} aria-label={t("Email", "البريد الإلكتروني")} placeholder={t("Email", "البريد الإلكتروني")} value={email} aria-invalid={Boolean(signupErrors.email)} aria-describedby={signupErrors.email ? "signup-email-error" : undefined} onChange={(event) => { setEmail(event.target.value); clearSignupError("email"); }} autoComplete="email" />
               {signupFieldError("email")}
               <div className="flex gap-2" dir="ltr">
-                <select className={`${inputClass} !w-28 shrink-0`} aria-label={t("Country calling code", "رمز الاتصال الدولي")} value={country} onChange={(event) => { setCountry(event.target.value); clearSignupError("phone"); }}>
-                  {phoneCountries.map(([code, prefix]) => (
-                    <option key={code} value={code} className="bg-background text-foreground">
-                      {String.fromCodePoint(...Array.from(code, letter => letter.charCodeAt(0) + 127397))} +{prefix} {countryNames.of(code)}
-                    </option>
-                  ))}
-                  <option value="" className="bg-background text-foreground">{t("Other (+…)", "أخرى (+…)")}</option>
-                </select>
+                <Select value={country || "other"} onValueChange={(value) => { setCountry(value === "other" ? "" : value); clearSignupError("phone"); }}>
+                  <SelectTrigger className={`${inputClass} !w-28 shrink-0`} aria-label={country
+                    ? t("Country calling code", "رمز الاتصال الدولي") + `: ${countryNames.of(country)} +${dialCode}`
+                    : t("Other country calling code", "رمز اتصال دولي آخر")}>
+                    <SelectValue>
+                      {country ? (
+                        <span className="!flex items-center gap-1.5">
+                          <img src={`https://flagcdn.com/w40/${country.toLowerCase()}.png`} width={20} height={15} className="shrink-0 object-contain" alt="" />
+                          +{dialCode}
+                        </span>
+                      ) : t("Other", "أخرى")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent align="start" className="max-w-[calc(100vw-2rem)]">
+                    {phoneCountries.map(([code, prefix]) => (
+                      <SelectItem key={code} value={code} textValue={countryNames.of(code) ?? code}>
+                        <span className="flex items-center gap-2">
+                          <img src={`https://flagcdn.com/w40/${code.toLowerCase()}.png`} width={20} height={15} className="shrink-0 object-contain" alt="" />
+                          <bdi>+{prefix}</bdi> {countryNames.of(code)}
+                        </span>
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="other">{t("Other (+…)", "أخرى (+…)")}</SelectItem>
+                  </SelectContent>
+                </Select>
                 <input type="tel" dir="ltr" className={`${inputClass} min-w-0`} aria-label={t("Phone number", "رقم الهاتف")} placeholder={t("Phone number", "رقم الهاتف")} value={phone} aria-invalid={Boolean(signupErrors.phone)} aria-describedby={signupErrors.phone ? "signup-phone-error" : undefined} onChange={(event) => { setPhone(event.target.value); clearSignupError("phone"); }} autoComplete="tel-national" />
               </div>
               {signupFieldError("phone")}
