@@ -24,10 +24,13 @@ type Role = "host" | "participant";
 type Mode = "login" | "signup";
 
 const phoneCountries = [
+  // Gulf countries first, followed by the wider Middle East.
   ["KW", "965"], ["SA", "966"], ["AE", "971"], ["BH", "973"], ["QA", "974"], ["OM", "968"],
-  ["EG", "20"], ["IQ", "964"], ["JO", "962"], ["LB", "961"], ["MA", "212"], ["TN", "216"],
-  ["PK", "92"], ["IN", "91"], ["BD", "880"], ["PH", "63"], ["TR", "90"],
-  ["GB", "44"], ["US", "1"], ["CA", "1"], ["CH", "41"], ["DE", "49"], ["FR", "33"], ["AU", "61"],
+  ["EG", "20"], ["IR", "98"], ["IQ", "964"], ["IL", "972"], ["JO", "962"], ["LB", "961"],
+  ["PS", "970"], ["SY", "963"], ["TR", "90"], ["YE", "967"],
+  ["MA", "212"], ["TN", "216"],
+  // Common Asian calling codes.
+  ["PK", "92"], ["IN", "91"], ["BD", "880"], ["LK", "94"], ["NP", "977"], ["PH", "63"],
 ] as const;
 
 type SignupField = "fullName" | "email" | "phone" | "password";
