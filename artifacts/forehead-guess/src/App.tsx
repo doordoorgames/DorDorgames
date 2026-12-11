@@ -109,7 +109,7 @@ function Router() {
     <>
       {showCyberpunk && <CyberpunkBackground />}
       <Switch>
-        <Route path="/">{() => <LanguageSelect nextPath={hostedModePath ?? "/mode"} />}</Route>
+        <Route path="/">{() => (document.cookie.match(/(?:^|;\s*)dordor_lang=(ar|en)(?:;|$)/)?.[1]) ? <Redirect to={hostedModePath ?? "/mode"} /> : <LanguageSelect nextPath={hostedModePath ?? "/mode"} />}</Route>
         <Route path="/mode">{() => hostedModePath ? <Redirect to={hostedModePath} /> : <ModeSelect />}</Route>
         <Route path="/forehead">{() => <Home mode="forehead" />}</Route>
         <Route path="/character">{() => <Home mode="character" />}</Route>
