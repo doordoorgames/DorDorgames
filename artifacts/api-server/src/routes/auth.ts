@@ -101,7 +101,11 @@ function refreshSessionId(req: Request): string | undefined {
 router.post("/auth/signup", async (req, res) => {
   const result = SignupSchema.safeParse(req.body);
   if (!result.success) {
-    res.status(400).json({ error: "Invalid input", details: result.error.issues.map((issue) => issue.message) });
+    res.status(400).json({
+      error: "Invalid input",
+      details: result.error.issues.map((issue) => issue.message),
+      fields: [...new Set(result.error.issues.map((issue) => issue.path[0]).filter((field) => typeof field === "string"))],
+    });
     return;
   }
   const { fullName, password } = result.data;
@@ -115,7 +119,7 @@ router.post("/auth/signup", async (req, res) => {
   } else if (!(await enforceRateLimit(req, res, "signup", "host", 10, 60 * 60))) return;
   try {
     if (!(await verifyTurnstileToken(result.data.turnstileToken, requestIp(req)))) {
-      res.status(400).json({ error: "Security check failed. Please try again." });
+      res.status(400).json({ code: "SIGNUP_SECURITY_CHECK_FAILED", error: "Security check failed. Please try again." });
       return;
     }
   } catch (error) {
@@ -201,7 +205,7 @@ async function otpLimit(req: Request, res: Response, action: "send" | "verify", 
 function sendOtpError(res: Response, error: unknown) {
   const status = error instanceof OtpError ? error.status : 503;
   if (error instanceof OtpError && error.retryAfter) res.set("Retry-After", String(error.retryAfter));
-  res.status(status).json({ error: status === 429 ? "Try again later." : "Email verification is temporarily unavailable." });
+  res.status(status).json({ code: status === 429 ? "SIGNUP_RATE_LIMITED" : "SIGNUP_EMAIL_UNAVAILABLE", error: status === 429 ? "Try again later." : "Email verification is temporarily unavailable." });
 }
 
 const ChallengeBody = z.object({ challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
@@ -390,4 +394,3 @@ router.post("/auth/logout-all", requireAccount, async (req, res) => {
 });
 
 export default router;
-
