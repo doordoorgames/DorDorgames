@@ -680,19 +680,38 @@
   text-shadow: 1px 1px 0 rgba(18, 3, 31, 0.8);
 }
 
+/* the neon sign fills the first screen as a backdrop; games and buttons sit on its lower third */
 .rh-stage {
-  padding-top: calc(44px + max(12px, env(safe-area-inset-top)));
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  padding-top: 0;
+  align-content: start;
 }
 
 .rh-sign {
-  width: auto;
-  max-width: 100%;
-  height: clamp(170px, 30svh, 320px);
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin-top: calc(40px + max(12px, env(safe-area-inset-top)));
   object-fit: contain;
+  -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent);
+  mask-image: linear-gradient(180deg, #000 82%, transparent);
+}
+
+.rh-first {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent 58%, rgba(10, 6, 22, 0.75) 86%, var(--night));
 }
 
 .rh-deck {
-  margin-top: -18px;
+  margin-top: 0;
 }
 
 .rh-cards {
@@ -744,17 +763,16 @@
 
 @media (min-width: 760px) {
   .rh-sign {
-    width: auto;
-    height: clamp(220px, 36svh, 380px);
+    width: min(100%, calc(70svh * 1.109));
   }
   .rh-deck {
-    margin-top: -28px;
+    margin-top: 0;
   }
   .rh-cards {
     max-width: 900px;
   }
   .rh-card {
-    flex: 0 1 160px;
+    flex: 0 1 150px;
     margin: 0 6px;
   }
 }

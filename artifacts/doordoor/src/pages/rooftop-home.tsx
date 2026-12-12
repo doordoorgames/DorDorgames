@@ -588,6 +588,7 @@ export default function RooftopHome() {
           />
         </div>
 
+        <div className="rh-first">
         <section className="rh-deck" aria-labelledby="rh-games">
           <h2 id="rh-games" className="sr-only">
             {t("Games", "الألعاب")}
@@ -637,6 +638,7 @@ export default function RooftopHome() {
             <span>{t("Join a room", "انضم لغرفة")}</span>
           </Link>
         </nav>
+        </div>
 
         <section className="rh-passes" aria-labelledby="rh-passes-title">
           <h2 id="rh-passes-title">
