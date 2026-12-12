@@ -224,26 +224,83 @@
   isolation: isolate;
   display: grid;
   justify-items: center;
+  gap: 6px;
+  padding: calc(54px + max(12px, env(safe-area-inset-top))) 14px 22px;
   overflow: hidden;
 }
 
-.rh-sky {
+/* the neon hangs on an old dark brick wall; its light lands on the bricks */
+.rh-wall {
   position: absolute;
   z-index: -1;
-  inset: -10%;
-  background: url("/images/hero-city.jpg") center 40% / cover;
-  filter: blur(30px) brightness(0.5);
-}
-
-.rh-sign {
-  display: block;
-  width: 100%;
-  height: auto;
+  inset: 0;
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
   mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+
+.rh-wall::before,
+.rh-spill {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/images/home/wall-brick.webp");
+  background-size: 420px auto;
+  background-position: center top;
+}
+
+.rh-wall::before {
+  filter: brightness(0.3) saturate(0.7);
+}
+
+.rh-spill {
+  background-image:
+    linear-gradient(var(--light), var(--light)),
+    url("/images/home/wall-brick.webp");
+  background-size: auto, 420px auto;
+  background-position: center, center top;
+  background-blend-mode: multiply;
+  -webkit-mask-image: var(--pool);
+  mask-image: var(--pool);
+  filter: brightness(2.2);
+}
+
+.rh-spill-logo {
+  --light: #ff3ea5;
+  --pool: radial-gradient(ellipse 72% 36% at 50% 30%, #000 0%, rgba(0, 0, 0, 0.6) 50%, transparent 100%);
+  filter: brightness(2.8);
   animation:
     rh-power 1.6s linear both,
-    rh-buzz 8s 1.6s linear infinite;
+    rh-buzz 9s 1.6s linear infinite;
+}
+
+.rh-spill-one {
+  --light: #3fdcff;
+  --pool: radial-gradient(ellipse 44% 26% at 24% 74%, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+  animation: rh-turn 6s linear infinite;
+}
+
+.rh-spill-all {
+  --light: #ffc93a;
+  --pool: radial-gradient(ellipse 44% 26% at 76% 74%, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+  animation: rh-turn 6s -3s linear infinite;
+}
+
+.rh[dir="rtl"] .rh-spill-one {
+  --pool: radial-gradient(ellipse 44% 26% at 76% 74%, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+}
+
+.rh[dir="rtl"] .rh-spill-all {
+  --pool: radial-gradient(ellipse 44% 26% at 24% 74%, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+}
+
+.rh-logo {
+  display: block;
+  width: min(58vw, 250px);
+  height: auto;
+  filter: drop-shadow(0 0 14px rgba(255, 60, 200, 0.5));
+  animation:
+    rh-power 1.6s linear both,
+    rh-buzz 9s 1.6s linear infinite;
 }
 
 @keyframes rh-power {
@@ -296,7 +353,7 @@
 .rh-deck {
   position: relative;
   z-index: 2;
-  margin-top: clamp(-96px, -19vw, -60px);
+  margin-top: 0;
   padding: 0 10px;
 }
 
@@ -594,14 +651,16 @@
 
 /* ---------- paused / reduced motion ---------- */
 
-.rh-still .rh-sign,
+.rh-still .rh-logo,
+.rh-still .rh-spill,
 .rh-still .rh-card-face::after,
 .rh-still .rh-play::before {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rh-sign,
+  .rh-logo,
+  .rh-spill,
   .rh-card-face,
   .rh-card-face::after,
   .rh-play::before,
@@ -618,21 +677,14 @@
 /* ---------- wide screens ---------- */
 
 @media (min-width: 760px) {
-  .rh-sign {
-    width: min(100%, 640px, calc(82svh * 1.109));
-    -webkit-mask-image: radial-gradient(
-      ellipse 64% 72% at 50% 46%,
-      #000 55%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      ellipse 64% 72% at 50% 46%,
-      #000 55%,
-      transparent 100%
-    );
+  .rh-logo {
+    width: 300px;
+  }
+  .rh-story {
+    width: 520px;
   }
   .rh-deck {
-    margin-top: -150px;
+    margin-top: 0;
   }
   .rh-cards {
     max-width: 980px;
@@ -657,64 +709,7 @@
   }
 }
 
-/* ---------- first screen: logo, what it is, one button ---------- */
-
-.rh {
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(90% 40% at 50% 8%, rgba(255, 62, 200, 0.16), transparent 70%),
-    radial-gradient(120% 60% at 50% 100%, rgba(60, 20, 140, 0.35), transparent 70%),
-    var(--night);
-}
-
-/* film grain so the dark isn't a flat digital black */
-.rh::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  opacity: 0.09;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-
-.rh-top-end {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.rh-account {
-  min-width: 54px;
-  padding: 0 14px;
-}
-
-.rh-account span {
-  padding-top: 3px;
-  font: 400 1rem/1 var(--game);
-  text-shadow: 1px 1px 0 rgba(18, 3, 31, 0.8);
-}
-
-.rh-first {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  align-content: start;
-  padding: calc(52px + max(12px, env(safe-area-inset-top))) 18px 14px;
-}
-
-.rh-logo {
-  display: block;
-  width: min(56vw, 240px);
-  height: auto;
-  filter: drop-shadow(0 0 18px rgba(255, 60, 220, 0.55));
-  animation:
-    rh-power 1.6s linear both,
-    rh-buzz 9s 1.6s linear infinite;
-}
+/* ---------- neon signs: take turns like a shop sign ---------- */
 
 /* the two neon drawings */
 
@@ -830,105 +825,14 @@
   font-size: 0.95rem;
 }
 
-/* one clear action */
-
-.rh-cta {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: min(100%, 360px);
-  margin-top: 6px;
-}
-
-.rh-open {
-  display: block;
-  width: 100%;
-  padding: 15px 18px 12px;
-  border: 2px solid #ffd0f0;
-  background: #ff3ea5;
-  color: #fff;
-  font: 400 1.5rem/1 var(--game);
-  text-align: center;
-  white-space: nowrap;
-  text-shadow: 2px 2px 0 #6a0a45;
-  box-shadow:
-    5px 5px 0 #2a0a3d,
-    0 0 26px rgba(255, 62, 165, 0.55);
-  transition: transform 0.1s, box-shadow 0.1s;
-}
-
-.rh-open:active {
-  transform: translate(3px, 3px);
-  box-shadow:
-    2px 2px 0 #2a0a3d,
-    0 0 20px rgba(255, 62, 165, 0.5);
-}
-
-.rh-code {
-  font: 400 1.05rem/1 var(--game);
-  color: var(--ink);
-  text-decoration: underline !important;
-  text-decoration-color: rgba(255, 216, 74, 0.7) !important;
-  text-underline-offset: 6px;
-  white-space: nowrap;
-}
-
-/* games, just below */
-
-.rh-deck {
-  margin-top: 0;
-  padding-top: 8px;
-}
-
-.rh-cards {
-  flex-wrap: nowrap;
-  max-width: 560px;
-}
-
-.rh-card {
-  flex: 1 1 0;
-  min-width: 0;
-  margin: 0 1%;
-}
-
-.rh-card:nth-child(n + 4) {
-  margin-top: 0;
-}
-
-.rh-dock,
-.rh-actions {
-  display: none;
-}
-
-.rh-still .rh-logo {
+.rh-still .rh-on,
+.rh-still .rh-panel figcaption {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rh-logo {
-    animation: none;
-  }
   .rh-on,
   .rh-panel figcaption {
     animation: none;
-  }
-}
-
-@media (min-width: 760px) {
-  .rh-logo {
-    width: 280px;
-  }
-  .rh-story {
-    width: 520px;
-  }
-  .rh-panel svg {
-    max-width: 180px;
-  }
-  .rh-cards {
-    max-width: 900px;
-  }
-  .rh-card {
-    flex: 0 1 150px;
-    margin: 0 6px;
   }
 }

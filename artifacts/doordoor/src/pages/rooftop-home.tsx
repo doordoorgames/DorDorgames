@@ -579,7 +579,7 @@ export default function RooftopHome() {
     ? t("Resume rain", "تشغيل المطر")
     : t("Pause rain", "إيقاف المطر");
 
-  const className = ["rh", paused ? "rh-still" : ""]
+  const className = ["rh", "rh-docked", paused ? "rh-still" : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -609,33 +609,25 @@ export default function RooftopHome() {
             </svg>
           </span>
         </button>
-        <div className="rh-top-end">
-          <Link
-            className="rh-slant rh-violet rh-account"
-            href="/account"
-            aria-label={account.data ? t("My account", "حسابي") : t("Log in", "تسجيل الدخول")}
-          >
-            <span>
-              {account.data
-                ? account.data.fullName.trim().charAt(0).toUpperCase() || t("Me", "أنا")
-                : t("Log in", "دخول")}
-            </span>
-          </Link>
-          <button
-            className="rh-slant rh-violet rh-lang"
-            type="button"
-            aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
-            onClick={toggleLanguage}
-          >
-            <span lang={ar ? "en" : "ar"}>{ar ? "EN" : "ع"}</span>
-          </button>
-        </div>
+        <button
+          className="rh-slant rh-violet rh-lang"
+          type="button"
+          aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
+          onClick={toggleLanguage}
+        >
+          <span lang={ar ? "en" : "ar"}>{ar ? "EN" : "ع"}</span>
+        </button>
       </header>
 
       <main>
         <h1 className="sr-only">دور دور</h1>
 
-        <div className="rh-first">
+        <div className="rh-stage">
+          <div className="rh-wall" aria-hidden="true">
+            <span className="rh-spill rh-spill-logo" />
+            <span className="rh-spill rh-spill-one" />
+            <span className="rh-spill rh-spill-all" />
+          </div>
           <img
             className="rh-logo"
             src="/images/logo-neon.webp"
@@ -644,17 +636,7 @@ export default function RooftopHome() {
             fetchPriority="high"
             alt={t("Dor Dor", "دور دور")}
           />
-
           <NeonStory ar={ar} />
-
-          <nav className="rh-cta" aria-label={t("Play", "اللعب")}>
-            <Link className="rh-open" href="/host">
-              {t("Open a room", "افتح غرفة")}
-            </Link>
-            <Link className="rh-code" href="/join">
-              {t("I have a code", "عندي كود")}
-            </Link>
-          </nav>
         </div>
 
         <section className="rh-deck" aria-labelledby="rh-games">
@@ -729,8 +711,30 @@ export default function RooftopHome() {
               );
             })}
           </div>
+          <Link className="rh-join" href="/join">
+            <span>{t("Join a room", "انضم إلى غرفة")}</span>
+          </Link>
         </section>
       </main>
+
+      <nav
+        className="rh-dock"
+        aria-label={t("Play", "اللعب")}
+      >
+        <Link className="rh-slant rh-pink rh-play" href="/host">
+          <span>{t("Start playing", "ابدأ اللعب")}</span>
+        </Link>
+        <Link className="rh-slant rh-violet rh-login" href="/account">
+          {account.data ? (
+            <span className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-white/20">
+                {account.data.fullName.trim().charAt(0).toUpperCase()}
+              </span>
+              {t("My account", "حسابي")}
+            </span>
+          ) : <span>{account.isPending ? t("Account", "الحساب") : t("Log in", "تسجيل الدخول")}</span>}
+        </Link>
+      </nav>
     </div>
   );
 }
