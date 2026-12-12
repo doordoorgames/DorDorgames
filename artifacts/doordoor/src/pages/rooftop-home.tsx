@@ -478,6 +478,53 @@ function startRain(canvas: HTMLCanvasElement) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Neon story: one phone opens a room, everyone joins from their own  */
+/* ------------------------------------------------------------------ */
+
+function Phone({ x, y, w, h, tilt = 0 }: { x: number; y: number; w: number; h: number; tilt?: number }) {
+  return (
+    <g transform={`rotate(${tilt} ${x + w / 2} ${y + h / 2})`}>
+      <rect x={x} y={y} width={w} height={h} rx={w * 0.16} />
+      <line x1={x + w * 0.38} y1={y + h * 0.07} x2={x + w * 0.62} y2={y + h * 0.07} />
+    </g>
+  );
+}
+
+function NeonStory({ ar }: { ar: boolean }) {
+  return (
+    <div className="rh-story" dir={ar ? "rtl" : "ltr"}>
+      <figure className="rh-panel rh-panel-one">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <g className="rh-tube">
+            <Phone x={38} y={14} w={44} h={86} />
+            <rect x={41} y={50} width={38} height={15} rx={2} />
+            <text x={60} y={61} textAnchor="middle">48213</text>
+            <path d="M51 80 h18 M60 71 v18" />
+          </g>
+        </svg>
+        <figcaption>{ar ? "واحد يفتح غرفة" : "One opens a room"}</figcaption>
+      </figure>
+
+      <svg className="rh-arrow" viewBox="0 0 40 20" aria-hidden="true">
+        <path className="rh-tube" d={ar ? "M36 10 H6 M14 3 L5 10 L14 17" : "M4 10 H34 M26 3 L35 10 L26 17"} />
+      </svg>
+
+      <figure className="rh-panel rh-panel-all">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <g className="rh-tube">
+            <Phone x={8} y={30} w={30} h={58} tilt={-14} />
+            <Phone x={45} y={20} w={30} h={58} />
+            <Phone x={82} y={30} w={30} h={58} tilt={14} />
+            <path className="rh-dim" d="M23 52 l3 3 l6 -7 M56 44 l3 3 l6 -7 M95 52 l3 3 l6 -7" />
+          </g>
+        </svg>
+        <figcaption>{ar ? "والباقي يدخلون ببلاش" : "Everyone else joins free"}</figcaption>
+      </figure>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -490,7 +537,6 @@ export default function RooftopHome() {
     () => window.matchMedia(motionPreference).matches,
   );
   const t = (en: string, arabic: string) => (ar ? arabic : en);
-  const lowestPrice = Math.min(...HOSTING_PACKAGES.map((pack) => pack.price));
 
   useEffect(() => {
     const preference = window.matchMedia(motionPreference);
@@ -573,22 +619,28 @@ export default function RooftopHome() {
       <main>
         <h1 className="sr-only">دور دور</h1>
 
-        <div className="rh-stage">
-          <div className="rh-sky" aria-hidden="true" />
+        <div className="rh-first">
           <img
-            className="rh-sign"
-            src="/images/hero-city.jpg"
-            width={1080}
-            height={974}
+            className="rh-logo"
+            src="/images/logo-neon.webp"
+            width={400}
+            height={376}
             fetchPriority="high"
-            alt={t(
-              "Dor Dor neon sign above the city at night",
-              "لافتة دور دور المضيئة فوق المدينة ليلاً",
-            )}
+            alt={t("Dor Dor", "دور دور")}
           />
+
+          <NeonStory ar={ar} />
+
+          <nav className="rh-cta" aria-label={t("Play", "اللعب")}>
+            <Link className="rh-open" href="/host">
+              {t("Open a room", "افتح غرفة")}
+            </Link>
+            <Link className="rh-code" href="/join">
+              {t("I have a code", "عندي كود")}
+            </Link>
+          </nav>
         </div>
 
-        <div className="rh-first">
         <section className="rh-deck" aria-labelledby="rh-games">
           <h2 id="rh-games" className="sr-only">
             {t("Games", "الألعاب")}
@@ -624,21 +676,6 @@ export default function RooftopHome() {
             })}
           </div>
         </section>
-
-        <nav className="rh-actions" aria-label={t("Play", "اللعب")}>
-          <Link className="rh-slant rh-pink rh-play" href="/host">
-            <span>
-              {t("Host a game", "استضف لعبة")}
-              <small>
-                {t(`from ${lowestPrice} KD`, `من ${lowestPrice} د.ك`)}
-              </small>
-            </span>
-          </Link>
-          <Link className="rh-slant rh-violet rh-login" href="/join">
-            <span>{t("Join a room", "انضم لغرفة")}</span>
-          </Link>
-        </nav>
-        </div>
 
         <section className="rh-passes" aria-labelledby="rh-passes-title">
           <h2 id="rh-passes-title">
