@@ -489,8 +489,8 @@ export default function RooftopHome() {
   const [paused, setPaused] = useState(
     () => window.matchMedia(motionPreference).matches,
   );
-  const [docked, setDocked] = useState(false);
   const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const lowestPrice = Math.min(...HOSTING_PACKAGES.map((pack) => pack.price));
 
   useEffect(() => {
     const preference = window.matchMedia(motionPreference);
@@ -505,22 +505,6 @@ export default function RooftopHome() {
     return startRain(canvas.current);
   }, [paused]);
 
-  useEffect(() => {
-    const update = () => {
-      const root = document.documentElement;
-      setDocked(
-        window.scrollY > 24 || root.scrollHeight <= window.innerHeight + 40,
-      );
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-
   const deck = games.filter(
     (game) =>
       game.status === "active" &&
@@ -533,7 +517,7 @@ export default function RooftopHome() {
     ? t("Resume rain", "تشغيل المطر")
     : t("Pause rain", "إيقاف المطر");
 
-  const className = ["rh", paused ? "rh-still" : "", docked ? "rh-docked" : ""]
+  const className = ["rh", paused ? "rh-still" : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -563,14 +547,27 @@ export default function RooftopHome() {
             </svg>
           </span>
         </button>
-        <button
-          className="rh-slant rh-violet rh-lang"
-          type="button"
-          aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
-          onClick={toggleLanguage}
-        >
-          <span lang={ar ? "en" : "ar"}>{ar ? "EN" : "ع"}</span>
-        </button>
+        <div className="rh-top-end">
+          <Link
+            className="rh-slant rh-violet rh-account"
+            href="/account"
+            aria-label={account.data ? t("My account", "حسابي") : t("Log in", "تسجيل الدخول")}
+          >
+            <span>
+              {account.data
+                ? account.data.fullName.trim().charAt(0).toUpperCase() || t("Me", "أنا")
+                : t("Log in", "دخول")}
+            </span>
+          </Link>
+          <button
+            className="rh-slant rh-violet rh-lang"
+            type="button"
+            aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}
+            onClick={toggleLanguage}
+          >
+            <span lang={ar ? "en" : "ar"}>{ar ? "EN" : "ع"}</span>
+          </button>
+        </div>
       </header>
 
       <main>
@@ -627,6 +624,20 @@ export default function RooftopHome() {
           </div>
         </section>
 
+        <nav className="rh-actions" aria-label={t("Play", "اللعب")}>
+          <Link className="rh-slant rh-pink rh-play" href="/host">
+            <span>
+              {t("Host a game", "استضف لعبة")}
+              <small>
+                {t(`from ${lowestPrice} KD`, `من ${lowestPrice} د.ك`)}
+              </small>
+            </span>
+          </Link>
+          <Link className="rh-slant rh-violet rh-login" href="/join">
+            <span>{t("Join a room", "انضم لغرفة")}</span>
+          </Link>
+        </nav>
+
         <section className="rh-passes" aria-labelledby="rh-passes-title">
           <h2 id="rh-passes-title">
             <span className="rh-slant rh-gold">
@@ -663,31 +674,8 @@ export default function RooftopHome() {
               );
             })}
           </div>
-          <Link className="rh-join" href="/join">
-            <span>{t("Join a room", "انضم إلى غرفة")}</span>
-          </Link>
         </section>
       </main>
-
-      <nav
-        className="rh-dock"
-        aria-label={t("Play", "اللعب")}
-        inert={!docked}
-      >
-        <Link className="rh-slant rh-pink rh-play" href="/host">
-          <span>{t("Start playing", "ابدأ اللعب")}</span>
-        </Link>
-        <Link className="rh-slant rh-violet rh-login" href="/account">
-          {account.data ? (
-            <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-white/20">
-                {account.data.fullName.trim().charAt(0).toUpperCase()}
-              </span>
-              {t("My account", "حسابي")}
-            </span>
-          ) : <span>{account.isPending ? t("Account", "الحساب") : t("Log in", "تسجيل الدخول")}</span>}
-        </Link>
-      </nav>
     </div>
   );
 }
