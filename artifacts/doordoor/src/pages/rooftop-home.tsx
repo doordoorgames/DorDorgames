@@ -165,13 +165,13 @@ function startRain(canvas: HTMLCanvasElement) {
   let previous = 0;
 
   // Every 45 to 60 raindrops, one of them catches the light.
-  const nextGap = () => 45 + Math.floor(Math.random() * 16);
+  const nextGap = () => 90 + Math.floor(Math.random() * 30);
   let untilGlint = nextGap();
 
   const count = Math.round(
     Math.min(
-      170,
-      Math.max(80, (window.innerWidth * window.innerHeight) / 2400),
+      45,
+      Math.max(22, (window.innerWidth * window.innerHeight) / 9000),
     ),
   );
   const drops: Drop[] = Array.from({ length: count }, () => ({
@@ -312,8 +312,8 @@ function startRain(canvas: HTMLCanvasElement) {
       ctx.lineWidth = 0.45 + drop.depth * 1.45;
       ctx.strokeStyle =
         drop.glintAt !== null
-          ? `rgba(255,214,250,${0.35 + drop.depth * 0.55})`
-          : `rgba(190,150,255,${0.12 + drop.depth * 0.45})`;
+          ? `rgba(255,214,250,${0.2 + drop.depth * 0.35})`
+          : `rgba(190,150,255,${0.06 + drop.depth * 0.22})`;
       ctx.stroke();
     }
 
@@ -490,17 +490,37 @@ function Phone({ x, y, w, h, tilt = 0 }: { x: number; y: number; w: number; h: n
   );
 }
 
+function OneShapes() {
+  return (
+    <>
+      <Phone x={38} y={14} w={44} h={86} />
+      <rect x={41} y={50} width={38} height={15} rx={2} />
+      <text x={60} y={61} textAnchor="middle">48213</text>
+      <path d="M51 80 h18 M60 71 v18" />
+    </>
+  );
+}
+
+function AllShapes() {
+  return (
+    <>
+      <Phone x={8} y={30} w={30} h={58} tilt={-14} />
+      <Phone x={45} y={20} w={30} h={58} />
+      <Phone x={82} y={30} w={30} h={58} tilt={14} />
+      <path d="M23 52 l3 3 l6 -7 M56 44 l3 3 l6 -7 M95 52 l3 3 l6 -7" />
+    </>
+  );
+}
+
+/* Like a ramen-shop sign: one half lights while the other goes dark,
+   but the dark tubes stay visible, then they swap. */
 function NeonStory({ ar }: { ar: boolean }) {
   return (
     <div className="rh-story" dir={ar ? "rtl" : "ltr"}>
       <figure className="rh-panel rh-panel-one">
         <svg viewBox="0 0 120 120" aria-hidden="true">
-          <g className="rh-tube">
-            <Phone x={38} y={14} w={44} h={86} />
-            <rect x={41} y={50} width={38} height={15} rx={2} />
-            <text x={60} y={61} textAnchor="middle">48213</text>
-            <path d="M51 80 h18 M60 71 v18" />
-          </g>
+          <g className="rh-tube rh-off"><OneShapes /></g>
+          <g className="rh-tube rh-on"><OneShapes /></g>
         </svg>
         <figcaption>{ar ? "واحد يفتح غرفة" : "One opens a room"}</figcaption>
       </figure>
@@ -511,12 +531,8 @@ function NeonStory({ ar }: { ar: boolean }) {
 
       <figure className="rh-panel rh-panel-all">
         <svg viewBox="0 0 120 120" aria-hidden="true">
-          <g className="rh-tube">
-            <Phone x={8} y={30} w={30} h={58} tilt={-14} />
-            <Phone x={45} y={20} w={30} h={58} />
-            <Phone x={82} y={30} w={30} h={58} tilt={14} />
-            <path className="rh-dim" d="M23 52 l3 3 l6 -7 M56 44 l3 3 l6 -7 M95 52 l3 3 l6 -7" />
-          </g>
+          <g className="rh-tube rh-off"><AllShapes /></g>
+          <g className="rh-tube rh-on"><AllShapes /></g>
         </svg>
         <figcaption>{ar ? "والباقي يدخلون ببلاش" : "Everyone else joins free"}</figcaption>
       </figure>

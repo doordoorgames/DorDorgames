@@ -752,39 +752,60 @@
   stroke: none;
 }
 
-.rh-panel-one .rh-tube {
+/* switched-off glass: still visible, no glow */
+.rh-off {
+  stroke: #3b3352;
+}
+
+.rh-off text {
+  fill: #3b3352;
+}
+
+.rh-panel-one .rh-on {
   stroke: #7ff3ff;
   filter: drop-shadow(0 0 2px #7ff3ff) drop-shadow(0 0 7px rgba(60, 220, 255, 0.75));
 }
 
-.rh-panel-one .rh-tube text {
+.rh-panel-one .rh-on text {
   fill: #e8fdff;
 }
 
-.rh-panel-all .rh-tube {
+.rh-panel-all .rh-on {
   stroke: #ffd84a;
   filter: drop-shadow(0 0 2px #ffd84a) drop-shadow(0 0 7px rgba(255, 190, 40, 0.75));
 }
 
-.rh-panel-all .rh-dim {
-  stroke: #fff3c2;
+/* left and right take turns: 3s each, with a little stutter as a tube comes on */
+.rh-panel-one .rh-on,
+.rh-panel-one figcaption {
+  animation: rh-turn 6s linear infinite;
 }
 
-/* a tired tube: each sign stutters now and then, but is always readable */
-.rh-panel-one .rh-tube {
-  animation: rh-stutter 7s 2s steps(1) infinite;
+.rh-panel-all .rh-on,
+.rh-panel-all figcaption {
+  animation: rh-turn 6s -3s linear infinite;
 }
 
-.rh-panel-all .rh-tube {
-  animation: rh-stutter 9s 4.5s steps(1) infinite;
+@keyframes rh-turn {
+  0% { opacity: 0; }
+  2% { opacity: 1; }
+  3.5% { opacity: 0.25; }
+  5% { opacity: 1; }
+  49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
-@keyframes rh-stutter {
-  0%, 100% { opacity: 1; }
-  92% { opacity: 0.55; }
-  93% { opacity: 1; }
-  95% { opacity: 0.7; }
-  96% { opacity: 1; }
+.rh-panel figcaption {
+  animation-name: rh-turn-text;
+}
+
+@keyframes rh-turn-text {
+  0% { opacity: 0.35; }
+  2% { opacity: 1; }
+  3.5% { opacity: 0.5; }
+  5% { opacity: 1; }
+  49.9% { opacity: 1; }
+  50%, 100% { opacity: 0.35; }
 }
 
 .rh-arrow {
@@ -794,7 +815,8 @@
 
 .rh-arrow .rh-tube {
   stroke: #ff5fd2;
-  filter: drop-shadow(0 0 5px rgba(255, 60, 200, 0.8));
+  opacity: 0.8;
+  filter: drop-shadow(0 0 4px rgba(255, 60, 200, 0.6));
 }
 
 .rh-panel figcaption {
@@ -878,14 +900,16 @@
   display: none;
 }
 
-.rh-still .rh-logo,
-.rh-still .rh-tube {
+.rh-still .rh-logo {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rh-logo,
-  .rh-tube {
+  .rh-logo {
+    animation: none;
+  }
+  .rh-on,
+  .rh-panel figcaption {
     animation: none;
   }
 }
