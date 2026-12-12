@@ -656,3 +656,105 @@
     min-height: 72px;
   }
 }
+
+/* ---------- first screen: everything important without scrolling ---------- */
+
+.rh {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.rh-top-end {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.rh-account {
+  min-width: 54px;
+  padding: 0 14px;
+}
+
+.rh-account span {
+  padding-top: 3px;
+  font: 400 1rem/1 var(--game);
+  text-shadow: 1px 1px 0 rgba(18, 3, 31, 0.8);
+}
+
+.rh-stage {
+  padding-top: calc(44px + max(12px, env(safe-area-inset-top)));
+}
+
+.rh-sign {
+  width: auto;
+  max-width: 100%;
+  height: clamp(170px, 30svh, 320px);
+  object-fit: contain;
+}
+
+.rh-deck {
+  margin-top: -18px;
+}
+
+.rh-cards {
+  flex-wrap: nowrap;
+  max-width: 560px;
+}
+
+.rh-card {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 1%;
+}
+
+.rh-card:nth-child(n + 4) {
+  margin-top: 0;
+}
+
+.rh-actions {
+  position: relative;
+  z-index: 7;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 14px;
+  max-width: 560px;
+  margin: 22px auto 0;
+  padding: 0 18px;
+}
+
+.rh-actions .rh-play,
+.rh-actions .rh-login {
+  min-height: 62px;
+}
+
+.rh-actions .rh-play span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.rh-actions .rh-play small {
+  font: 700 0.78rem/1.2 "Noto Sans Arabic", Tahoma, sans-serif;
+  color: var(--cream);
+  text-shadow: 1px 1px 0 #6a0a45;
+}
+
+.rh-dock {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .rh-sign {
+    width: auto;
+    height: clamp(220px, 36svh, 380px);
+  }
+  .rh-deck {
+    margin-top: -28px;
+  }
+  .rh-cards {
+    max-width: 900px;
+  }
+  .rh-card {
+    flex: 0 1 160px;
+    margin: 0 6px;
+  }
+}
