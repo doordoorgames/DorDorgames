@@ -57,9 +57,11 @@
 @property --p-base { syntax: "<color>"; inherits: true; initial-value: #d9658f; }
 @property --p-hi { syntax: "<color>"; inherits: true; initial-value: #f4a3c0; }
 @property --p-lo { syntax: "<color>"; inherits: true; initial-value: #b23f6b; }
-@property --s-base { syntax: "<color>"; inherits: true; initial-value: #5e8a3a; }
-@property --s-hi { syntax: "<color>"; inherits: true; initial-value: #a3cc6e; }
-@property --s-lo { syntax: "<color>"; inherits: true; initial-value: #345a1f; }
+@property --s-base { syntax: "<color>"; inherits: true; initial-value: #133420; }
+@property --s-hi { syntax: "<color>"; inherits: true; initial-value: #2c5a36; }
+@property --s-lo { syntax: "<color>"; inherits: true; initial-value: #06160b; }
+@property --p-glow { syntax: "<color>"; inherits: true; initial-value: rgba(255, 255, 255, 0.85); }
+@property --s-glow { syntax: "<color>"; inherits: true; initial-value: rgba(255, 255, 255, 0.5); }
 @property --a-base { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
 @property --a-ink { syntax: "<color>"; inherits: true; initial-value: #3a2530; }
 
@@ -68,11 +70,13 @@
   --p-base: #d9658f;
   --p-hi: #f4a3c0;
   --p-lo: #b23f6b;
-  --s-base: #5e8a3a;
-  --s-hi: #a3cc6e;
-  --s-lo: #345a1f;
+  --s-base: #133420;
+  --s-hi: #2c5a36;
+  --s-lo: #06160b;
   --a-base: #ffffff;
   --a-ink: #3a2530;
+  --p-glow: rgba(255, 255, 255, 0.85);
+  --s-glow: rgba(255, 255, 255, 0.5);
   --gold: var(--a-base);
   transition:
     --p-base 3.5s ease-in-out,
@@ -82,31 +86,37 @@
     --s-hi 3.5s ease-in-out,
     --s-lo 3.5s ease-in-out,
     --a-base 3.5s ease-in-out,
-    --a-ink 3.5s ease-in-out;
+    --a-ink 3.5s ease-in-out,
+    --p-glow 3.5s ease-in-out,
+    --s-glow 3.5s ease-in-out;
 }
 
-/* sunset: sunset orange, dark maroon, creamy white */
 .rh[data-scene="1"] {
-  --p-base: #ee8240;
-  --p-hi: #ffc28e;
-  --p-lo: #c2531f;
-  --s-base: #7c1f3e;
-  --s-hi: #b8506e;
-  --s-lo: #4a0d24;
+  /* sunset: pink and deep maroon, creamy white */
+  --p-base: #dc6a8e;
+  --p-hi: #f6a6bd;
+  --p-lo: #a3365a;
+  --s-base: #3d0819;
+  --s-hi: #662036;
+  --s-lo: #1f020b;
   --a-base: #fff4e3;
   --a-ink: #5a1a2e;
+  --p-glow: rgba(255, 255, 255, 0.85);
+  --s-glow: rgba(255, 255, 255, 0.45);
 }
 
-/* night: night-sky navy, lantern orange, light sakura pink */
 .rh[data-scene="2"] {
-  --p-base: #16308f;
-  --p-hi: #4467d6;
-  --p-lo: #0a1752;
-  --s-base: #ee8a2c;
-  --s-hi: #ffc373;
-  --s-lo: #b9550f;
+  /* night: very dark blue and a much lighter blue, light sakura pink */
+  --p-base: #06103a;
+  --p-hi: #18296a;
+  --p-lo: #02061f;
+  --s-base: #4d7fdc;
+  --s-hi: #9cc0ff;
+  --s-lo: #23479e;
   --a-base: #ffdde9;
   --a-ink: #2a1440;
+  --p-glow: rgba(255, 255, 255, 0.45);
+  --s-glow: rgba(255, 255, 255, 0.85);
 }
 
 /* ---------- the one button language: slanted, soft blurred light inside ---------- */
@@ -161,7 +171,7 @@
   --base: var(--p-base);
   --shade: color-mix(in srgb, var(--p-lo) 75%, transparent);
   --mesh:
-    radial-gradient(38% 60% at 22% 10%, rgba(255, 255, 255, 0.7), transparent 70%),
+    radial-gradient(60% 95% at 14% 4%, var(--p-glow), transparent 72%),
     radial-gradient(50% 80% at 50% 108%, var(--p-lo), transparent 72%),
     linear-gradient(180deg, var(--p-hi), var(--p-base));
   color: #fff;
@@ -171,7 +181,7 @@
   --base: var(--s-base);
   --shade: color-mix(in srgb, var(--s-lo) 80%, transparent);
   --mesh:
-    radial-gradient(38% 60% at 22% 8%, rgba(255, 255, 255, 0.45), transparent 70%),
+    radial-gradient(60% 95% at 14% 4%, var(--s-glow), transparent 72%),
     radial-gradient(55% 85% at 40% 110%, var(--s-lo), transparent 72%),
     linear-gradient(180deg, var(--s-hi), var(--s-base));
   color: #fff;
@@ -582,11 +592,6 @@
 }
 
 .rh-price small {
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-
-.rh[lang="en"] .rh-price small {
   font: 400 1.6rem/1 var(--game);
 }
 
