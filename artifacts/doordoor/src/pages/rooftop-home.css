@@ -52,6 +52,63 @@
 }
 
 
+/* ---------- button colours follow the time of day and blend with it ---------- */
+
+@property --p-base { syntax: "<color>"; inherits: true; initial-value: #d9658f; }
+@property --p-hi { syntax: "<color>"; inherits: true; initial-value: #f4a3c0; }
+@property --p-lo { syntax: "<color>"; inherits: true; initial-value: #b23f6b; }
+@property --s-base { syntax: "<color>"; inherits: true; initial-value: #5e8a3a; }
+@property --s-hi { syntax: "<color>"; inherits: true; initial-value: #a3cc6e; }
+@property --s-lo { syntax: "<color>"; inherits: true; initial-value: #345a1f; }
+@property --a-base { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --a-ink { syntax: "<color>"; inherits: true; initial-value: #3a2530; }
+
+.rh {
+  /* morning: sakura pink, leafy green, stark white */
+  --p-base: #d9658f;
+  --p-hi: #f4a3c0;
+  --p-lo: #b23f6b;
+  --s-base: #5e8a3a;
+  --s-hi: #a3cc6e;
+  --s-lo: #345a1f;
+  --a-base: #ffffff;
+  --a-ink: #3a2530;
+  --gold: var(--a-base);
+  transition:
+    --p-base 3.5s ease-in-out,
+    --p-hi 3.5s ease-in-out,
+    --p-lo 3.5s ease-in-out,
+    --s-base 3.5s ease-in-out,
+    --s-hi 3.5s ease-in-out,
+    --s-lo 3.5s ease-in-out,
+    --a-base 3.5s ease-in-out,
+    --a-ink 3.5s ease-in-out;
+}
+
+/* sunset: sunset orange, dark maroon, creamy white */
+.rh[data-scene="1"] {
+  --p-base: #ee8240;
+  --p-hi: #ffc28e;
+  --p-lo: #c2531f;
+  --s-base: #7c1f3e;
+  --s-hi: #b8506e;
+  --s-lo: #4a0d24;
+  --a-base: #fff4e3;
+  --a-ink: #5a1a2e;
+}
+
+/* night: night-sky navy, lantern orange, light sakura pink */
+.rh[data-scene="2"] {
+  --p-base: #16308f;
+  --p-hi: #4467d6;
+  --p-lo: #0a1752;
+  --s-base: #ee8a2c;
+  --s-hi: #ffc373;
+  --s-lo: #b9550f;
+  --a-base: #ffdde9;
+  --a-ink: #2a1440;
+}
+
 /* ---------- the one button language: slanted, soft blurred light inside ---------- */
 
 .rh-slant {
@@ -101,33 +158,32 @@
 }
 
 .rh-pink {
-  --base: #ff3ea5;
-  --shade: rgba(255, 62, 165, 0.7);
+  --base: var(--p-base);
+  --shade: color-mix(in srgb, var(--p-lo) 75%, transparent);
   --mesh:
-    radial-gradient(38% 60% at 22% 10%, rgba(255, 255, 255, 0.9), transparent 70%),
-    radial-gradient(42% 75% at 84% 90%, #7a2cff, transparent 72%),
-    radial-gradient(50% 80% at 50% 108%, #ff1f6e, transparent 72%),
-    linear-gradient(180deg, #ff88cd, #ff3ea5);
+    radial-gradient(38% 60% at 22% 10%, rgba(255, 255, 255, 0.7), transparent 70%),
+    radial-gradient(50% 80% at 50% 108%, var(--p-lo), transparent 72%),
+    linear-gradient(180deg, var(--p-hi), var(--p-base));
+  color: #fff;
 }
 
 .rh-violet {
-  --base: #4a24c4;
-  --shade: rgba(40, 10, 120, 0.85);
+  --base: var(--s-base);
+  --shade: color-mix(in srgb, var(--s-lo) 80%, transparent);
   --mesh:
-    radial-gradient(38% 60% at 22% 8%, rgba(255, 255, 255, 0.5), transparent 70%),
-    radial-gradient(42% 75% at 86% 94%, rgba(255, 62, 165, 0.6), transparent 72%),
-    radial-gradient(55% 85% at 40% 110%, #1e0a66, transparent 72%),
-    linear-gradient(180deg, #7048f2, #3b1ab0);
+    radial-gradient(38% 60% at 22% 8%, rgba(255, 255, 255, 0.45), transparent 70%),
+    radial-gradient(55% 85% at 40% 110%, var(--s-lo), transparent 72%),
+    linear-gradient(180deg, var(--s-hi), var(--s-base));
+  color: #fff;
 }
 
 .rh-gold {
-  --base: #ffd23f;
-  --shade: rgba(255, 180, 30, 0.45);
+  --base: var(--a-base);
+  --shade: color-mix(in srgb, var(--a-ink) 35%, transparent);
   --mesh:
     radial-gradient(45% 70% at 25% 6%, rgba(255, 255, 255, 0.95), transparent 70%),
-    radial-gradient(45% 85% at 86% 100%, #ffa51a, transparent 72%),
-    linear-gradient(180deg, #fff3b0, #ffd23f);
-  color: #2a0a3d;
+    linear-gradient(180deg, #fff, var(--a-base));
+  color: var(--a-ink);
 }
 
 /* ---------- header ---------- */
@@ -498,12 +554,12 @@
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.3;
-  color: rgba(255, 246, 207, 0.85);
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .rh-pack-hours {
   font: 400 1.4rem/1.15 var(--game);
-  color: var(--cream);
+  color: #fff;
   text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.6);
 }
 
@@ -608,13 +664,130 @@
 .rh-play span {
   padding-top: 4px;
   font: 400 1.45rem/1 var(--game);
-  text-shadow: 2px 2px 0 #6a0a45;
+  text-shadow: 2px 2px 0 var(--p-lo);
 }
 
 .rh-login span {
   padding-top: 4px;
   font: 400 1.1rem/1 var(--game);
   text-shadow: 2px 2px 0 rgba(18, 3, 31, 0.8);
+}
+
+/* ---------- game synopsis: card grows, poster with headline and text beside it ---------- */
+
+.rh-card.is-picked {
+  z-index: 4;
+  rotate: 0deg;
+  scale: 1.18;
+  transition:
+    rotate 0.25s,
+    scale 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.rh-sheet {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 6, 24, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: rh-fade 0.25s ease-out both;
+}
+
+.rh-sheet-body {
+  position: relative;
+  display: flex;
+  direction: ltr;
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 680px);
+}
+
+.rh-sheet-poster {
+  flex: 0 0 42%;
+  width: 42%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  object-position: center top;
+  box-shadow:
+    0 24px 40px -12px rgba(0, 0, 0, 0.7),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  animation: rh-grow 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.rh-sheet-copy {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  animation: rh-slide 0.4s 0.15s ease-out both;
+}
+
+.rh-sheet-copy h2 {
+  margin: 0;
+  font: 400 clamp(1.5rem, 6vw, 2.4rem)/1.15 var(--game);
+  color: #fff;
+  text-shadow: 2px 2px 0 rgba(10, 4, 24, 0.75);
+}
+
+.rh-sheet-copy p {
+  margin: 0;
+  font-size: clamp(0.92rem, 3.6vw, 1.1rem);
+  line-height: 1.55;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(10, 4, 24, 0.8);
+}
+
+.rh-sheet-play {
+  min-width: 120px;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 0 22px;
+}
+
+.rh-sheet-play span {
+  padding-top: 4px;
+  font: 400 1.3rem/1 var(--game);
+  text-shadow: 2px 2px 0 var(--p-lo);
+}
+
+.rh-sheet-close {
+  position: absolute;
+  top: -52px;
+  right: -4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: 400 2rem/1 var(--game);
+  text-shadow: 2px 2px 0 rgba(10, 4, 24, 0.8);
+  cursor: pointer;
+}
+
+@keyframes rh-fade {
+  from { opacity: 0; }
+}
+
+@keyframes rh-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes rh-slide {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
 }
 
 /* ---------- paused / reduced motion ---------- */
@@ -636,6 +809,11 @@
   .rh-dock,
   .rh-slant {
     transition: none;
+  }
+  .rh-sheet,
+  .rh-sheet-poster,
+  .rh-sheet-copy {
+    animation: none;
   }
 }
 

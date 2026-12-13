@@ -35,9 +35,16 @@ const scenes = [
   "/images/bg/scene-night.webp",
 ];
 
-function SlidingScene() {
+function SlidingScene({
+  scene,
+  onNext,
+}: {
+  scene: number;
+  onNext: () => void;
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [scene, setScene] = useState(0);
+  const nextRef = useRef(onNext);
+  nextRef.current = onNext;
 
   useEffect(() => {
     const track = trackRef.current;
@@ -72,7 +79,7 @@ function SlidingScene() {
           x = Math.min(Math.max(x, 0), travel);
           dir = x >= travel ? -1 : 1;
           holdUntil = now + BLEND;
-          setScene((current) => (current + 1) % scenes.length);
+          nextRef.current();
         }
       }
       track.style.transform = `translate3d(${-x}px,0,0)`;
@@ -108,6 +115,46 @@ function SlidingScene() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Game synopses shown when a card is tapped                           */
+/* ------------------------------------------------------------------ */
+
+const synopses: Record<
+  string,
+  { title: string; titleAr: string; text: string; textAr: string }
+> = {
+  tfadhloon: {
+    title: "Would You Rather",
+    titleAr: "لعبة تفضلون",
+    text: "One player makes a choice, everyone else guesses what they picked. Know your friends best and score the most points.",
+    textAr: "لاعب واحد يختار، والباقي يخمنون شنو اختار. اللي يعرف ربعه أكثر، يجمع نقاط أكثر.",
+  },
+  forehead: {
+    title: "What's Your Word?",
+    titleAr: "شنو كلمتك؟",
+    text: "Everyone can see your word except you. Ask yes or no questions across tons of fun categories and work out what it is.",
+    textAr: "الكل يشوف كلمتك إلا أنت. اسأل أسئلة جوابها نعم أو لا من فئات وايد ممتعة، واكتشف شنو كلمتك.",
+  },
+  guessthecharacter: {
+    title: "One Character. Who Is It?",
+    titleAr: "شخصية وحدة… منو هي؟",
+    text: "The hints start vague and get easier along the way. Can you name the character before everyone else?",
+    textAr: "التلميحات تبدأ غامضة وتسهل شوي شوي. تقدر تعرف الشخصية قبل الكل؟",
+  },
+  spy: {
+    title: "The Secret Spy",
+    titleAr: "الجاسوس السري",
+    text: "You all get the same secret word, except one of you: the spy. Find the spy before they work out the word.",
+    textAr: "كلكم تعرفون الكلمة السرية إلا واحد… الجاسوس. اكشفوه قبل لا يعرف الكلمة.",
+  },
+  charades: {
+    title: "Classic Charades",
+    titleAr: "لعبة بدون كلام التقليدية",
+    text: "Act it out, no talking allowed. Get your friends to guess the word and score points.",
+    textAr: "مثّل الكلمة بدون ولا كلمة، وخلّ ربعك يخمنونها وتجمعون النقاط.",
+  },
+};
+
+/* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -116,6 +163,18 @@ export default function RooftopHome() {
   const { ar, toggleLanguage } = useSiteLanguage();
   const { games } = useLiveGames();
   const [docked, setDocked] = useState(false);
+  const [scene, setScene] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const t = (en: string, arabic: string) => (ar ? arabic : en);
 
   useEffect(() => {
@@ -146,14 +205,20 @@ export default function RooftopHome() {
       Boolean(game.imageUrl),
   );
 
+  const openGame = deck.find((game) => game.id === open);
+  const openInfo = open ? synopses[open] : undefined;
+
   const className = ["rh", docked ? "rh-docked" : ""]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <div className={className} lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
+    <div className={className} data-scene={scene} lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
       <div className="rh-backdrop" aria-hidden="true">
-        <SlidingScene />
+        <SlidingScene
+          scene={scene}
+          onNext={() => setScene((current) => (current + 1) % scenes.length)}
+        />
         <img className="rh-bg-logo rh-bg-top" src="/images/logo-white.webp" width={400} height={376} alt="" fetchPriority="high" />
       </div>
 
@@ -189,10 +254,20 @@ export default function RooftopHome() {
               return (
                 <a
                   key={game.id}
-                  className="rh-card"
+                  className={picked === game.id ? "rh-card is-picked" : "rh-card"}
                   href={game.externalUrl || game.route}
                   aria-label={ar ? game.titleAr : game.title}
+                  aria-haspopup={synopses[game.id] ? "dialog" : undefined}
                   style={style}
+                  onClick={(event) => {
+                    if (!synopses[game.id]) return;
+                    event.preventDefault();
+                    setPicked(game.id);
+                    window.setTimeout(() => {
+                      setPicked(null);
+                      setOpen(game.id);
+                    }, 260);
+                  }}
                 >
                   <span className="rh-card-face">
                     <img
@@ -216,9 +291,9 @@ export default function RooftopHome() {
             </span>
           </h2>
           <div className="rh-packs">
-            {HOSTING_PACKAGES.map((pack) => {
+            {HOSTING_PACKAGES.map((pack, index) => {
               const hours = (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
-              const tone = pack.id === "game-night" ? "rh-pink" : "rh-violet";
+              const tone = index % 2 === 0 ? "rh-violet" : "rh-pink";
               return (
                 <Link
                   key={pack.id}
@@ -250,6 +325,48 @@ export default function RooftopHome() {
           </Link>
         </section>
       </main>
+
+      {openGame && openInfo ? (
+        <div
+          className="rh-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rh-sheet-title"
+          onClick={() => setOpen(null)}
+        >
+          <div className="rh-sheet-body" onClick={(event) => event.stopPropagation()}>
+            <img
+              className="rh-sheet-poster"
+              src={
+                openGame.imageUrl
+                  ? (posterThumbs[openGame.imageUrl] ?? openGame.imageUrl)
+                  : ""
+              }
+              alt=""
+              width={480}
+              height={720}
+            />
+            <div className="rh-sheet-copy" lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
+              <h2 id="rh-sheet-title">{ar ? openInfo.titleAr : openInfo.title}</h2>
+              <p>{ar ? openInfo.textAr : openInfo.text}</p>
+              <a
+                className="rh-slant rh-pink rh-sheet-play"
+                href={openGame.externalUrl || openGame.route}
+              >
+                <span>{t("Play", "العب")}</span>
+              </a>
+            </div>
+            <button
+              type="button"
+              className="rh-sheet-close"
+              aria-label={t("Close", "إغلاق")}
+              onClick={() => setOpen(null)}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <nav
         className="rh-dock"
