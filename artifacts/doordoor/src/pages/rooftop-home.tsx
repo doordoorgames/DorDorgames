@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
@@ -22,6 +22,89 @@ function hoursLabel(hours: number, ar: boolean) {
   if (hours === 2) return "ساعتين";
   if (hours <= 10) return `${hours} ساعات`;
   return `${hours} ساعة`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sliding background: pans left to right and back, and blends to the */
+/* next time of day each time it reaches an end.                       */
+/* ------------------------------------------------------------------ */
+
+const scenes = [
+  "/images/bg/scene-day.webp",
+  "/images/bg/scene-sunset.webp",
+  "/images/bg/scene-night.webp",
+];
+
+function SlidingScene() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [scene, setScene] = useState(0);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const SPEED = 28; // px per second
+    const ZOOM = 1.3; // extra width so wide screens still have room to pan
+    const BLEND = 3500; // ms paused at each end while the time of day blends
+    let travel = 0;
+    let x = 0;
+    let dir = 1;
+    let holdUntil = 0;
+    let last = performance.now();
+    let frame = 0;
+
+    const size = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const s = Math.max(vh / 1080, (vw * ZOOM) / 1920);
+      track.style.width = `${1920 * s}px`;
+      track.style.height = `${1080 * s}px`;
+      track.style.top = `${(vh - 1080 * s) / 2}px`;
+      travel = Math.max(0, 1920 * s - vw);
+      x = Math.min(x, travel);
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (now >= holdUntil) {
+        x += dir * SPEED * dt;
+        if (x >= travel || x <= 0) {
+          x = Math.min(Math.max(x, 0), travel);
+          dir = x >= travel ? -1 : 1;
+          holdUntil = now + BLEND;
+          setScene((current) => (current + 1) % scenes.length);
+        }
+      }
+      track.style.transform = `translate3d(${-x}px,0,0)`;
+      frame = requestAnimationFrame(tick);
+    };
+
+    size();
+    window.addEventListener("resize", size);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", size);
+    };
+  }, []);
+
+  return (
+    <div className="rh-photo">
+      <div className="rh-scene-track" ref={trackRef}>
+        {scenes.map((src, index) => (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            width={1920}
+            height={1080}
+            className={index === scene ? "rh-scene is-on" : "rh-scene"}
+            fetchPriority={index === 0 ? "high" : "low"}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -70,8 +153,8 @@ export default function RooftopHome() {
   return (
     <div className={className} lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
       <div className="rh-backdrop" aria-hidden="true">
-        <div className="rh-photo" />
-        <img className="rh-bg-logo rh-bg-top" src="/images/logo-neon.webp" width={400} height={376} alt="" fetchPriority="high" />
+        <SlidingScene />
+        <img className="rh-bg-logo rh-bg-top" src="/images/logo-white.webp" width={400} height={376} alt="" fetchPriority="high" />
       </div>
 
       <header className="rh-top">
