@@ -1,5 +1,7 @@
 import { SiteLanguageProvider } from "@/components/site-language";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { useEffect } from "react";
+import { applyStoredScene } from "@/time-of-day";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -38,6 +40,10 @@ const queryClient = new QueryClient({
 });
 
 function Router() {
+  const [location] = useLocation();
+  useEffect(() => {
+    applyStoredScene();
+  }, [location]);
   return (
     <AnimatePresence mode="wait">
       <Switch>

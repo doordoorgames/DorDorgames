@@ -4,6 +4,7 @@ import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
 import { HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
+import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
 
 // Light, phone-sized copies of the posters. Unknown posters fall back to the original file.
@@ -168,6 +169,10 @@ export default function RooftopHome() {
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
+    saveScene(scene);
+  }, [scene]);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(null);
@@ -223,6 +228,13 @@ export default function RooftopHome() {
       </div>
 
       <header className="rh-top">
+        <img
+          className="rh-top-logo"
+          src="/images/logo-white-small.webp"
+          width={374}
+          height={350}
+          alt=""
+        />
         <button
           className="rh-slant rh-violet rh-lang"
           type="button"

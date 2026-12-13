@@ -209,6 +209,17 @@
   direction: ltr;
 }
 
+.rh-top-logo {
+  position: absolute;
+  left: 50%;
+  top: max(8px, calc(env(safe-area-inset-top) - 4px));
+  width: auto;
+  height: 46px;
+  translate: -50% 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px rgba(20, 10, 40, 0.45));
+}
+
 .rh-top .rh-slant {
   height: 36px;
   box-shadow:
