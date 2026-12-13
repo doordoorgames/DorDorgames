@@ -250,8 +250,7 @@
 }
 
 .rh-bg-bottom {
-  bottom: calc(-12% + env(safe-area-inset-bottom));
-  rotate: 180deg;
+  bottom: calc(40px + env(safe-area-inset-bottom));
   opacity: 0.9;
 }
 
