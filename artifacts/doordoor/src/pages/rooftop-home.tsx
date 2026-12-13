@@ -72,7 +72,6 @@ export default function RooftopHome() {
       <div className="rh-backdrop" aria-hidden="true">
         <div className="rh-photo" />
         <img className="rh-bg-logo rh-bg-top" src="/images/logo-neon.webp" width={400} height={376} alt="" fetchPriority="high" />
-        <img className="rh-bg-logo rh-bg-bottom" src="/images/logo-neon.webp" width={400} height={376} alt="" />
       </div>
 
       <header className="rh-top">
