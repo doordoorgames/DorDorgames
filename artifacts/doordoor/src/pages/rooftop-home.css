@@ -257,17 +257,14 @@
 .rh-bg-logo {
   position: absolute;
   left: 50%;
-  width: min(96vw, 520px);
+  width: min(64vw, 347px);
   height: auto;
   translate: -50% 0;
-  filter: drop-shadow(0 0 18px rgba(120, 20, 160, 0.7)) drop-shadow(0 0 4px rgba(60, 0, 90, 0.8));
+  mix-blend-mode: overlay;
 }
 
 .rh-bg-top {
   top: calc(44px + max(12px, env(safe-area-inset-top)));
-  animation:
-    rh-power 1.6s linear both,
-    rh-buzz 8s 1.6s linear infinite;
 }
 
 .rh-bg-bottom {
