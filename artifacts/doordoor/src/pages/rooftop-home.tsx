@@ -224,17 +224,10 @@ export default function RooftopHome() {
           scene={scene}
           onNext={() => setScene((current) => (current + 1) % scenes.length)}
         />
-        <img className="rh-bg-logo rh-bg-top" src="/images/logo-white.webp" width={400} height={376} alt="" fetchPriority="high" />
+        <img className="rh-bg-logo rh-bg-top" src="/images/logo-neon.webp" width={400} height={376} alt="" fetchPriority="high" />
       </div>
 
       <header className="rh-top">
-        <img
-          className="rh-top-logo"
-          src="/images/logo-white-small.webp"
-          width={374}
-          height={350}
-          alt=""
-        />
         <button
           className="rh-slant rh-violet rh-lang"
           type="button"
