@@ -864,3 +864,12 @@
     min-height: 72px;
   }
 }
+
+/* TEST: plain logo-pink background instead of the moving scenery */
+.rh-photo {
+  background: #f00ff6;
+}
+
+.rh-scene-track {
+  display: none;
+}
