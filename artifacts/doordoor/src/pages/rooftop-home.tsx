@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
@@ -127,19 +127,19 @@ const synopses: Record<
     title: "Would You Rather",
     titleAr: "لعبة تفضلون",
     text: "One player makes a choice, everyone else guesses what they picked. Know your friends best and score the most points.",
-    textAr: "لاعب واحد يختار، والباقي يخمنون شنو اختار. اللي يعرف ربعه أكثر، يجمع نقاط أكثر.",
+    textAr: "لاعب واحد يختار بين سيناريوهين، والباقي يخمنون شنو اختار. اللي يعرف ربعه أكثر، يجمع نقاط أكثر.",
   },
   forehead: {
     title: "What's Your Word?",
     titleAr: "شنو كلمتك؟",
     text: "Everyone can see your word except you. Ask yes or no questions across tons of fun categories and work out what it is.",
-    textAr: "الكل يشوف كلمتك إلا أنت. اسأل أسئلة جوابها نعم أو لا من فئات وايد ممتعة، واكتشف شنو كلمتك.",
+    textAr: "الكل يشوف كلمتك إلا أنت. اسأل أسئلة جوابها نعم أو لا من فئات وايد ممتعة، واعرف شنو كلمتك قبل الكل.",
   },
   guessthecharacter: {
     title: "One Character. Who Is It?",
-    titleAr: "شخصية وحدة… منو هي؟",
+    titleAr: "منو هالشخصية؟",
     text: "The hints start vague and get easier along the way. Can you name the character before everyone else?",
-    textAr: "التلميحات تبدأ غامضة وتسهل شوي شوي. تقدر تعرف الشخصية قبل الكل؟",
+    textAr: "التلميحات تبدأ غامضة وتصير أسهل شوي شوي. منو أول واحد يقدر يعرف الشخصية؟",
   },
   spy: {
     title: "The Secret Spy",
@@ -151,7 +151,7 @@ const synopses: Record<
     title: "Classic Charades",
     titleAr: "لعبة بدون كلام التقليدية",
     text: "Act it out, no talking allowed. Get your friends to guess the word and score points.",
-    textAr: "مثّل الكلمة بدون ولا كلمة، وخلّ ربعك يخمنونها وتجمعون النقاط.",
+    textAr: "مثّل الكلمة بدون ولا كلمة، وخلّ ربعك يخمنونها وجمّعوا النقاط.",
   },
 };
 
@@ -164,9 +164,11 @@ export default function RooftopHome() {
   const { ar, toggleLanguage } = useSiteLanguage();
   const { games } = useLiveGames();
   const [docked, setDocked] = useState(false);
-  const [scene, setScene] = useState(0);
+  const scene = 1;
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [joinCode, setJoinCode] = useState("");
+  const [, navigate] = useLocation();
 
   useEffect(() => {
     saveScene(scene);
@@ -220,11 +222,7 @@ export default function RooftopHome() {
   return (
     <div className={className} data-scene={scene} lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
       <div className="rh-backdrop" aria-hidden="true">
-        <SlidingScene
-          scene={scene}
-          onNext={() => setScene((current) => (current + 1) % scenes.length)}
-        />
-        <img className="rh-bg-logo rh-bg-top" src="/images/logo-neon.webp" width={400} height={376} alt="" fetchPriority="high" />
+        <div className="rh-photo" />
       </div>
 
       <header className="rh-top">
@@ -241,12 +239,17 @@ export default function RooftopHome() {
       <main>
         <h1 className="sr-only">دور دور</h1>
 
-        <div className="rh-stage" />
+        <div className="rh-stage">
+          <img className="rh-logo" src="/images/logo-neon-hd.webp" width={900} height={844} alt="دور دور" fetchPriority="high" />
+        </div>
 
         <section className="rh-deck" aria-labelledby="rh-games">
           <h2 id="rh-games" className="sr-only">
             {t("Games", "الألعاب")}
           </h2>
+          <p className="rh-tap-hint">
+            {t("Tap a game to see how it's played", "اضغط على أي لعبة وتعرف شلون تنلعب")}
+          </p>
           <div className="rh-cards">
             {deck.map((game, index) => {
               const poster = game.imageUrl
@@ -289,6 +292,23 @@ export default function RooftopHome() {
           </div>
         </section>
 
+        <section className="rh-how" aria-label={t("How it works", "شلون تشتغل")}>
+          <ol>
+            <li>
+              <b>1</b>
+              <span>{t("The host buys a package and opens a room", "المضيف يشتري باقة ويفتح غرفة")}</span>
+            </li>
+            <li>
+              <b>2</b>
+              <span>{t("Friends join with the code on their own phones", "الربع يدخلون بالكود من جوالاتهم")}</span>
+            </li>
+            <li>
+              <b>3</b>
+              <span>{t("Only the host pays. Guests play free", "بس المضيف يدفع، والضيوف يلعبون مجاناً")}</span>
+            </li>
+          </ol>
+        </section>
+
         <section className="rh-passes" aria-labelledby="rh-passes-title">
           <h2 id="rh-passes-title">
             <span className="rh-slant rh-gold">
@@ -313,6 +333,14 @@ export default function RooftopHome() {
                       <strong className="rh-pack-hours">
                         {hoursLabel(hours, ar)}
                       </strong>
+                      {pack.bonus > 0 ? (
+                        <span className="rh-pack-bonus">
+                          {t(
+                            `includes ${hoursLabel(pack.bonus * HOURS_PER_BLOCK, false)} free`,
+                            `منها ${hoursLabel(pack.bonus * HOURS_PER_BLOCK, true)} هدية`,
+                          )}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="rh-slant rh-gold rh-price">
                       <span>
@@ -325,9 +353,30 @@ export default function RooftopHome() {
               );
             })}
           </div>
-          <Link className="rh-join" href="/join">
-            <span>{t("Join a room", "انضم إلى غرفة")}</span>
-          </Link>
+          <form
+            className="rh-joinform"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const code = joinCode.trim();
+              navigate(code ? `/join/${code}` : "/join");
+            }}
+          >
+            <label htmlFor="rh-code">{t("Got a room code?", "عندك كود غرفة؟")}</label>
+            <div className="rh-joinrow">
+              <input
+                id="rh-code"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                placeholder={t("Room code", "كود الغرفة")}
+                value={joinCode}
+                onChange={(event) => setJoinCode(event.target.value.replace(/\D/g, ""))}
+              />
+              <button type="submit" className="rh-slant rh-pink">
+                <span>{t("Join", "ادخل")}</span>
+              </button>
+            </div>
+          </form>
         </section>
       </main>
 
@@ -379,7 +428,7 @@ export default function RooftopHome() {
         inert={!docked}
       >
         <Link className="rh-slant rh-pink rh-play" href="/host">
-          <span>{t("Start playing", "ابدأ اللعب")}</span>
+          <span>{t("Open a room", "افتح غرفة")}</span>
         </Link>
         <Link className="rh-slant rh-violet rh-login" href="/account">
           {account.data ? (

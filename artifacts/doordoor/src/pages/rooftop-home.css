@@ -865,24 +865,170 @@
   }
 }
 
-/* TEST: plain logo-pink background instead of the moving scenery */
+/* ================= TEST: plain background, logo, how it works, join box ================= */
+
 .rh-photo {
-  background: #f00ff6;
+  background:
+    radial-gradient(70% 45% at 50% 14%, rgba(240, 15, 246, 0.28), transparent 70%),
+    radial-gradient(90% 60% at 50% 100%, #3a0f3a, transparent 70%),
+    #1e0a24;
 }
 
 .rh-scene-track {
   display: none;
 }
 
-/* TEST: original pink neon logo, large and on show at the top */
-.rh-bg-logo {
-  width: min(60vw, 240px);
-  mix-blend-mode: normal;
-  filter:
-    drop-shadow(0 0 2px rgba(40, 0, 50, 0.9))
-    drop-shadow(0 6px 18px rgba(40, 0, 50, 0.55));
+/* buttons on the plum background: sakura pink and a lifted plum */
+.rh[data-scene] {
+  --s-base: #6a2463;
+  --s-hi: #9b4790;
+  --s-lo: #34082f;
+  --s-glow: rgba(255, 255, 255, 0.4);
 }
 
-.rh-bg-top {
-  top: calc(14px + max(8px, env(safe-area-inset-top)));
+.rh-stage {
+  display: grid;
+  place-items: center;
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+
+.rh-logo {
+  width: min(60vw, 250px);
+  height: auto;
+}
+
+.rh-tap-hint {
+  margin: 0 0 8px;
+  text-align: center;
+  font: 400 0.95rem/1.2 var(--game);
+  color: #ffd9ec;
+}
+
+.rh-tap-hint::before {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-inline-end: 8px;
+  vertical-align: 2px;
+  border-inline: 6px solid transparent;
+  border-top: 8px solid #f00ff6;
+}
+
+/* how it works: three numbered steps on one slanted band */
+.rh-how {
+  position: relative;
+  z-index: 2;
+  margin: 22px 12px 0;
+}
+
+.rh-how ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  transform: skewX(-12deg);
+}
+
+.rh-how li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 12px 8px 12px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  border-top: 2px solid rgba(240, 15, 246, 0.8);
+}
+
+.rh-how li > * {
+  transform: skewX(12deg);
+}
+
+.rh-how b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding-top: 3px;
+  font: 400 1.1rem/1 var(--game);
+  color: #1e0a24;
+  background: #f00ff6;
+  box-shadow: 0 0 14px rgba(240, 15, 246, 0.7);
+}
+
+.rh-how span {
+  font: 400 0.92rem/1.35 var(--game);
+  color: #fff;
+}
+
+.rh-pack-bonus {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* join box */
+.rh-joinform {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(100%, 420px);
+  margin: 26px auto 0;
+  padding: 0 8px;
+}
+
+.rh-joinform label {
+  font: 400 1.1rem/1 var(--game);
+  color: #fff;
+  text-shadow: 2px 2px 0 rgba(30, 10, 36, 0.8);
+}
+
+.rh-joinrow {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.rh-joinrow input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 52px;
+  padding: 4px 16px 0;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1e0a24;
+  font: 400 1.5rem/1 var(--game);
+  letter-spacing: 0.18em;
+  text-align: center;
+  transform: skewX(-12deg);
+  outline: none;
+}
+
+.rh-joinrow input::placeholder {
+  letter-spacing: 0;
+  font-size: 1.1rem;
+  color: #9b7a92;
+}
+
+.rh-joinrow input:focus {
+  box-shadow: 0 0 0 3px #f00ff6;
+}
+
+.rh-joinrow button {
+  flex: none;
+  min-width: 96px;
+  height: 52px;
+  border: 0;
+  cursor: pointer;
+}
+
+.rh-joinrow button span {
+  padding-top: 4px;
+  font: 400 1.3rem/1 var(--game);
 }
