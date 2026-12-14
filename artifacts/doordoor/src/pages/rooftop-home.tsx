@@ -164,7 +164,7 @@ export default function RooftopHome() {
   const { ar, toggleLanguage } = useSiteLanguage();
   const { games } = useLiveGames();
   const [docked, setDocked] = useState(false);
-  const scene = 1;
+  const scene = 0;
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState("");
@@ -204,13 +204,20 @@ export default function RooftopHome() {
     };
   }, []);
 
+  const familyOrder = ["tfadhloon", "charades", "guessthecharacter", "forehead", "spy"];
   const deck = games.filter(
     (game) =>
       game.status === "active" &&
       !game.hidden &&
       !game.privateTest &&
       Boolean(game.imageUrl),
-  );
+  ).sort((a, b) => {
+    const rank = (id: string) => {
+      const index = familyOrder.indexOf(id);
+      return index === -1 ? familyOrder.length : index;
+    };
+    return rank(a.id) - rank(b.id);
+  });
 
   const openGame = deck.find((game) => game.id === open);
   const openInfo = open ? synopses[open] : undefined;
@@ -240,7 +247,10 @@ export default function RooftopHome() {
         <h1 className="sr-only">دور دور</h1>
 
         <div className="rh-stage">
-          <img className="rh-logo" src="/images/logo-neon-hd.webp" width={900} height={844} alt="دور دور" fetchPriority="high" />
+          <img className="rh-logo" src="/images/logo-day.webp" width={900} height={844} alt="دور دور" fetchPriority="high" />
+          <p className="rh-tagline">
+            {t("For the whole family and friends · all ages", "لكل العائلة والربع · لكل الأعمار")}
+          </p>
         </div>
 
         <section className="rh-deck" aria-labelledby="rh-games">
