@@ -224,7 +224,6 @@ export default function RooftopHome() {
           scene={scene}
           onNext={() => setScene((current) => (current + 1) % scenes.length)}
         />
-        <img className="rh-bg-logo rh-bg-top" src="/images/logo-white.webp" width={400} height={376} alt="" fetchPriority="high" />
       </div>
 
       <header className="rh-top">

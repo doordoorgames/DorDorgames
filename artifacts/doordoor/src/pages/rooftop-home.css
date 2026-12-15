@@ -289,10 +289,10 @@
 /* ---------- neon sign ---------- */
 
 .rh-stage {
-  height: calc(min(64vw, 340px) + max(12px, env(safe-area-inset-top)));
+  height: calc(clamp(90px, 25vw, 140px) + max(12px, env(safe-area-inset-top)));
 }
 
-/* sliding cherry-blossom river behind everything (day, sunset, night), with the white logo at the top */
+/* sliding cherry-blossom river behind everything (day, sunset, night) */
 .rh-backdrop {
   position: fixed;
   z-index: -1;
@@ -329,19 +329,6 @@
 
 .rh-scene.is-on {
   opacity: 1;
-}
-
-.rh-bg-logo {
-  position: absolute;
-  left: 50%;
-  width: min(64vw, 347px);
-  height: auto;
-  translate: -50% 0;
-  mix-blend-mode: overlay;
-}
-
-.rh-bg-top {
-  top: calc(44px + max(12px, env(safe-area-inset-top)));
 }
 
 .rh-bg-bottom {
@@ -814,7 +801,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rh-bg-top,
   .rh-card-face,
   .rh-card-face::after,
   .rh-play::before,
@@ -836,9 +822,6 @@
 /* ---------- wide screens ---------- */
 
 @media (min-width: 760px) {
-  .rh-stage {
-    height: 360px;
-  }
   .rh-deck {
     margin-top: 0;
   }

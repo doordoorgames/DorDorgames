@@ -710,6 +710,7 @@
   margin-block: 0 18px;
 }
 .dd-checkout-summary.dd-order {
+  position: static;
   padding: clamp(18px, 5vw, 28px);
 }
 .dd-checkout-summary p {
