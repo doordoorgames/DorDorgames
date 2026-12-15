@@ -1,3 +1,4 @@
+import { tokenPack } from "./payment-packages.js";
 import { pool } from "@workspace/db";
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
@@ -8,7 +9,7 @@ interface PaymentRow {
   package_id: string;
   amount_fils: number;
   currency: "KWD";
-  minutes: number;
+  minutes: number | null;
   status: PaymentStatus;
   myfatoorah_invoice_id: string | null;
   myfatoorah_payment_id: string | null;
@@ -45,7 +46,7 @@ function rowToPayment(row: PaymentRow): PaymentOrder {
     packageId: row.package_id,
     amountFils: row.amount_fils,
     currency: row.currency,
-    minutes: row.minutes,
+    minutes: row.minutes ?? 0,
     status: row.status,
     invoiceId: row.myfatoorah_invoice_id,
     paymentId: row.myfatoorah_payment_id,
@@ -63,7 +64,7 @@ export const paymentStore = {
     hostId: string;
     packageId: string;
     amountFils: number;
-    minutes: number;
+    minutes: number | null;
   }): Promise<PaymentOrder> {
     const client = await pool.connect();
     try {
@@ -166,7 +167,21 @@ export const paymentStore = {
       if (!row) throw new Error("Payment order not found");
 
       if (row.status !== "paid") {
-        const credited = await client.query(
+        const pack = tokenPack(row.package_id);
+        if (pack && (row.amount_fils !== pack.amountFils || row.minutes !== null)) {
+          throw new Error("Invalid token order");
+        }
+        const credited = pack ? await client.query(
+          `WITH credit AS (
+             INSERT INTO public.token_credits(payment_id, host_id, quantity)
+             VALUES ($1,$2,$3) RETURNING host_id, quantity
+           )
+           INSERT INTO public.token_wallets(host_id, balance)
+           SELECT host_id, quantity FROM credit
+           ON CONFLICT (host_id) DO UPDATE
+             SET balance = token_wallets.balance + EXCLUDED.balance`,
+          [row.id, row.host_id, pack.tokens],
+        ) : await client.query(
           `UPDATE public.hosts
            SET remaining_minutes = remaining_minutes + $2,
                full_access = TRUE,

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dordor Games · Tokens</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#301457,transparent 72%),#0b0717;color:#fff8df;font:17px/1.6 system-ui,sans-serif;min-height:100vh}
+main{width:min(94%,720px);margin:auto;padding:28px 8px}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:20px;border-bottom:1px solid #ffffff26}
+strong{letter-spacing:1px}
+h1{font-size:clamp(25px,5vw,38px);margin:22px 0 4px}
+h2,p{margin:8px 0}
+p,small{color:#d4c8ea}
+button{background:#261a42;color:inherit;border:1px solid #ffffff32;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}
+button:hover,button:focus-visible{outline:2px solid #ffcb55}
+.pack,.primary{background:linear-gradient(165deg,#865cfc,#5325bd 65%,#9422ac);width:100%;margin-top:12px}
+.pack:nth-child(2),.primary{background:linear-gradient(165deg,#fe63af,#b21d73 74%,#7e1ba8)}
+.pack{font-size:22px;padding:19px}
+b{color:#ffe578}
+.pack b{background:#ffdf67;color:#291234;padding:4px 12px;border-radius:6px}
+section,dialog{background:#19102f;border:1px solid #503a77;border-radius:16px;padding:20px;margin-top:24px}
+dialog{width:min(92%,410px);margin:auto;color:inherit}
+dialog::backdrop{background:#060310cc}
+.games{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.games button{flex:auto;font-size:15px;padding:10px}
+[aria-pressed=true]{background:#5625b4;border-color:#cfabff}
+#stage{padding:24px 0;text-align:center;background:#100821;border-radius:10px}
+#stage strong{display:block;font-size:28px}
+#cancel{width:100%;margin-top:10px}
+footer{margin:22px auto;text-align:center}
+</style>
+<main>
+<header><strong dir="ltr">DORDOR GAMES</strong><button id="language">EN</button></header>
+<p id="notice"></p>
+<div class="line"><h1 id="heading"></h1><b id="wallet" aria-live="polite"></b></div>
+<p id="hint"></p><div id="packs"></div>
+<section>
+<h2 id="title"></h2><div id="games" class="games"></div>
+<div id="stage" aria-live="polite"></div>
+<button class="primary" id="play"></button>
+<p id="rules"></p>
+</section>
+<footer><button id="reset"></button></footer>
+</main>
+<dialog id="confirmBox" aria-labelledby="question">
+<h2 id="question"></h2><p id="details"></p>
+<button id="confirmPlay" class="primary"></button><button id="cancel"></button>
+</dialog>
+<script>
+const get = id => document.getElementById(id);
+const packs = [[2,5],[5,15],[10,35]];
+const games = [
+  ['خمن كلمتك','Guess Your Word',2],
+  ['خمّن الشخصية','Guess the Character',4],
+  ['الجاسوس','Spy',2],
+  ['تفضلون','Tfadhloon',10],
+  ['بدون كلام','Charades',10]
+];
+let arabic = true;
+let balance = 0;
+let game = 0;
+const plays = games.map(() => 0);
+const tr = (ar,en) => arabic ? ar : en;
+function allowance() {
+  if (game === 3) return tr('١٠ أسئلة','10 questions');
+  if (game === 4) return tr('١٠ كلمات','10 words');
+  return tr('جولتين','two rounds');
+}
+function label(id,ar,en) { get(id).textContent = tr(ar,en); }
+function render() {
+  document.documentElement.dir = tr('rtl','ltr');
+  document.documentElement.lang = tr('ar','en');
+  label('language','EN','العربية');
+  label('notice','نسخة تجريبية · اختر باقة لتجربتها مجانًا','Preview · Select a pack to simulate a purchase. No payment.');
+  label('heading','باقات التوكن','Token packs');
+  label('wallet','رصيدك: '+balance+' توكن',balance+' tokens');
+  label('hint','المضيف فقط يدفع. الانضمام مجاني لجميع اللاعبين.','Only the host spends tokens. Guests join free.');
+  get('packs').replaceChildren(...packs.map(([price,count]) => {
+    const button = document.createElement('button');
+    button.className = 'line pack';
+    const amount = document.createElement('b');
+    amount.textContent = price+tr(' د.ك',' KD');
+    button.append(count+tr(' توكن',' tokens'),amount);
+    button.onclick = () => { balance += count; render(); };
+    return button;
+  }));
+  label('title','جرّب اللعب كمضيف','Try hosting');
+  get('games').replaceChildren(...games.map(([ar,en],index) => {
+    const button = document.createElement('button');
+    button.textContent = tr(ar,en);
+    button.setAttribute('aria-pressed',String(index === game));
+    button.onclick = () => { game = index; render(); };
+    return button;
+  }));
+  const count = plays[game];
+  const units = games[game][2];
+  const used = count ? (count-1)%units+1 : 0;
+  const round = Math.ceil(used*2/units);
+  const stage = document.createElement('strong');
+  stage.textContent = count ? tr('الجولة ','Round ')+round+' / 2' : tr('جاهز للعب؟','Ready to play?');
+  const sub = game===1 ? tr('الشخصية ','Character ')+used+' / 4' :
+    game===0 ? tr('الكلمة ','Word ')+used+' / 2' : tr('الجاسوس','Spy');
+  if (game >= 3 && count) {
+    stage.textContent = (game === 3 ? tr('السؤال ','Question ') : tr('الكلمة ','Word ')) + used + ' / ' + units;
+  }
+  const progress = game >= 3 ? games[game][arabic ? 0 : 1] : sub;
+  get('stage').replaceChildren(stage,count ? progress : tr('توكن واحد مقابل ','1 token for ') + allowance());
+  if (!count) label('play','ابدأ اللعب · توكن واحد','Start game · 1 token');
+  else if (game===0) label('play','كلمة جديدة','New word');
+  else if (game===1) label('play','الشخصية التالية','Next character');
+  else if (game===3) label('play','السؤال التالي','Next question');
+  else if (game===4) label('play','الكلمة التالية','Next word');
+  else label('play','جولة جديدة','New round');
+  if (game===1) label('rules','شخصيتان في كل جولة، أربع شخصيات لكل توكن.','Two characters per round. Four characters per token.');
+  else if (game===0) label('rules','كل كلمة جديدة تُحسب جولة.','Each new word counts as a round.');
+  else if (game>=3) label('rules','اقتراح للتجربة: '+allowance()+' لكل توكن. سنطلب تأكيدك قبل الخصم التالي.','Proposed: '+allowance()+' per token. Confirm before spending another token.');
+  else label('rules','الجولة الثانية مشمولة في نفس التوكن.','The second game is included in the same token.');
+  label('reset','إعادة التجربة','Reset preview');
+}
+get('play').onclick = () => {
+  if (plays[game] % games[game][2]) {
+    plays[game]++;
+    render();
+    return;
+  }
+  if (!balance) {
+    label('question','رصيدك غير كافٍ','You need 1 token');
+    label('details','اختر باقة للعب '+allowance()+'.','Choose a pack to play '+allowance()+'.');
+    label('confirmPlay','عرض الباقات','View packs');
+  } else {
+    if (plays[game]) label('question','تبي تكمل اللعب؟','Keep playing?');
+    else label('question','نبدأ اللعب؟','Start playing?');
+    label('details','استخدم توكن واحد مقابل '+allowance()+'. رصيدك بعد الخصم: '+(balance-1),
+      'Use 1 token for '+allowance()+'. Balance afterwards: '+(balance-1));
+    label('confirmPlay','استخدم توكن واحد','Use 1 token');
+  }
+  label('cancel','إلغاء','Cancel');
+  get('confirmBox').showModal();
+};
+get('confirmPlay').onclick = () => {
+  if (!get('confirmBox').open) return;
+  get('confirmBox').close();
+  if (!balance) { get('packs').firstElementChild.focus(); return; }
+  balance--;
+  plays[game]++;
+  render();
+};
+get('cancel').onclick = () => get('confirmBox').close();
+get('language').onclick = () => { arabic = !arabic; render(); };
+get('reset').onclick = () => { balance = 0; plays.fill(0); game = 0; render(); };
+render();
+</script>
+</html>
