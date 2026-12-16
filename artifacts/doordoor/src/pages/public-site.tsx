@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -601,36 +601,18 @@ export function Purchase() {
       refetchOnWindowFocus: false,
     },
   });
-  const [, navigate] = useLocation();
   const payment = useProcessPayment();
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const returnTo = `${window.location.pathname}${window.location.search}`;
 
-  const beginPayment = (ar: boolean) => {
+  const beginPayment = () => {
     if (!selected || payment.isPending) return;
-    // Keep the first-party Dordor browsing context alive while the bank is open.
-    // Open synchronously within the tap, and detach before visiting any external URL.
-    const bank = window.open("about:blank", "_blank");
-    if (bank) {
-      bank.opener = null;
-      bank.document.title = "Dordor Games";
-      bank.document.body.dir = ar ? "rtl" : "ltr";
-      bank.document.body.textContent = ar ? "جارٍ فتح صفحة الدفع الآمنة…" : "Opening secure checkout…";
-    }
     setPaymentError(null);
     payment.mutate(
       { data: { packageId: selected.id } },
       {
-        onSuccess: ({ paymentUrl, orderId }) => {
-          if (!bank || bank.closed) {
-            window.location.assign(paymentUrl);
-            return;
-          }
-          bank.location.replace(paymentUrl);
-          navigate("/payment-result?order=" + encodeURIComponent(orderId), { replace: true });
-        },
+        onSuccess: ({ paymentUrl }) => window.location.assign(paymentUrl),
         onError: (error) => {
-          bank?.close();
           setPaymentError(
             error instanceof Error
               ? error.message
@@ -683,7 +665,7 @@ export function Purchase() {
                   ) : account.data ? (
                     <button
                       className="dd-button"
-                      onClick={() => beginPayment(ar)}
+                      onClick={beginPayment}
                       disabled={payment.isPending}
                     >
                       <CreditCard size={18} />
@@ -827,6 +809,7 @@ export function PaymentResult() {
         const t = (en: string, arabic: string) => (ar ? arabic : en);
         const title = status === "paid" ? t("Payment successful", "تم الدفع بنجاح")
           : status === "cancelled" ? t("Payment cancelled", "تم إلغاء الدفع")
+          : status === "failed" && result.data?.insufficient ? t("Insufficient funds", "الرصيد غير كافٍ")
           : status === "failed" ? t("Payment declined", "تم رفض الدفع")
           : loading ? t("Checking your payment", "جارٍ التحقق من الدفع")
           : status === "pending" ? t("Payment pending", "الدفع قيد الانتظار")
@@ -838,8 +821,8 @@ export function PaymentResult() {
           : status === "paid" ? t("Your purchase was credited.", "تمت إضافة مشترياتك إلى حسابك.")
           : status === "cancelled" ? t("Checkout was cancelled. You can try again when ready.", "أُلغيت عملية الدفع. يمكنك المحاولة مرة أخرى عندما تكون مستعداً.")
           : status === "failed" && result.data?.insufficient
-          ? t("Insufficient funds. Check your balance or use another payment method.", "رصيدك غير كافٍ. تحقق من رصيدك أو استخدم وسيلة دفع أخرى.")
-          : status === "failed" ? t("The payment was declined. Check with your bank or use another payment method.", "رُفضت عملية الدفع. راجع البنك أو استخدم وسيلة دفع أخرى.")
+          ? t("Your available balance is too low for this purchase. Add funds or use another payment method.", "رصيدك غير كافٍ لإتمام عملية الشراء. أضف رصيدًا أو استخدم وسيلة دفع أخرى.")
+          : status === "failed" ? t("The payment was declined. Check your available balance and card details, or use another payment method.", "رُفضت عملية الدفع. تحقق من رصيدك المتاح وبيانات البطاقة أو استخدم وسيلة دفع أخرى.")
           : loading ? t("Please wait. Do not pay again.", "يرجى الانتظار وعدم تكرار الدفع.")
           : status === "pending" ? t("We’re waiting for confirmation. Do not pay again. Check back shortly.", "ننتظر تأكيد الدفع. لا تدفع مرة أخرى. تحقق بعد قليل.")
           : t("We couldn’t verify the result. Check your account before paying again. If you were charged, contact support.", "تعذر التحقق من النتيجة. تحقق من حسابك قبل تكرار الدفع. إذا خُصم المبلغ، تواصل مع الدعم.");

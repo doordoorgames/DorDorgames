@@ -22,6 +22,12 @@ test("receipt requires a valid signature, order and expiry", () => {
   }
 });
 
+test("MF004 identifies insufficient funds without relying on message text", () => {
+  assert.equal(insufficientFunds({ Code: "MF004" }), true);
+  assert.equal(insufficientFunds({ Code: "MF004", Message: "Declined" }), true);
+  assert.equal(insufficientFunds({ Code: "MF002", Message: "Possible insufficient funds" }), false);
+});
+
 test("a generic decline does not imply insufficient funds", () => {
   assert.equal(insufficientFunds({Message:"Insufficient funds."}), true);
   assert.equal(insufficientFunds({Message:"الرصيد غير كافٍ"}), true);

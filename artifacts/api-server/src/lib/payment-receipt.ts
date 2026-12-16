@@ -11,7 +11,9 @@ function signature(payload: string) {
 
 export function insufficientFunds(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
-  const message = (error as { Message?: unknown }).Message;
+  const { Code, Message: message } = error as { Code?: unknown; Message?: unknown };
+  if (Code === "MF004") return true;
+  if (Code === "MF002") return false;
   return typeof message === "string" &&
     /^(?:insufficient (?:funds|balance)|not sufficient funds|الرصيد غير كاف[ٍي]?)[.!]?$/iu.test(message.trim());
 }
