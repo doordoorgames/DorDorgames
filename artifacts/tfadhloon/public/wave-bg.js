@@ -190,6 +190,9 @@
 
   /* ── public API ──────────────────────────────────────────────── */
   window.waveBg = {
+    refresh: function () {
+      applyColor(true);
+    },
     setYellow: function () {
       if (isYellow) return;
       isYellow = true;

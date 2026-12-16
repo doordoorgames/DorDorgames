@@ -9,6 +9,7 @@ import {
 } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { logger } from "../../../lib/logger";
+import { unseenFirst, markSeen } from "../lib/seen-entries";
 import { fetchForeheadCategoryNames, fetchForeheadWordsByFlatCategory, fetchCharactersFromSupabase, fetchCharadesFromSupabase, SupabaseCharacterEntry } from "../lib/supabase-forehead";
 type CharacterEntry = SupabaseCharacterEntry;
 
@@ -169,7 +170,7 @@ async function getRoomState(code: string) {
 
 // ── CHARACTER GAME HELPERS ────────────────────────────────────────────────────
 
-async function pickNextCharacter(lang: string, existing: CharacterRoundState | undefined): Promise<{ entry: CharacterEntry; error?: string } | null> {
+async function pickNextCharacter(lang: string, existing: CharacterRoundState | undefined, roomCode = ""): Promise<{ entry: CharacterEntry; error?: string } | null> {
   const { characters, error } = await fetchCharactersFromSupabase(lang);
   if (characters.length === 0) {
     logger.warn({ lang, error }, '[CharacterGame] No characters returned from Supabase');
@@ -184,7 +185,9 @@ async function pickNextCharacter(lang: string, existing: CharacterRoundState | u
     available = characters;
   }
 
-  const entry = available[Math.floor(Math.random() * available.length)];
+  const ordered = await unseenFirst(roomCode, "character", available, (e) => `${lang}:${e.id}`);
+  const entry = ordered[0];
+  markSeen(roomCode, "character", [`${lang}:${entry.id}`]);
   return { entry };
 }
 
@@ -343,7 +346,9 @@ async function beginWordDisplay(roomCode: string, permit: Permit) {
     return;
   }
 
-  const shuffledWords = [...wordPool].sort(() => Math.random() - 0.5).slice(0, wordPlayers.length);
+  const wordGameKey = `forehead:${room.lang ?? "en"}`;
+  const shuffledWords = (await unseenFirst(roomCode, wordGameKey, wordPool, (w) => w)).slice(0, wordPlayers.length);
+  markSeen(roomCode, wordGameKey, shuffledWords);
   const shuffledPlayers = [...wordPlayers].sort(() => Math.random() - 0.5);
   const imposterPlayer = shuffledPlayers[0];
   const normalPlayers = shuffledPlayers.slice(1);
@@ -651,7 +656,9 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     }
     if (available.length === 0) return;
 
-    const newWord = available[Math.floor(Math.random() * available.length)];
+    const regenKey = `forehead:${room.lang ?? "en"}`;
+    const newWord = (await unseenFirst(roomCode, regenKey, available, (w) => w))[0];
+    markSeen(roomCode, regenKey, [newWord]);
     if (metered(room)) {
       if (!Object.hasOwn(rs.playerWords, targetPlayerId)) return;
       if (!await commitPlay(room.id, permit, {...rs,playerWords:{...rs.playerWords,[targetPlayerId]:newWord}})) return;
@@ -790,7 +797,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     if (host?.id !== client.playerId) return;
 
     const lang = room.lang ?? "en";
-    const picked = await pickNextCharacter(lang, undefined);
+    const picked = await pickNextCharacter(lang, undefined, roomCode);
     if (!picked) {
       sendTo(ws, { type: "error", payload: { message: "No characters found for this language." } });
       return;
@@ -848,7 +855,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
     if (!room || (!metered(room) && rejectExpiredSession(ws, room))) return;
 
-    const picked = await pickNextCharacter(cs.lang, cs);
+    const picked = await pickNextCharacter(cs.lang, cs, roomCode);
     if (!picked) {
       sendTo(ws, { type: "error", payload: { message: "No characters found for this language." } });
       return;
@@ -1009,7 +1016,9 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     }
 
     const playerQueue = [...connected].sort(() => Math.random() - 0.5).map((p) => p.id);
-    const wordEntry = pool[Math.floor(Math.random() * pool.length)];
+    const charadesKey = `charades:${lang}`;
+    const wordEntry = (await unseenFirst(roomCode, charadesKey, pool, (w) => String(w.id)))[0];
+    markSeen(roomCode, charadesKey, [String(wordEntry.id)]);
 
     const cs: CharadesRoundState = {
       hostId: host.id,
@@ -1047,7 +1056,9 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       next.usedWordIds = [];
       available = next.words;
     }
-    const nextWord = available[Math.floor(Math.random() * available.length)];
+    const nextCharadesKey = `charades:${cs.lang}`;
+    const nextWord = (await unseenFirst(roomCode, nextCharadesKey, available, (w) => String(w.id)))[0];
+    markSeen(roomCode, nextCharadesKey, [String(nextWord.id)]);
     next.currentWord = nextWord.answer;
     next.currentWordId = nextWord.id;
     next.usedWordIds.push(nextWord.id);

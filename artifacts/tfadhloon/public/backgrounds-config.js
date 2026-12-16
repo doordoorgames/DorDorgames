@@ -65,6 +65,23 @@ window.applyGameBackground = function (targetEl) {
 };
 
 /**
+ * applyGameBackgroundIndex(index, targetElement?)
+ * Applies palette colour number `index` (wraps round the 5 colours). Used by
+ * the gameplay screen so every new question switches to the next colour, the
+ * same one on every player's screen.
+ */
+window.applyGameBackgroundIndex = function (index, targetEl) {
+  var el = targetEl || document.body;
+  var palette = window.GAME_BACKGROUNDS;
+  var pick = palette[((index % palette.length) + palette.length) % palette.length];
+  el.style.backgroundImage = "none";
+  el.style.backgroundColor = pick.hex;
+  var info = { h: pick.h, s: pick.s, l: pick.l, hex: pick.hex, css: pick.hex, zigzagHex: pick.zigzagHex };
+  window.CURRENT_BG_HSL = info;
+  return info;
+};
+
+/**
  * IMPORTANT — load-order race fix:
  * theme-engine.js derives every button color from window.CURRENT_BG_HSL,
  * and reads it inside its OWN "DOMContentLoaded" listener. Every page
