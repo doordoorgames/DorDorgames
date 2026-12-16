@@ -268,6 +268,26 @@ export async function rotateSession(cookieValue: string): Promise<SessionGrant |
   return { sessionId, refreshToken: nextToken, accountId: row.account_id, role: row.role };
 }
 
+// A checkout may rotate only the original live session, once, without extending it.
+export const checkoutSessions = {
+  async current(sid: string, order: string) {
+    const result = await pool.query<{ refresh_token_hash: string }>(
+      `SELECT s.refresh_token_hash FROM public.auth_sessions s
+       JOIN public.payments p ON p.host_id = s.account_id
+       WHERE s.id = $1 AND p.id = $2 AND s.role = 'host'
+         AND s.revoked_at IS NULL AND s.expires_at > NOW()`, [sid, order]);
+    return result.rows[0]?.refresh_token_hash;
+  },
+  async consume(sid: string, previous: string, next: string) {
+    const result = await pool.query<{ account_id: string }>(
+      `UPDATE public.auth_sessions SET refresh_token_hash = $3, last_used_at = NOW()
+       WHERE id = $1 AND refresh_token_hash = $2 AND role = 'host'
+         AND revoked_at IS NULL AND expires_at > NOW() RETURNING account_id`,
+      [sid, previous, next]);
+    return result.rows[0]?.account_id;
+  },
+};
+
 export async function sessionIsActive(
   sessionId: string,
   accountId: string,

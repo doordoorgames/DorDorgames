@@ -35,7 +35,8 @@ import { useSiteLanguage } from "@/components/site-language";
 import "./public-site.css";
 import "@/night-theme.css";
 
-export function PublicLayout({ children, rooftop = false }: {
+export function PublicLayout({ children, rooftop = false, restoring = false }: {
+  restoring?: boolean;
   children: ReactNode | ((ar: boolean) => ReactNode);
   rooftop?: boolean;
 }) {
@@ -85,7 +86,7 @@ export function PublicLayout({ children, rooftop = false }: {
               {account.data?.fullName?.trim().charAt(0).toUpperCase() || "?"}
             </span>
             <span>
-              {account.isLoading
+              {account.isLoading || restoring
                 ? t("Checking…", "جارٍ التحقق…")
                 : account.data?.fullName || (account.isError ? t("Retry account", "إعادة تحميل الحساب") : t("Log in", "تسجيل الدخول"))}
             </span>
@@ -611,7 +612,13 @@ export function Purchase() {
     payment.mutate(
       { data: { packageId: selected.id } },
       {
-        onSuccess: ({ paymentUrl }) => window.location.assign(paymentUrl),
+        onSuccess: (response) => {
+          const { paymentUrl, orderId, returnProof } = response as typeof response & { returnProof?: string };
+          try {
+            if (returnProof) sessionStorage.setItem("dd-return:" + orderId, returnProof);
+          } catch { /* A receipt can still be displayed without tab storage. */ }
+          window.location.assign(paymentUrl);
+        },
         onError: (error) => {
           setPaymentError(
             error instanceof Error
@@ -767,6 +774,30 @@ export function PaymentResult() {
   const account = useGetAuthMe({
     query: { queryKey: getGetAuthMeQueryKey(), retry: false, refetchOnMount: "always" },
   });
+  const [proof] = useState(() => {
+    try { return receipt && sessionStorage.getItem("dd-return:" + orderId); }
+    catch { return null; }
+  });
+  const resume = useQuery({
+    queryKey: ["checkout-resume", orderId],
+    enabled: Boolean(proof && receipt && account.isSuccess && !account.data && !account.isFetching),
+    queryFn: async () => {
+      await customFetch<void>("/api/checkout/resume", {
+        method: "POST", credentials: "include", signal: AbortSignal.timeout(10000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ receipt, proof }),
+      });
+      await account.refetch();
+      return true;
+    },
+    retry: false, staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  useEffect(() => {
+    if (proof && (account.data || resume.isSuccess || resume.isError)) {
+      try { sessionStorage.removeItem("dd-return:" + orderId); } catch { /* Storage unavailable */ }
+    }
+  }, [proof, orderId, account.data, resume.isSuccess, resume.isError]);
   const [checking, setChecking] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => setChecking(false), 60_000);
@@ -792,6 +823,7 @@ export function PaymentResult() {
       refetchInterval: query => checking && query.state.data?.status === "pending" ? 3000 : false,
     },
   });
+  const restoring = Boolean(proof && !account.data && !account.isError && !resume.isError && !resume.isSuccess);
   const data = result.data ?? order.data;
   const status = data?.status;
   const loading = checking && Boolean(orderId) && !status &&
@@ -804,7 +836,7 @@ export function PaymentResult() {
     }
   }, [status, account]);
   return (
-    <PublicLayout>
+    <PublicLayout restoring={restoring}>
       {(ar) => {
         const t = (en: string, arabic: string) => (ar ? arabic : en);
         const title = status === "paid" ? t("Payment successful", "تم الدفع بنجاح")
@@ -836,9 +868,11 @@ export function PaymentResult() {
                 {!loading && (!status || status === "pending") && orderId && (
                   <button className="dd-text-link" onClick={() => window.location.reload()}>{t("Check again", "تحقق مرة أخرى")}</button>
                 )}
-                <Link className="dd-button" href="/account">
-                  {account.data ? t("View account", "عرض الحساب") : t("Sign in to view balance", "سجّل الدخول لعرض الرصيد")}
-                </Link>
+                {restoring ? <p>{t("Restoring your session…", "جارٍ استعادة جلستك…")}</p> : (
+                  <Link className="dd-button" href="/account">
+                    {account.data ? t("View account", "عرض الحساب") : t("Sign in to view balance", "سجّل الدخول لعرض الرصيد")}
+                  </Link>
+                )}
                 <Link className="dd-text-link" href="/pricing">
                   {tokenPricing ? t("View token packs", "عرض باقات الرموز") : t("View game passes", "عرض باقات اللعب")}
                 </Link>

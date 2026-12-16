@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { ProcessPaymentBody } from "@workspace/api-zod";
-import { requireHostIdentity } from "../lib/auth.js";
-import { consumeRateLimit } from "../lib/accounts.js";
+import { checkoutProof, resumeCheckout } from "../lib/checkout-session.js";
+import { ACCESS_COOKIE, REFRESH_COOKIE, setSessionCookies, requireHostIdentity } from "../lib/auth.js";
+import { checkoutSessions, consumeRateLimit } from "../lib/accounts.js";
 import { tokenPack, getPaymentPackage } from "../lib/payment-packages.js";
 import { paymentStore, type PaymentOrder } from "../lib/payment-store.js";
 import {
@@ -142,7 +143,11 @@ router.post("/checkout/pay", requireHostIdentity, async (req, res) => {
       paymentUrl = gateway.paymentUrl;
       req.log.info({ orderId: order.id, invoiceId: gateway.invoiceId }, "MyFatoorah checkout saved");
     }
-    res.status(201).json({ success: true, orderId: order.id, paymentUrl });
+    res.set("Cache-Control", "no-store");
+    res.status(201).json({
+      success: true, orderId: order.id, paymentUrl,
+      returnProof: checkoutProof(order.id, req.authSessionId, req.cookies?.[REFRESH_COOKIE]),
+    });
   } catch (error) {
     req.log.error({ orderId: order.id, err: error }, "MyFatoorah checkout could not be confirmed");
     res.status(503).json({
@@ -170,6 +175,22 @@ router.get(
     res.json(publicOrder(order));
   },
 );
+
+router.post("/checkout/resume", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  // Never replace an existing login, even if another account paid in this tab.
+  if (req.cookies?.[ACCESS_COOKIE] || req.cookies?.[REFRESH_COOKIE] || req.get("authorization")) {
+    return void res.status(204).end();
+  }
+  const receipt = readReceipt(req.body?.receipt);
+  if (!receipt || !req.is("application/json") || !req.get("origin")) return void res.sendStatus(403);
+  const limit = await consumeRateLimit("checkout-resume:" + receipt.id, 5, 60);
+  if (!limit.allowed) return void res.sendStatus(429);
+  const grant = await resumeCheckout(checkoutSessions, receipt.id, req.body?.proof);
+  if (!grant) return void res.sendStatus(403);
+  setSessionCookies(res, grant);
+  res.status(204).end();
+});
 
 router.post("/checkout/receipt", async (req, res) => {
   res.set("Cache-Control", "no-store");
