@@ -541,6 +541,7 @@
   }
 
   window.reThemeBlobButtons = function () {
+    answerColorCache = {};
     ctaCounter = 0;
     naturalCursor = { utility: 0, cta: 0, tile: 0, icon: 0 };
     lastNaturalVariant = "";

@@ -9,6 +9,7 @@ import {
   JoinRoomBody,
 } from "@workspace/forehead-api-zod";
 import { requireHostIdentity } from "../../../lib/auth.js";
+import { setRoomOwner } from "../lib/seen-entries";
 import { ensureHostSession } from "../../../lib/host-access.js";
 
 const router = Router();
@@ -140,6 +141,7 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
     if (tokenRoom) await tx.execute(sql`INSERT INTO public.word_token_rooms(room_id,owner_id) VALUES (${room.id},${req.hostAccount!.id})`);
     return {room, player};
   });
+  setRoomOwner(room.code, req.hostAccount!.id);
   const result = await getRoomWithPlayers(room.id);
   res.status(201).json({ ...result, tokenRoom, hostPlayerId: player.id });
 });

@@ -1615,3 +1615,7 @@ body > .container.text-center {
   font-family: "Sniglet", cursive !important;
   font-weight: 400 !important;
 }
+
+body {
+  transition: background-color 0.6s ease;
+}

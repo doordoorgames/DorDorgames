@@ -643,6 +643,19 @@
     window.tfadhloonUi?.announce(screen.querySelector(".tf-end-title").textContent);
   }
 
+  // Every new question switches to the next of the 5 approved colours. The
+  // colour comes from the turn number and room code, so every player sees the
+  // same colour at the same time, and two questions in a row never share one.
+  function applyTurnColour() {
+    if (!round || typeof window.applyGameBackgroundIndex !== "function") return;
+    const players = Math.max(1, (game?.player_order || []).length);
+    const turn = (Number(round.round_number || 1) - 1) * players + (Number(round.action_number || 1) - 1);
+    const seed = String(code || "").split("").reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+    window.applyGameBackgroundIndex(seed + turn);
+    window.waveBg?.refresh?.();
+    window.reThemeBlobButtons?.();
+  }
+
   async function performRefresh() {
     game = await window.tfadhloonApi.getGame(code);
     if (game.status === "lobby") {
@@ -667,6 +680,7 @@
     const roundKey = `${round.round_number}:${round.action_number}:${round.question_id}`;
     if (roundKey !== lastRoundKey) {
       lastRoundKey = roundKey;
+      applyTurnColour();
       window.tfadhloonUi?.animateRound(document.querySelector(".container"));
     }
     window.tfadhloonUi?.hideBusy();

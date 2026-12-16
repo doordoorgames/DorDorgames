@@ -92,6 +92,7 @@ router.post("/games", requireHostIdentity, async (req: Request, res: Response) =
     status: "lobby",
     player_order: [hostName.trim()],
     game_language: gameLang,
+    host_account_id: String(req.hostAccount!.id),
   });
 
   if (gameErr) {
@@ -253,23 +254,10 @@ router.post("/games/:code/start", requireHostIdentity, checkRoom, async (req: Re
   const { code } = req.params;
   const db = getSupabaseClient();
 
-  let gameResult = await db.from("games")
-    .select("selected_category, game_language, question_limit, status, question_distribution_mode")
+  const gameResult = await db.from("games")
+    .select("selected_category, game_language, question_limit, status, host_account_id")
     .eq("code", code)
     .single();
-
-  // Keep room creation/gameplay available while an older database deployment is
-  // catching up. Once the migration exists, the real room setting is used.
-  if (gameResult.error && /question_distribution_mode|schema cache/i.test(gameResult.error.message)) {
-    const legacyResult = await db.from("games")
-      .select("selected_category, game_language, question_limit, status")
-      .eq("code", code)
-      .single();
-    gameResult = {
-      ...legacyResult,
-      data: legacyResult.data ? { ...legacyResult.data, question_distribution_mode: "same" } : null,
-    } as typeof gameResult;
-  }
 
   const [{ data: game, error: gameError }, { data: players, error: playerError }] =
     await Promise.all([
@@ -301,11 +289,18 @@ router.post("/games/:code/start", requireHostIdentity, checkRoom, async (req: Re
   }
   let question: PlayableQuestion | null;
   try {
-    question = await loadOnePlayableQuestion(
-      db,
-      game.game_language,
-      game.selected_category,
-    );
+    // Never a question this host has had before (falls back to the one seen
+    // longest ago only once the host has played the whole category).
+    const { data: picked, error: pickError } = await db.rpc("tfadhloon_pick_question", {
+      p_language: questionLanguage(game.game_language),
+      p_category: game.selected_category,
+      p_exclude: [],
+      p_account: game.host_account_id ?? String(req.hostAccount!.id),
+    });
+    if (pickError) throw new Error(pickError.message);
+    question = picked?.id && typeof picked.text === "string" && Array.isArray(picked.options) && picked.options.length
+      ? (picked as PlayableQuestion)
+      : null;
   } catch (error) {
     sendError(res, 500, error instanceof Error ? error.message : "Could not load the first question");
     return;
@@ -351,9 +346,7 @@ router.post("/games/:code/start", requireHostIdentity, checkRoom, async (req: Re
     action_number: 1,
     total_question_count: 1,
     used_question_ids: [question.id],
-    served_question_ids: game.question_distribution_mode === "same"
-      ? Object.fromEntries(playerOrder.map((name) => [name, [question.id]]))
-      : { [playerOrder[0]!]: [question.id] },
+    served_question_ids: { [playerOrder[0]!]: [question.id] },
     game_start_time: Date.now(),
   }).eq("code", code);
 
