@@ -36,6 +36,8 @@ function cookieOptions(maxAge: number) {
   return {
     httpOnly: true,
     secure: production,
+    // Keep Railway cookies in the dordor.games top-level site partition.
+    partitioned: production,
     sameSite: production ? ("none" as const) : ("lax" as const),
     path: "/",
     maxAge,
@@ -91,7 +93,16 @@ function verifyAccessToken(token: string): JwtPayload | null {
   }
 }
 
+function clearLegacyCookies(res: Response) {
+  if (!production) return;
+  // Avoid two same-name cookies after migrating a pre-partition session.
+  const legacy = { ...cookieOptions(0), partitioned: false };
+  res.clearCookie(ACCESS_COOKIE, legacy);
+  res.clearCookie(REFRESH_COOKIE, legacy);
+}
+
 export function setSessionCookies(res: Response, grant: SessionGrant): void {
+  clearLegacyCookies(res);
   res.cookie(
     ACCESS_COOKIE,
     signAccessToken(grant.accountId, grant.role, grant.sessionId),
@@ -105,6 +116,7 @@ export function setSessionCookies(res: Response, grant: SessionGrant): void {
 }
 
 export function clearSessionCookies(res: Response): void {
+  clearLegacyCookies(res);
   res.clearCookie(ACCESS_COOKIE, cookieOptions(0));
   res.clearCookie(REFRESH_COOKIE, cookieOptions(0));
 }

@@ -22,6 +22,7 @@ const paymentDetailsResponse = z.object({
       Status: z.string(),
       PaymentId: z.string(),
       PaymentMethod: z.string().optional().default("UNKNOWN"),
+      Error: z.unknown().optional(),
     }),
     Amount: z.object({
       BaseCurrency: z.string(),

@@ -14,6 +14,8 @@ import {
   type MyFatoorahPaymentDetails,
 } from "../lib/myfatoorah.js";
 
+import { insufficientFunds, issueReceipt, readReceipt } from "../lib/payment-receipt.js";
+
 const router: IRouter = Router();
 
 function publicOrder(order: PaymentOrder) {
@@ -169,7 +171,17 @@ router.get(
   },
 );
 
+router.post("/checkout/receipt", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const receipt = readReceipt(req.body?.receipt);
+  if (!receipt) return void res.sendStatus(404);
+  const result = await paymentStore.receiptStatus(receipt.id);
+  if (!result) return void res.sendStatus(404);
+  res.json({ ...result, insufficient: result.status === "failed" && receipt.insufficient });
+});
+
 router.get("/checkout/callback", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   const paymentId =
     typeof req.query.paymentId === "string" ? req.query.paymentId : "";
   if (!paymentId) {
@@ -193,7 +205,9 @@ router.get("/checkout/callback", async (req, res) => {
       { orderId: order.id, status: reconciled.status },
       "MyFatoorah callback reconciled",
     );
-    res.redirect(303, paymentResultUrl(order.id));
+    const receipt = issueReceipt(order.id, reconciled.status === "failed" &&
+      details.Transaction.Status === "FAILED" && insufficientFunds(details.Transaction.Error));
+    res.redirect(303, paymentResultUrl(order.id) + "#receipt=" + receipt);
   } catch (error) {
     req.log.error({ error }, "Unable to reconcile MyFatoorah callback");
     res.redirect(303, paymentResultUrl());

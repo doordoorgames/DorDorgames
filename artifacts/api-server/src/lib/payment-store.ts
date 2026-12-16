@@ -132,6 +132,17 @@ export const paymentStore = {
     return rowToPayment(current.rows[0]);
   },
 
+  async receiptStatus(id: string) {
+    const { rows } = await pool.query<Pick<PaymentRow, "status" | "package_id" | "minutes">>(
+      "SELECT status, package_id, minutes FROM public.payments WHERE id = $1", [id],
+    );
+    const row = rows[0];
+    if (!row) return null;
+    if (row.status !== "paid") return { status: row.status };
+    const tokens = tokenPack(row.package_id)?.tokens;
+    return tokens ? { status: row.status, tokens } : { status: row.status, minutes: row.minutes };
+  },
+
   async getByIdForHost(
     id: string,
     hostId: string,

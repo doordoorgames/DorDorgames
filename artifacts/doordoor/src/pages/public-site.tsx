@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation } from "wouter";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -21,6 +22,7 @@ import { getGameById } from "@/games-config";
 import {
   getGetAuthMeQueryKey,
   useGetAuthMe,
+  customFetch,
   useGetPaymentOrder,
   useProcessPayment,
 } from "@workspace/api-client-react";
@@ -85,7 +87,7 @@ export function PublicLayout({ children, rooftop = false }: {
             <span>
               {account.isLoading
                 ? t("Checking…", "جارٍ التحقق…")
-                : account.data?.fullName || t("Log in", "تسجيل الدخول")}
+                : account.data?.fullName || (account.isError ? t("Retry account", "إعادة تحميل الحساب") : t("Log in", "تسجيل الدخول"))}
             </span>
           </Link>
         </nav>
@@ -599,23 +601,42 @@ export function Purchase() {
       refetchOnWindowFocus: false,
     },
   });
+  const [, navigate] = useLocation();
   const payment = useProcessPayment();
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const returnTo = `${window.location.pathname}${window.location.search}`;
 
-  const beginPayment = () => {
-    if (!selected) return;
+  const beginPayment = (ar: boolean) => {
+    if (!selected || payment.isPending) return;
+    // Keep the first-party Dordor browsing context alive while the bank is open.
+    // Open synchronously within the tap, and detach before visiting any external URL.
+    const bank = window.open("about:blank", "_blank");
+    if (bank) {
+      bank.opener = null;
+      bank.document.title = "Dordor Games";
+      bank.document.body.dir = ar ? "rtl" : "ltr";
+      bank.document.body.textContent = ar ? "جارٍ فتح صفحة الدفع الآمنة…" : "Opening secure checkout…";
+    }
     setPaymentError(null);
     payment.mutate(
       { data: { packageId: selected.id } },
       {
-        onSuccess: ({ paymentUrl }) => window.location.assign(paymentUrl),
-        onError: (error) =>
+        onSuccess: ({ paymentUrl, orderId }) => {
+          if (!bank || bank.closed) {
+            window.location.assign(paymentUrl);
+            return;
+          }
+          bank.location.replace(paymentUrl);
+          navigate("/payment-result?order=" + encodeURIComponent(orderId), { replace: true });
+        },
+        onError: (error) => {
+          bank?.close();
           setPaymentError(
             error instanceof Error
               ? error.message
               : "Unable to open payment page.",
-          ),
+          );
+        },
       },
     );
   };
@@ -662,7 +683,7 @@ export function Purchase() {
                   ) : account.data ? (
                     <button
                       className="dd-button"
-                      onClick={beginPayment}
+                      onClick={() => beginPayment(ar)}
                       disabled={payment.isPending}
                     >
                       <CreditCard size={18} />
@@ -740,107 +761,103 @@ export function Purchase() {
   );
 }
 
+type ReceiptResult = {
+  status: "paid" | "failed" | "cancelled" | "pending";
+  tokens?: number;
+  minutes?: number;
+  insufficient?: boolean;
+};
+
 export function PaymentResult() {
-  const orderId =
-    new URLSearchParams(window.location.search).get("order") ?? "";
+  const orderId = new URLSearchParams(window.location.search).get("order") ?? "";
+  const key = "dd-receipt:" + orderId;
+  const [receipt] = useState(() => {
+    const incoming = new URLSearchParams(window.location.hash.slice(1)).get("receipt");
+    if (incoming) return incoming.startsWith(orderId + ".") ? incoming : null;
+    try { return sessionStorage.getItem(key); } catch { return null; }
+  });
+  useEffect(() => {
+    if (window.location.hash.startsWith("#receipt=")) {
+      try { if (receipt) sessionStorage.setItem(key, receipt); } catch { /* Memory only */ }
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
+  }, [receipt, key]);
   const account = useGetAuthMe({
-    query: {
-      queryKey: getGetAuthMeQueryKey(),
-      retry: false,
-      refetchOnWindowFocus: false,
-    },
+    query: { queryKey: getGetAuthMeQueryKey(), retry: false, refetchOnMount: "always" },
+  });
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setChecking(false), 60_000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const result = useQuery({
+    queryKey: ["checkout-receipt", orderId],
+    enabled: Boolean(receipt && orderId),
+    queryFn: ({signal}) => customFetch<ReceiptResult>("/api/checkout/receipt", {
+      method: "POST", credentials: "omit", signal,
+      headers: {"Content-Type":"application/json"}, body: JSON.stringify({receipt}),
+    }),
+    retry: false, staleTime: 0, gcTime: 0,
+    refetchInterval: query => checking && query.state.data?.status === "pending" ? 3000 : false,
   });
   const order = useGetPaymentOrder(orderId, {
     query: {
-      queryKey: ["payment-order", orderId],
-      enabled: Boolean(orderId && account.data),
+      queryKey: ["payment-order", orderId, account.data?.id],
+      enabled: Boolean(orderId && account.data && (!receipt || result.isError)),
+      staleTime: 0,
+      refetchOnWindowFocus: query => query.state.data?.status === "pending" || query.state.status === "error",
       retry: false,
-      refetchInterval: (query) =>
-        query.state.data?.status === "pending" ? 3_000 : false,
+      refetchInterval: query => checking && query.state.data?.status === "pending" ? 3000 : false,
     },
   });
-
+  const data = result.data ?? order.data;
+  const status = data?.status;
+  const loading = checking && Boolean(orderId) && !status &&
+    (result.isFetching || account.isLoading || order.isFetching);
+  const refreshed = useRef(false);
+  useEffect(() => {
+    if (status === "paid" && account.data && !refreshed.current) {
+      refreshed.current = true;
+      void account.refetch();
+    }
+  }, [status, account]);
   return (
     <PublicLayout>
       {(ar) => {
         const t = (en: string, arabic: string) => (ar ? arabic : en);
-        const status = order.data?.status;
-        const creditedTokens = order.data?.tokens ?? 0;
-        const creditedMinutes = creditedTokens ? undefined : order.data?.minutes;
-        const title =
-          status === "paid"
-            ? t("PAYMENT SUCCESSFUL", "تم الدفع بنجاح")
-            : status === "failed" || status === "cancelled"
-              ? t("PAYMENT NOT COMPLETED", "لم تكتمل عملية الدفع")
-              : t("CHECKING YOUR PAYMENT", "جارٍ التحقق من الدفع");
+        const title = status === "paid" ? t("Payment successful", "تم الدفع بنجاح")
+          : status === "cancelled" ? t("Payment cancelled", "تم إلغاء الدفع")
+          : status === "failed" ? t("Payment declined", "تم رفض الدفع")
+          : loading ? t("Checking your payment", "جارٍ التحقق من الدفع")
+          : status === "pending" ? t("Payment pending", "الدفع قيد الانتظار")
+          : t("Payment not confirmed", "لم يتم تأكيد الدفع");
+        const message = status === "paid" && data?.tokens
+          ? t(`${data.tokens} tokens were added to the account used at checkout.`, `تمت إضافة ${tokenLabel(data.tokens, true)} إلى الحساب المستخدم عند الدفع.`)
+          : status === "paid" && data?.minutes
+          ? t(`${data.minutes} minutes were added to your account.`, `تمت إضافة ${data.minutes} دقيقة إلى حسابك.`)
+          : status === "paid" ? t("Your purchase was credited.", "تمت إضافة مشترياتك إلى حسابك.")
+          : status === "cancelled" ? t("Checkout was cancelled. You can try again when ready.", "أُلغيت عملية الدفع. يمكنك المحاولة مرة أخرى عندما تكون مستعداً.")
+          : status === "failed" && result.data?.insufficient
+          ? t("Insufficient funds. Check your balance or use another payment method.", "رصيدك غير كافٍ. تحقق من رصيدك أو استخدم وسيلة دفع أخرى.")
+          : status === "failed" ? t("The payment was declined. Check with your bank or use another payment method.", "رُفضت عملية الدفع. راجع البنك أو استخدم وسيلة دفع أخرى.")
+          : loading ? t("Please wait. Do not pay again.", "يرجى الانتظار وعدم تكرار الدفع.")
+          : status === "pending" ? t("We’re waiting for confirmation. Do not pay again. Check back shortly.", "ننتظر تأكيد الدفع. لا تدفع مرة أخرى. تحقق بعد قليل.")
+          : t("We couldn’t verify the result. Check your account before paying again. If you were charged, contact support.", "تعذر التحقق من النتيجة. تحقق من حسابك قبل تكرار الدفع. إذا خُصم المبلغ، تواصل مع الدعم.");
         return (
           <section className="dd-section dd-container dd-payment-result">
-            <div className="dd-order">
-              <ShieldCheck size={38} />
+            <div className="dd-order" role="status" aria-live="polite" translate="no">
+              {status === "paid" ? <ShieldCheck size={38}/> : status === "failed" || status === "cancelled" ? <X size={38}/> : <Clock3 size={38}/>}
               <h1>{title}</h1>
-              {!orderId && (
-                <p>
-                  {t(
-                    "We could not identify this payment. Please check your account before trying again.",
-                    "تعذر تحديد عملية الدفع. تحقق من حسابك قبل المحاولة مرة أخرى.",
-                  )}
-                </p>
-              )}
-              {(account.isLoading || order.isLoading) && (
-                <p>
-                  {t(
-                    "Please wait while we confirm the result with MyFatoorah.",
-                    "يرجى الانتظار بينما نؤكد النتيجة مع ماي فاتورة.",
-                  )}
-                </p>
-              )}
-              {status === "paid" && creditedTokens > 0 && <p>{t("Added to your wallet", "تمت الإضافة إلى محفظتك")} · {tokenLabel(creditedTokens, ar)}</p>}
-              {status === "paid" && creditedMinutes !== undefined && (
-                <p>
-                  {t(
-                    `${creditedMinutes} minutes were added to your account.`,
-                    `تمت إضافة ${creditedMinutes} دقيقة إلى حسابك.`,
-                  )}
-                </p>
-              )}
-              {(status === "failed" || status === "cancelled") && (
-                <p>
-                  {t(
-                    "You were not credited. You can safely try again.",
-                    "لم تتم إضافة وقت إلى حسابك. يمكنك المحاولة مرة أخرى بأمان.",
-                  )}
-                </p>
-              )}
-              {status === "pending" && (
-                <p>
-                  {t(
-                    "Your payment is still pending. This page will update automatically.",
-                    "عملية الدفع لا تزال قيد الانتظار. سيتم تحديث الصفحة تلقائياً.",
-                  )}
-                </p>
-              )}
-              {(account.isError || account.data === null) && (
-                <p>
-                  {t(
-                    "Log in with the account that started this payment to view the result.",
-                    "سجّل الدخول بالحساب الذي بدأ عملية الدفع لعرض النتيجة.",
-                  )}
-                </p>
-              )}
-              {account.data && order.isError && (
-                <p>
-                  {t(
-                    "We could not load the payment result. Check your account for the updated game time.",
-                    "تعذر تحميل نتيجة الدفع. تحقق من حسابك لمعرفة وقت اللعب المحدث.",
-                  )}
-                </p>
-              )}
+              <p>{message}</p>
               <div className="dd-result-actions">
+                {!loading && (!status || status === "pending") && orderId && (
+                  <button className="dd-text-link" onClick={() => window.location.reload()}>{t("Check again", "تحقق مرة أخرى")}</button>
+                )}
                 <Link className="dd-button" href="/account">
-                  {t("VIEW ACCOUNT", "عرض الحساب")}
+                  {account.data ? t("View account", "عرض الحساب") : t("Sign in to view balance", "سجّل الدخول لعرض الرصيد")}
                 </Link>
                 <Link className="dd-text-link" href="/pricing">
-                  {t("VIEW GAME PASSES", "عرض باقات اللعب")}
+                  {tokenPricing ? t("View token packs", "عرض باقات الرموز") : t("View game passes", "عرض باقات اللعب")}
                 </Link>
               </div>
             </div>
