@@ -80,6 +80,13 @@
     }
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
+      if (res.status === 402 && body.confirmQuestion && !options.body && /\/(start|next)$/.test(path)) {
+        const ar = document.documentElement.lang === "ar" || localStorage.getItem("language") === "ar";
+        if (!window.confirm(ar ? "استخدام رمز واحد لعشرة أسئلة؟" : "Use 1 token for 10 Tfadhloon questions?")) {
+          throw new Error(ar ? "تم الإلغاء" : "Cancelled");
+        }
+        return apiFetch(path, {...options, body: JSON.stringify({confirmQuestion:body.confirmQuestion})});
+      }
       throw new Error(body.error || "API error " + res.status);
     }
     return res.json();

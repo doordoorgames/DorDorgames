@@ -231,7 +231,7 @@ export function useGameSocket(roomCode: string, playerId: number | null, playerN
   const sendMessage = useCallback(async (type: string, payload: Record<string, unknown>) => {
     const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) return;
-    const playable = ['startGame','nextRound','newWord','regenPlayerWord','gtcStart','gtcNextCharacter'].includes(type);
+    const playable = ['startGame','nextRound','newWord','regenPlayerWord','gtcStart','gtcNextCharacter','charadesStart','charadesNext'].includes(type);
     if (!playable || sessionStorage.getItem(`fg_metered_${roomCode}`) !== '1') {
       socket.send(JSON.stringify({ type, payload }));
       return;
@@ -250,7 +250,9 @@ export function useGameSocket(roomCode: string, playerId: number | null, playerN
       };
       let grant = await request();
       if (grant.confirm !== undefined) {
-        const prompt = grant.units === 4
+        const prompt = grant.units === 10
+          ? (ar ? 'استخدام رمز واحد لعشر كلمات؟' : 'Use 1 token for 10 Charades words?')
+          : grant.units === 4
           ? (ar ? 'استخدام رمز واحد للعب جولتين (أربع شخصيات)؟' : 'Use 1 token for 2 rounds (4 characters)?')
           : (ar ? 'استخدام رمز واحد للعب جولتين (كلمتان)؟' : 'Use 1 token for 2 rounds (2 words)?');
         if (!window.confirm(prompt)) return;

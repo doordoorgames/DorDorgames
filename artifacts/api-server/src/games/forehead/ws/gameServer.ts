@@ -438,10 +438,12 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
 
     if (state && process.env.TOKEN_PACKS_ENABLED === "true" &&
         ((state.status === "word_display" && !roomRoundState.has(roomCode)) ||
+         (state.status === "charades_playing" && !roomCharadesState.has(roomCode)) ||
          (state.status === "character_playing" && !roomCharacterState.has(roomCode)))) {
       const saved = await pool.query("SELECT last_state FROM public.word_token_rooms b JOIN forehead.rooms r ON r.id=b.room_id WHERE r.code=$1",[roomCode]);
       const snapshot = saved.rows[0]?.last_state;
       if (snapshot && state.status === "word_display") roomRoundState.set(roomCode, snapshot);
+      if (snapshot && state.status === "charades_playing") roomCharadesState.set(roomCode, snapshot);
       if (snapshot && state.status === "character_playing") roomCharacterState.set(roomCode, snapshot);
     }
     // Resend forehead game state if in progress
@@ -762,7 +764,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const { roomCode } = payload as { roomCode: string };
     const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
     if (!room) return;
-    if (rejectExpiredSession(ws, room)) return;
+    if (!metered(room) && rejectExpiredSession(ws, room)) return;
     const host = await db.query.playersTable.findFirst({
       where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
     });
@@ -985,7 +987,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const { roomCode } = payload as { roomCode: string };
     const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
     if (!room || room.status !== "waiting" || room.mode !== "charades") return;
-    if (rejectExpiredSession(ws, room)) return;
+    if (!metered(room) && rejectExpiredSession(ws, room)) return;
 
     const host = await db.query.playersTable.findFirst({
       where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
@@ -1020,9 +1022,10 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       wordNumber: 1,
       lang,
     };
+    if (metered(room) && !await commitPlay(room.id, permit, cs)) return;
     roomCharadesState.set(roomCode, cs);
 
-    await db.update(roomsTable).set({ status: "charades_playing" }).where(eq(roomsTable.code, roomCode));
+    if (!metered(room)) await db.update(roomsTable).set({ status: "charades_playing" }).where(eq(roomsTable.code, roomCode));
     broadcast(roomCode, { type: "roomUpdate", payload: await getRoomState(roomCode) });
     await broadcastCharadesState(roomCode);
     return;
@@ -1034,21 +1037,24 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const cs = roomCharadesState.get(roomCode);
     if (!cs || cs.hostId !== client.playerId) return;
     const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
-    if (!room || rejectExpiredSession(ws, room)) return;
+    if (!room || room.status !== "charades_playing" || (!metered(room) && rejectExpiredSession(ws, room))) return;
 
-    cs.currentPerformerIdx = (cs.currentPerformerIdx + 1) % cs.playerQueue.length;
+    const next = {...cs, usedWordIds: [...cs.usedWordIds]};
+    next.currentPerformerIdx = (cs.currentPerformerIdx + 1) % cs.playerQueue.length;
 
-    let available = cs.words.filter((w) => !cs.usedWordIds.includes(w.id));
+    let available = next.words.filter((w) => !next.usedWordIds.includes(w.id));
     if (available.length === 0) {
-      cs.usedWordIds = [];
-      available = cs.words;
+      next.usedWordIds = [];
+      available = next.words;
     }
     const nextWord = available[Math.floor(Math.random() * available.length)];
-    cs.currentWord = nextWord.answer;
-    cs.currentWordId = nextWord.id;
-    cs.usedWordIds.push(nextWord.id);
-    cs.wordNumber++;
+    next.currentWord = nextWord.answer;
+    next.currentWordId = nextWord.id;
+    next.usedWordIds.push(nextWord.id);
+    next.wordNumber++;
 
+    if (metered(room) && !await commitPlay(room.id, permit, next)) return;
+    roomCharadesState.set(roomCode, next);
     await broadcastCharadesState(roomCode);
     return;
   }

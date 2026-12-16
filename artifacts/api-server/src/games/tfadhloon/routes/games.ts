@@ -1,6 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { getSupabaseClient } from "../lib/supabase.js";
-import { requireActiveHostSession, requireHostIdentity } from "../../../lib/auth.js";
+import { pool } from "@workspace/db";
+import { checkRoom, reserveQuestion } from "../lib/token-access.js";
+import { requireHostIdentity } from "../../../lib/auth.js";
 import { ensureHostSession } from "../../../lib/host-access.js";
 
 const router: IRouter = Router();
@@ -68,7 +70,12 @@ router.post("/games", requireHostIdentity, async (req: Request, res: Response) =
   }
 
   const activeHost = await ensureHostSession(req.hostAccount!);
-  if (!activeHost) {
+  const metered = !activeHost && process.env.TOKEN_PACKS_ENABLED === "true";
+  if (metered) {
+    const wallet = await pool.query("SELECT balance FROM public.token_wallets WHERE host_id=$1 AND (balance>0 OR (SELECT max(play_number) FROM public.token_plays WHERE host_id=$1 AND game='tfadhloon')%10<>0)",[req.hostAccount!.id]);
+    if(!wallet.rowCount) return void res.status(402).json({error:"No tokens left"});
+  }
+  if (!activeHost && !metered) {
     sendError(res, 403, "No hosting time remaining. Please purchase more time.");
     return;
   }
@@ -78,6 +85,7 @@ router.post("/games", requireHostIdentity, async (req: Request, res: Response) =
   const code = clientCode?.trim() || generateGameCode();
   const gameLang = language === "en" ? "en" : "ar";
 
+    if (metered && !/^[0-9]{5}$/.test(code)) return void res.sendStatus(400);
   const { error: gameErr } = await db.from("games").insert({
     code,
     host: hostName.trim(),
@@ -87,10 +95,14 @@ router.post("/games", requireHostIdentity, async (req: Request, res: Response) =
   });
 
   if (gameErr) {
-    sendError(res, 500, gameErr.message);
+    sendError(res, 500, "Could not create room");
     return;
   }
 
+  if (metered) {
+    const binding=await pool.query("INSERT INTO public.tfadhloon_token_rooms(code,owner_id) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING code",[code,req.hostAccount!.id]);
+    if (!binding.rowCount) return void res.sendStatus(409);
+  }
   const { error: playerErr } = await db.from("players").insert({
     game_code: code,
     name: hostName.trim(),
@@ -102,7 +114,7 @@ router.post("/games", requireHostIdentity, async (req: Request, res: Response) =
     sendError(res, 500, playerErr.message);
     return;
   }
-  res.status(201).json({ code, sessionEndsAt: activeHost.activeSessionEndsAt });
+  res.status(201).json({ code, sessionEndsAt: activeHost?.activeSessionEndsAt ?? null });
 });
 
 // ─── GET GAME ────────────────────────────────────────────────────────────────
@@ -206,7 +218,7 @@ router.post("/games/:code/join", async (req: Request, res: Response) => {
 
 // ─── UPDATE GAME SETTINGS (host only) ────────────────────────────────────────
 
-router.patch("/games/:code", requireActiveHostSession, async (req: Request, res: Response) => {
+router.patch("/games/:code", requireHostIdentity, checkRoom, async (req: Request, res: Response) => {
   const { code } = req.params;
   const updates = req.body as Record<string, unknown>;
   const db = getSupabaseClient();
@@ -216,6 +228,7 @@ router.patch("/games/:code", requireActiveHostSession, async (req: Request, res:
     "game_language", "status",
     "question_distribution_mode",
   ];
+  if (res.locals.metered && "status" in updates) return void res.sendStatus(400);
   const filtered: Record<string, unknown> = {};
   for (const k of allowed) {
     if (k in updates) filtered[k] = updates[k];
@@ -236,7 +249,7 @@ router.patch("/games/:code", requireActiveHostSession, async (req: Request, res:
 
 // ─── START GAME (host only) ──────────────────────────────────────────────────
 
-router.post("/games/:code/start", requireActiveHostSession, async (req: Request, res: Response) => {
+router.post("/games/:code/start", requireHostIdentity, checkRoom, async (req: Request, res: Response) => {
   const { code } = req.params;
   const db = getSupabaseClient();
 
@@ -311,6 +324,7 @@ router.post("/games/:code/start", requireActiveHostSession, async (req: Request,
     host,
     ...players.filter((player) => !player.is_host).map((player) => player.name),
   ];
+  if (!await reserveQuestion(req,res,true)) return;
   const { error: roundError } = await db.from("game_rounds").upsert({
     game_code: code,
     round_number: 1,
@@ -387,9 +401,10 @@ router.get("/games/:code/round", async (req: Request, res: Response) => {
   res.json(data);
 });
 
-router.post("/games/:code/next", requireHostIdentity, async (req: Request, res: Response) => {
+router.post("/games/:code/next", requireHostIdentity, checkRoom, async (req: Request, res: Response) => {
   const { code } = req.params;
   const db = getSupabaseClient();
+  if (!await reserveQuestion(req,res,false)) return;
   const { data, error } = await db.rpc("advance_tfadhloon_turn", { p_game_code: code });
   if (error) {
     const status = /not active|not complete|already advanced/i.test(error.message) ? 409 : 500;
@@ -431,7 +446,7 @@ router.post("/games/:code/submit", async (req: Request, res: Response) => {
 
 // ─── AWARD POINTS (host triggers after all submit) ────────────────────────────
 
-router.post("/games/:code/award-points", requireHostIdentity, async (req: Request, res: Response) => {
+router.post("/games/:code/award-points", requireHostIdentity, checkRoom, async (req: Request, res: Response) => {
   const { code } = req.params;
   const db = getSupabaseClient();
   const { data, error } = await db.rpc("award_tfadhloon_points", { p_game_code: code });
@@ -444,7 +459,7 @@ router.post("/games/:code/award-points", requireHostIdentity, async (req: Reques
 
 // ─── END GAME ────────────────────────────────────────────────────────────────
 
-router.post("/games/:code/end", requireHostIdentity, async (req: Request, res: Response) => {
+router.post("/games/:code/end", requireHostIdentity, checkRoom, async (req: Request, res: Response) => {
   const { code } = req.params;
   const db = getSupabaseClient();
 
@@ -476,7 +491,7 @@ router.post("/games/:code/end", requireHostIdentity, async (req: Request, res: R
 
 // ─── REMOVE PLAYER (host only) ───────────────────────────────────────────────
 
-router.delete("/games/:code/players/:playerName", requireHostIdentity, async (req: Request, res: Response) => {
+router.delete("/games/:code/players/:playerName", requireHostIdentity, checkRoom, async (req: Request, res: Response) => {
   const { code, playerName } = req.params;
   const db = getSupabaseClient();
 

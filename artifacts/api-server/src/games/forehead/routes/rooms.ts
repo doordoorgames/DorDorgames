@@ -62,11 +62,11 @@ router.post("/rooms/:code/token-ticket", requireHostIdentity, async (req, res) =
      WHERE r.code=$1 AND b.owner_id=$2`, [req.params.code, req.hostAccount!.id]);
   const room = result.rows[0];
   if (!room) return void res.sendStatus(403);
-  const allowed = room.mode === "character" ? ["gtcStart","gtcNextCharacter"] :
+  const allowed = room.mode === "charades" ? ["charadesStart","charadesNext"] : room.mode === "character" ? ["gtcStart","gtcNextCharacter"] :
     ["startGame","newWord","nextRound","regenPlayerWord"];
   if (!allowed.includes(action)) return void res.sendStatus(400);
   if (confirmedCount !== undefined && confirmedCount !== room.played) return void res.sendStatus(409);
-  const units = room.mode === "character" ? 4 : 2;
+  const units = room.mode === "charades" ? 10 : room.mode === "character" ? 4 : 2;
   if (room.played % units === 0) {
     if (!room.balance) return void res.sendStatus(402);
     if (confirmedCount !== room.played) {
@@ -91,13 +91,13 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
   const activeHost = await ensureHostSession(req.hostAccount!);
   const mode = body.data.mode ?? 'forehead';
   const tokenRoom = !activeHost && process.env.TOKEN_PACKS_ENABLED === "true" &&
-    (mode === 'forehead' || mode === 'character');
+    (mode === 'charades' || mode === 'forehead' || mode === 'character');
   if (tokenRoom) {
     const wallet = await pool.query(
       `SELECT balance,coalesce((SELECT max(play_number) FROM public.token_plays WHERE host_id=$1 AND game=$2),0) AS played
        FROM public.token_wallets WHERE host_id=$1`, [req.hostAccount!.id, mode]);
     const row = wallet.rows[0];
-    if (!row || (!row.balance && row.played % (mode === "character" ? 4 : 2) === 0)) {
+    if (!row || (!row.balance && row.played % (mode === "charades" ? 10 : mode === "character" ? 4 : 2) === 0)) {
       res.status(402).json({error:"No tokens remaining"});
       return;
     }

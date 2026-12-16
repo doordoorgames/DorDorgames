@@ -19,10 +19,10 @@ FOREACH n IN ARRAY ARRAY[5,15,35] LOOP
 END LOOP;
 ASSERT (SELECT balance FROM public.token_wallets WHERE host_id=h)=55;
 ASSERT (SELECT count(*) FROM public.token_credits WHERE host_id=h)=3;
-UPDATE public.token_wallets SET balance=6 WHERE host_id=h;
-FOREACH g IN ARRAY ARRAY['forehead','character'] LOOP
- n:=CASE WHEN g='forehead' THEN 2 ELSE 4 END;
- act:=CASE WHEN g='forehead' THEN 'newWord' ELSE 'gtcNextCharacter' END;
+UPDATE public.token_wallets SET balance=10 WHERE host_id=h;
+FOREACH g IN ARRAY ARRAY['forehead','character','charades'] LOOP
+ n:=CASE WHEN g='forehead' THEN 2 WHEN g='charades' THEN 10 ELSE 4 END;
+ act:=CASE WHEN g='forehead' THEN 'newWord' WHEN g='charades' THEN 'charadesNext' ELSE 'gtcNextCharacter' END;
  INSERT INTO forehead.rooms(mode,code) VALUES(g,substr(gen_random_uuid()::text,1,5)) RETURNING id INTO r;
  INSERT INTO public.word_token_rooms(room_id,owner_id) VALUES(r,h);
  FOR i IN 0..n LOOP
@@ -36,6 +36,10 @@ FOREACH g IN ARRAY ARRAY['forehead','character'] LOOP
  ASSERT (SELECT sum(cost) FROM public.token_plays WHERE host_id=h AND game=g)=2;
  ASSERT (SELECT last_state FROM public.word_token_rooms WHERE room_id=r)='{}'::jsonb;
 END LOOP;
+FOR i IN 0..10 LOOP
+ ASSERT public.consume_token_play(h,'tfadhloon',gen_random_uuid(),i,i%10=0)='accepted';
+END LOOP;
+ASSERT (SELECT balance FROM public.token_wallets WHERE host_id=h)=2;
 k:=gen_random_uuid();
 ASSERT public.consume_token_play(h,'spy',k,0,false)='confirmation';
 ASSERT public.consume_token_play(h,'spy',k,0,true)='accepted';

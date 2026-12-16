@@ -194,7 +194,7 @@ export default function HostDashboard() {
     }
     if (useWallet) {
       const mode = playableGame.id === "guessthecharacter" ? "character" : playableGame.id;
-      if (!["forehead","character","spy"].includes(mode) || (!host.tokenBalance && !host.tokenGames?.includes(mode))) {
+      if (!["forehead","character","spy","charades","tfadhloon"].includes(mode) || (!host.tokenBalance && !host.tokenGames?.includes(mode))) {
         toast({title:t("No token access for this game", "لا يتوفر رصيد لهذه اللعبة"), variant:"destructive"});
         return;
       }

@@ -333,7 +333,7 @@ router.get("/auth/me", (req, res, next) => {
 }, async (req, res) => {
   const account = req.account!;
   if (account.role === "host" && process.env.TOKEN_PACKS_ENABLED === "true") {
-    const wallet = await walletPool.query(`SELECT balance, ARRAY(SELECT game FROM public.token_plays WHERE host_id=$1 AND game IN ('forehead','character','spy') GROUP BY game HAVING max(play_number) % (CASE WHEN game='character' THEN 4 ELSE 2 END) <> 0) AS remaining FROM public.token_wallets WHERE host_id=$1`, [account.id]);
+    const wallet = await walletPool.query(`SELECT balance, ARRAY(SELECT game FROM public.token_plays WHERE host_id=$1 AND game IN ('forehead','character','spy','charades','tfadhloon') GROUP BY game HAVING max(play_number) % (CASE WHEN game IN ('charades','tfadhloon') THEN 10 WHEN game='character' THEN 4 ELSE 2 END) <> 0) AS remaining FROM public.token_wallets WHERE host_id=$1`, [account.id]);
     res.json({ ...safeAccount(account), tokenBalance: wallet.rows[0]?.balance ?? 0, tokenGames: wallet.rows[0]?.remaining ?? [] });
     return;
   }

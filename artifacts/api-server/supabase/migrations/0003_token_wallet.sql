@@ -42,7 +42,7 @@ DECLARE
   previous public.token_plays%ROWTYPE;
   played integer;
   units integer := CASE
-    -- Tfadhloon and Charades have no approved token rate.
+    WHEN mode IN ('tfadhloon','charades') THEN 10
     WHEN mode = 'character' THEN 4
     WHEN mode IN ('spy','forehead') THEN 2
   END;

@@ -154,7 +154,7 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
     }
 
     const active = !!account?.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now();
-    if (account?.role === 'host' && (mode === 'character' || mode === 'forehead') &&
+    if (account?.role === 'host' && (mode === 'character' || mode === 'forehead' || mode === 'charades') &&
       ((account.tokenBalance ?? 0) > 0 || account.tokenGames?.includes(mode))) return true;
     if (account?.role === 'host' && (account.permanentTestAccess === true || active || (account.remainingMinutes ?? 0) > 0)) return true;
     if (account?.role !== 'host') {

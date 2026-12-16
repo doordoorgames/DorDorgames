@@ -25,11 +25,12 @@ BEGIN
     OR next_state IS NULL THEN RETURN 'invalid'; END IF;
   SELECT mode INTO game FROM forehead.rooms WHERE id=room_key FOR UPDATE;
   IF NOT ((game='forehead' AND command IN ('startGame','newWord','nextRound','regenPlayerWord'))
+    OR (game='charades' AND command IN ('charadesStart','charadesNext'))
     OR (game='character' AND command IN ('gtcStart','gtcNextCharacter'))) THEN RETURN 'invalid'; END IF;
   result := public.consume_token_play(binding.owner_id,game,ticket_key,binding.expected,true);
   IF result IN ('accepted','unlimited') THEN
     UPDATE public.word_token_rooms SET ticket=NULL, last_state=next_state WHERE room_id=room_key;
-    UPDATE forehead.rooms SET status=CASE WHEN game='character' THEN 'character_playing'
+    UPDATE forehead.rooms SET status=CASE WHEN game='charades' THEN 'charades_playing' WHEN game='character' THEN 'character_playing'
       ELSE 'word_display' END WHERE id=room_key;
   END IF;
   RETURN result;
