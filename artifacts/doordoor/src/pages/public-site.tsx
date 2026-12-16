@@ -446,7 +446,7 @@ function Faq({ ar }: { ar: boolean }) {
       <h2>{t("FREQUENTLY ASKED QUESTIONS", "الأسئلة الشائعة")}</h2>
       <div className="dd-faq-grid">
         {items.map(([question, answer]) => (
-          <details key={question}>
+          <details name="dd-faq" key={question}>
             <summary>{question}</summary>
             <p>{answer}</p>
           </details>
@@ -716,7 +716,7 @@ export function Purchase() {
                   "بيانات التواصل مع التاجر",
                 ],
               ].map(([id, en, arabic]) => (
-                <details id={id} key={id}>
+                <details name="dd-purchase-policies" id={id} key={id}>
                   <summary>{t(en, arabic)}</summary>
                   <p>
                     {t(
