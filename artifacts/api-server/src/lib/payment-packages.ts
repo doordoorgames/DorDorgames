@@ -25,3 +25,13 @@ export type PaymentPackage =
 export function getPaymentPackage(id: string): PaymentPackage | undefined {
   return PAYMENT_PACKAGES[id as keyof typeof PAYMENT_PACKAGES];
 }
+
+export const TOKEN_PACKS = [
+  { id: "tokens-5-v1", amountFils: 2000, tokens: 5 },
+  { id: "tokens-15-v1", amountFils: 5000, tokens: 15 },
+  { id: "tokens-35-v1", amountFils: 10000, tokens: 35 },
+] as const;
+
+export function tokenPack(id: string) {
+  return TOKEN_PACKS.find(pack => pack.id === id);
+}

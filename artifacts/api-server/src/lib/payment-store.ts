@@ -1,3 +1,4 @@
+import { tokenPack } from "./payment-packages.js";
 import { pool } from "@workspace/db";
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
@@ -8,7 +9,7 @@ interface PaymentRow {
   package_id: string;
   amount_fils: number;
   currency: "KWD";
-  minutes: number;
+  minutes: number | null;
   status: PaymentStatus;
   myfatoorah_invoice_id: string | null;
   myfatoorah_payment_id: string | null;
@@ -45,7 +46,7 @@ function rowToPayment(row: PaymentRow): PaymentOrder {
     packageId: row.package_id,
     amountFils: row.amount_fils,
     currency: row.currency,
-    minutes: row.minutes,
+    minutes: row.minutes ?? 0,
     status: row.status,
     invoiceId: row.myfatoorah_invoice_id,
     paymentId: row.myfatoorah_payment_id,
@@ -63,7 +64,7 @@ export const paymentStore = {
     hostId: string;
     packageId: string;
     amountFils: number;
-    minutes: number;
+    minutes: number | null;
   }): Promise<PaymentOrder> {
     const client = await pool.connect();
     try {
@@ -166,7 +167,12 @@ export const paymentStore = {
       if (!row) throw new Error("Payment order not found");
 
       if (row.status !== "paid") {
-        const credited = await client.query(
+        const pack = tokenPack(row.package_id);
+        if (pack && (row.amount_fils !== pack.amountFils || row.minutes !== null)) {
+          throw new Error("Invalid token order");
+        }
+        if (!pack) {
+          const credited = await client.query(
           `UPDATE public.hosts
            SET remaining_minutes = remaining_minutes + $2,
                full_access = TRUE,
@@ -174,7 +180,8 @@ export const paymentStore = {
            WHERE id = $1`,
           [row.host_id, row.minutes],
         );
-        if (credited.rowCount !== 1) throw new Error("Payment host not found");
+          if (credited.rowCount !== 1) throw new Error("Payment host not found");
+        }
         const updated = await client.query<PaymentRow>(
           `UPDATE public.payments
            SET status = 'paid', myfatoorah_payment_id = $2,
@@ -184,6 +191,10 @@ export const paymentStore = {
            RETURNING *`,
           [input.orderId, input.paymentId, input.paymentMethod],
         );
+        if (pack) {
+          const credit = await client.query("SELECT public.credit_token_order($1) AS quantity", [row.id]);
+          if (credit.rows[0]?.quantity !== pack.tokens) throw new Error("Token credit mismatch");
+        }
         await client.query("COMMIT");
         return rowToPayment(updated.rows[0]);
       }

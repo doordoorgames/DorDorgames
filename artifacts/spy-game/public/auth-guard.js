@@ -27,6 +27,7 @@
     return response.json();
   }
 
+  window.SpyAccount = { request };
   let pendingAccount;
   window.DordorResolveAccount = function () {
     if (!pendingAccount) {

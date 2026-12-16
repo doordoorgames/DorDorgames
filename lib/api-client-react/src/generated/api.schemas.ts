@@ -121,6 +121,8 @@ export interface AccountProfile {
   phone: string;
   phoneVerified: boolean;
   trialUsed: boolean;
+  tokenGames?: string[];
+  tokenBalance?: number;
   remainingMinutes: number;
   permanentTestAccess?: boolean;
   fullAccess: boolean;
@@ -203,6 +205,9 @@ export const PaymentRequestPackageId = {
   starter: "starter",
   "game-night": "game-night",
   ultimate: "ultimate",
+  "tokens-5-v1": "tokens-5-v1",
+  "tokens-15-v1": "tokens-15-v1",
+  "tokens-35-v1": "tokens-35-v1",
 } as const;
 
 export interface PaymentRequest {
@@ -237,6 +242,7 @@ export interface PaymentOrder {
   packageId: string;
   amountFils: number;
   currency: PaymentOrderCurrency;
+  tokens?: number;
   minutes: number;
   status: PaymentOrderStatus;
   paymentMethod?: string | null;

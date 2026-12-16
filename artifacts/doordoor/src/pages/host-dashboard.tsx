@@ -1,3 +1,4 @@
+import { tokenLabel, tokenPricing } from "@/hosting-packages";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ function BuyTimeLink() {
   const { ar } = useSiteLanguage();
   return (
     <Link href="/pricing" className="dd-button dd-secondary w-full">
-      {ar ? "شراء وقت إضافي" : "Buy more time"}
+      {tokenPricing ? (ar ? "شراء رموز" : "Buy tokens") : (ar ? "شراء وقت إضافي" : "Buy more time")}
     </Link>
   );
 }
@@ -140,10 +141,11 @@ export default function HostDashboard() {
 
   if (!host) return null;
 
-  const isLowTime = displayMinutes <= 30;
+  const useWallet = tokenPricing && displayMinutes <= 0 && ((host.tokenBalance ?? 0) > 0 || !!host.tokenGames?.length);
+  const isLowTime = !useWallet && displayMinutes <= 30;
   const isCriticalTime = displayMinutes <= 10 && displayMinutes > 0;
-  const isNoTime = displayMinutes <= 0;
-  const minutesDisplay = permanentTestAccess ? "" : formatCountdown(displayMinutes, ar);
+  const isNoTime = !useWallet && displayMinutes <= 0;
+  const minutesDisplay = useWallet ? tokenLabel(host.tokenBalance ?? 0, ar) : permanentTestAccess ? "" : formatCountdown(displayMinutes, ar);
 
   if (!activeRoom && isNoTime) {
     return (
@@ -151,10 +153,10 @@ export default function HostDashboard() {
         <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6 px-4">
           <div className="dd-panel p-6 text-center space-y-3 w-full max-w-sm">
             <p className="text-destructive text-xl">
-              {t("NO TIME REMAINING", "لا يوجد وقت استضافة")}
+              {tokenPricing ? t("NO TOKENS LEFT", "لا توجد رموز متبقية") : t("NO TIME REMAINING", "لا يوجد وقت استضافة")}
             </p>
             <p className="text-xs text-muted-foreground">
-              {t("Your hosting time has run out. Purchase more to continue.", "انتهى وقت الاستضافة. اشترِ وقتاً إضافياً للمتابعة.")}
+              {tokenPricing ? t("Buy tokens to host. You can still join with a room code for free.", "اشترِ رموزاً للاستضافة. يمكنك الانضمام مجاناً برمز الغرفة.") : t("Your hosting time has run out. Purchase more to continue.", "انتهى وقت الاستضافة. اشترِ وقتاً إضافياً للمتابعة.")}
             </p>
           </div>
           <div className="w-full max-w-sm">
@@ -176,7 +178,7 @@ export default function HostDashboard() {
       toast({ title: t("SELECT A GAME", "اختر لعبة"), variant: "destructive" });
       return;
     }
-    if (displayMinutes <= 0) {
+    if (isNoTime) {
       toast({
         title: t("NO TIME REMAINING", "لا يوجد وقت استضافة"),
         description: t("Purchase more hosting time to start a session.", "اشترِ وقت استضافة إضافياً لبدء الجلسة."),
@@ -188,6 +190,15 @@ export default function HostDashboard() {
     const playableGame = selectedGame?.route ? getGameByRoute(selectedGame.route) : undefined;
     if (!playableGame || playableGame.status !== "active" || playableGame.launchMode === "coming_soon") {
       toast({ title: t("GAME UNAVAILABLE", "اللعبة غير متاحة"), description: t("Please choose an available game.", "اختر لعبة متاحة."), variant: "destructive" });
+      return;
+    }
+    if (useWallet) {
+      const mode = playableGame.id === "guessthecharacter" ? "character" : playableGame.id;
+      if (!["forehead","character","spy"].includes(mode) || (!host.tokenBalance && !host.tokenGames?.includes(mode))) {
+        toast({title:t("No token access for this game", "لا يتوفر رصيد لهذه اللعبة"), variant:"destructive"});
+        return;
+      }
+      window.location.assign(playableGame.externalUrl);
       return;
     }
     createRoom.mutate(
@@ -229,6 +240,7 @@ export default function HostDashboard() {
             <h1 className="text-xl text-secondary">{t("DASHBOARD", "لوحة تحكم المضيف")}</h1>
             <p className="text-xs text-foreground/70 mt-1">
               {host.fullName}
+              {tokenPricing && !useWallet && host.tokenBalance != null && !permanentTestAccess && <span className="block">{tokenLabel(host.tokenBalance, ar)}</span>}
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
@@ -419,7 +431,7 @@ export default function HostDashboard() {
             <button
               onClick={handleStartRoom}
               disabled={
-                createRoom.isPending || !selectedGameId || displayMinutes <= 0
+                createRoom.isPending || !selectedGameId || isNoTime
               }
               className="dd-button w-full"
             >

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { websocketUrl } from '@/lib/backend';
+import { backendUrl, websocketUrl } from '@/lib/backend';
 
 export interface CharadesState {
   isHost: boolean;
@@ -227,11 +227,43 @@ export function useGameSocket(roomCode: string, playerId: number | null, playerN
     };
   }, [roomCode, playerId, playerName, connect]);
 
-  const sendMessage = useCallback((type: string, payload: Record<string, unknown>) => {
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({ type, payload }));
+  const requesting = useRef(false);
+  const sendMessage = useCallback(async (type: string, payload: Record<string, unknown>) => {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    const playable = ['startGame','nextRound','newWord','regenPlayerWord','gtcStart','gtcNextCharacter'].includes(type);
+    if (!playable || sessionStorage.getItem(`fg_metered_${roomCode}`) !== '1') {
+      socket.send(JSON.stringify({ type, payload }));
+      return;
     }
-  }, []);
+    if (requesting.current) return;
+    requesting.current = true;
+    const ar = document.documentElement.lang === 'ar';
+    try {
+      const request = async (confirmedCount?: number) => {
+        const response = await fetch(backendUrl(`/api/rooms/${roomCode}/token-ticket`), {
+          method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({action:type, confirmedCount}), signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      };
+      let grant = await request();
+      if (grant.confirm !== undefined) {
+        const prompt = grant.units === 4
+          ? (ar ? 'استخدام رمز واحد للعب جولتين (أربع شخصيات)؟' : 'Use 1 token for 2 rounds (4 characters)?')
+          : (ar ? 'استخدام رمز واحد للعب جولتين (كلمتان)؟' : 'Use 1 token for 2 rounds (2 words)?');
+        if (!window.confirm(prompt)) return;
+        grant = await request(grant.confirm);
+      }
+      if (!grant.ticket || socketRef.current !== socket) throw new Error('stale');
+      socket.send(JSON.stringify({type, payload:{...payload, tokenTicket:grant.ticket}}));
+    } catch (err) {
+      const empty = err instanceof Error && err.message === '402';
+      setState(s => ({...s, error: empty ? (ar ? 'لا توجد رموز متبقية' : 'No tokens left.')
+        : (ar ? 'تعذّر تأكيد اللعب. حاول مجدداً.' : 'Could not authorize play. Please try again.')}));
+    } finally { requesting.current = false; }
+  }, [roomCode]);
 
   // ── Forehead game actions ─────────────────────────────────────────────────
   const setCategory = useCallback((categoryName: string, kkCategoryId: number) => {

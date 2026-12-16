@@ -25,7 +25,7 @@ import {
   useProcessPayment,
 } from "@workspace/api-client-react";
 import {
-  HOSTING_PACKAGES,
+  tokenLabel, tokenPricing, HOSTING_PACKAGES,
   HOURS_PER_BLOCK,
   packagePrice,
 } from "@/hosting-packages";
@@ -154,7 +154,7 @@ function Packages({ ar, game, compact = false }: { ar: boolean; game?: string | 
       {HOSTING_PACKAGES.map((p, index) => (
         <motion.article
           key={p.id}
-          className={`dd-package ${p.id === "game-night" ? "recommended" : ""} ${p.id === "ultimate" ? "ultimate" : ""}`}
+          className={`dd-package ${p.tier === "game-night" ? "recommended" : ""} ${p.tier === "ultimate" ? "ultimate" : ""}`}
           initial={reduced ? false : { opacity: 0, y: 22 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
@@ -163,20 +163,20 @@ function Packages({ ar, game, compact = false }: { ar: boolean; game?: string | 
         >
           <div className="dd-package-top">
             <span className="dd-package-icon">
-              {p.id === "ultimate" ? (
+              {p.tier === "ultimate" ? (
                 <Crown />
-              ) : p.id === "game-night" ? (
+              ) : p.tier === "game-night" ? (
                 <Sparkles />
               ) : (
                 <Gamepad2 />
               )}
             </span>
-            <span>{ar ? "باقة لعب" : "GAME PASS"}</span>
+            <span>{tokenPricing ? t("TOKEN PACK","باقة رموز") : ar ? "باقة لعب" : "GAME PASS"}</span>
           </div>
           <div className="dd-package-label">
-            {p.id === "game-night"
+            {p.tier === "game-night"
               ? t("RECOMMENDED", "موصى به")
-              : p.id === "ultimate"
+              : p.tier === "ultimate"
                 ? t("BEST VALUE", "أفضل قيمة")
                 : t("START SOMETHING FUN", "ابدأ المرح")}
           </div>
@@ -184,6 +184,7 @@ function Packages({ ar, game, compact = false }: { ar: boolean; game?: string | 
           <p className="dd-price" dir="auto">
             {packagePrice(p.price, ar)}
           </p>
+          {p.tokens ? <p className="dd-hours">{tokenLabel(p.tokens, ar)}</p> : <>
           <p className="dd-hours">
             {(p.paid + p.bonus) * HOURS_PER_BLOCK}{" "}
             <span>{t("hours of gameplay", "ساعات لعب")}</span>
@@ -224,6 +225,7 @@ function Packages({ ar, game, compact = false }: { ar: boolean; game?: string | 
               {t("Invite friends for free", "ادعُ أصدقاءك مجاناً")}
             </li>
           </ul>}
+          </>}
           {p.provisional && (
             <p className="dd-notice">
               {t(
@@ -237,9 +239,9 @@ function Packages({ ar, game, compact = false }: { ar: boolean; game?: string | 
             href={`/checkout?package=${p.id}${game ? `&game=${encodeURIComponent(game)}` : ""}`}
           >
             {t(
-              p.id === "starter"
+              p.tier === "starter"
                 ? "GET STARTED"
-                : p.id === "game-night"
+                : p.tier === "game-night"
                   ? "GET GAME NIGHT"
                   : "GET ULTIMATE",
               `اختر ${p.nameAr}`,
@@ -390,7 +392,11 @@ function Faq({ ar }: { ar: boolean }) {
     "This rule is awaiting business approval and will be confirmed before payments go live.",
     "هذه القاعدة بانتظار اعتماد الإدارة وسيتم تأكيدها قبل تفعيل الدفع.",
   );
-  const items = [
+  const items = tokenPricing ? [
+    [t("What does one token cover?", "ماذا يشمل الرمز الواحد؟"), t("Two words in Guess Your Word, four characters in Guess the Character, or two Spy rounds.", "كلمتان في خمن كلمتك، أو أربع شخصيات في خمن الشخصية، أو جولتان في الجاسوس.")],
+    [t("Do guests pay?", "هل يدفع الضيوف؟"), t("No. Guests join for free with a room code.", "لا، ينضم الضيوف مجاناً برمز الغرفة.")],
+    [t("When is another token used?", "متى يُستخدم رمز آخر؟"), t("The host confirms before spending another token.", "يؤكد المضيف قبل استخدام رمز آخر.")],
+  ] : [
     [
       t("What is a hosting block?", "ما هو بلوك الاستضافة؟"),
       t(
@@ -553,10 +559,10 @@ export function Pricing() {
           <section className="dd-section dd-container dd-pricing">
             <div className="dd-page-intro">
               <p className="dd-eyebrow">
-                {ar ? "باقات استضافة دور دور" : "DORDOR HOSTING PASSES"}
+                {tokenPricing ? "DORDOR" : ar ? "باقات استضافة دور دور" : "DORDOR HOSTING PASSES"}
               </p>
               <h1>
-                {ar
+                {tokenPricing ? (ar ? "اختر باقة الرموز" : "CHOOSE YOUR TOKEN PACK") : ar
                   ? "وقت أكثر. ألعاب أكثر. مرح أكثر."
                   : "MORE TIME. MORE GAMES. MORE FUN."}
               </h1>
@@ -569,10 +575,10 @@ export function Pricing() {
             <Packages ar={ar} game={game} compact />
               <div className="dd-pricing-note">
                 <strong>{ar ? "المضيف فقط يدفع. أصدقاؤك ينضمون مجاناً." : "One host pays. Everyone plays."}</strong>
-                <p>{ar ? "كل باقة تشمل الألعاب المتاحة أثناء الاستضافة. البلوك الواحد يساوي ساعتين، والبلوكات المجانية مشمولة في إجمالي الساعات أعلاه." : "Every pass includes the available games while hosting. Each block gives you 2 hours. Bonus blocks are included in the hours shown above."}</p>
+                {tokenPricing ? <p>{ar ? "اختر باقة رموز لاستضافة الألعاب. ينضم أصدقاؤك مجاناً." : "Choose a token pack to host games. Friends join for free."}</p> : <p>{ar ? "كل باقة تشمل الألعاب المتاحة أثناء الاستضافة. البلوك الواحد يساوي ساعتين، والبلوكات المجانية مشمولة في إجمالي الساعات أعلاه." : "Every pass includes the available games while hosting. Each block gives you 2 hours. Bonus blocks are included in the hours shown above."}</p>}
               </div>
           </section>
-          <HostingBlocks ar={ar} />
+          {!tokenPricing && <HostingBlocks ar={ar} />}
           <Faq ar={ar} />
         </>
       )}
@@ -637,7 +643,7 @@ export function Purchase() {
             ) : (
               <div className="dd-order dd-checkout-summary">
                   <h2>{ar ? selected.nameAr : selected.name}</h2>
-                  <p>{(selected.paid + selected.bonus) * HOURS_PER_BLOCK} {t("hours of game time", "ساعات لعب")}</p>
+                  {selected.tokens ? <p>{tokenLabel(selected.tokens, ar)}</p> : <p>{(selected.paid + selected.bonus) * HOURS_PER_BLOCK} {t("hours of game time", "ساعات لعب")}</p>}
                   <p dir="auto"><strong>{packagePrice(selected.price, ar)}</strong> · {t("One-time payment", "دفعة واحدة")}</p>
                   {game && <p>{ar ? game.titleAr : game.title}</p>}
                   <Link className="dd-text-link" href="/pricing">{t("Change package", "تغيير الباقة")}</Link>
@@ -759,7 +765,8 @@ export function PaymentResult() {
       {(ar) => {
         const t = (en: string, arabic: string) => (ar ? arabic : en);
         const status = order.data?.status;
-        const creditedMinutes = order.data?.minutes;
+        const creditedTokens = order.data?.tokens ?? 0;
+        const creditedMinutes = creditedTokens ? undefined : order.data?.minutes;
         const title =
           status === "paid"
             ? t("PAYMENT SUCCESSFUL", "تم الدفع بنجاح")
@@ -787,6 +794,7 @@ export function PaymentResult() {
                   )}
                 </p>
               )}
+              {status === "paid" && creditedTokens > 0 && <p>{t("Added to your wallet", "تمت الإضافة إلى محفظتك")} · {tokenLabel(creditedTokens, ar)}</p>}
               {status === "paid" && creditedMinutes !== undefined && (
                 <p>
                   {t(

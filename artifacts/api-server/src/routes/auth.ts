@@ -1,3 +1,4 @@
+import { pool as walletPool } from "@workspace/db";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import { store } from "../lib/store.js";
@@ -329,8 +330,14 @@ router.get("/auth/me", (req, res, next) => {
     return;
   }
   return requireAccount(req, res, next);
-}, (req, res) => {
-  res.json(safeAccount(req.account!));
+}, async (req, res) => {
+  const account = req.account!;
+  if (account.role === "host" && process.env.TOKEN_PACKS_ENABLED === "true") {
+    const wallet = await walletPool.query(`SELECT balance, ARRAY(SELECT game FROM public.token_plays WHERE host_id=$1 AND game IN ('forehead','character','spy') GROUP BY game HAVING max(play_number) % (CASE WHEN game='character' THEN 4 ELSE 2 END) <> 0) AS remaining FROM public.token_wallets WHERE host_id=$1`, [account.id]);
+    res.json({ ...safeAccount(account), tokenBalance: wallet.rows[0]?.balance ?? 0, tokenGames: wallet.rows[0]?.remaining ?? [] });
+    return;
+  }
+  res.json(safeAccount(account));
 });
 
 router.post("/auth/host-session/activate", requireHost, (req, res) => {

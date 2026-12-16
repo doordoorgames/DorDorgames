@@ -119,7 +119,7 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
   }, [tutorial]);
 
   const requestCreateAccess = async () => {
-    type AccountAccess = { permanentTestAccess?: boolean; role?: string; remainingMinutes?: number; activeSessionEndsAt?: string | null };
+    type AccountAccess = { tokenBalance?: number; tokenGames?: string[]; permanentTestAccess?: boolean; role?: string; remainingMinutes?: number; activeSessionEndsAt?: string | null };
     let account = (window as typeof window & { DordorAccount?: AccountAccess }).DordorAccount;
     try {
       const authOrigin = apiBaseUrl.replace(/\/forehead$/, '');
@@ -154,6 +154,8 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
     }
 
     const active = !!account?.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now();
+    if (account?.role === 'host' && (mode === 'character' || mode === 'forehead') &&
+      ((account.tokenBalance ?? 0) > 0 || account.tokenGames?.includes(mode))) return true;
     if (account?.role === 'host' && (account.permanentTestAccess === true || active || (account.remainingMinutes ?? 0) > 0)) return true;
     if (account?.role !== 'host') {
       const message = lang === 'ar'
@@ -195,10 +197,11 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       { data: { hostName: values.hostName, mode: mode === 'dykm' ? 'forehead' : mode, lang } },
       {
         onSuccess: (data) => {
-          console.log('[CreateRoom] success', data);
+          const tokenRoom = 'tokenRoom' in data && data.tokenRoom === true;
           const host = data.players.find(p => p.isHost);
           try {
             if (host) {
+              sessionStorage.setItem(`fg_metered_${data.code}`, tokenRoom ? "1" : "0");
               sessionStorage.setItem(`fg_playerId_${data.code}`, String(host.id));
               sessionStorage.setItem(`fg_playerName_${data.code}`, host.name);
               sessionStorage.setItem(`fg_roomMode_${data.code}`, mode);

@@ -1,3 +1,4 @@
+import { tokenLabel, tokenPricing } from "@/hosting-packages";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
@@ -348,6 +349,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
 
             <div className="grid gap-3 text-sm mb-6 sm:grid-cols-2">
               <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Phone", "الهاتف")}</span><p className="text-foreground mt-1"><bdi>{account.phone}</bdi></p></div>
+              {tokenPricing && account.role === "host" && account.tokenBalance != null && !account.permanentTestAccess && <p>{tokenLabel(account.tokenBalance, ar)}</p>}
               {account.role === "host" && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Game time", "وقت اللعب")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "وصول تجريبي غير محدود") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `تنتهي الجلسة عند ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `الدقائق المشتراة المتاحة: ${account.remainingMinutes}`)}</p></div>}
             </div>
 

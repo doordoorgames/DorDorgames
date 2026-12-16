@@ -13,6 +13,7 @@ export interface PaymentOrder {
   packageId: string;
   amountFils: number;
   currency: PaymentOrderCurrency;
+  tokens?: number;
   minutes: number;
   status: PaymentOrderStatus;
   paymentMethod?: string | null;

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, pool } from "@workspace/db";
 import { roomsTable, playersTable, categoriesTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import {
   CreateRoomBody,
   GetRoomParams,
@@ -50,6 +50,37 @@ async function getRoomWithPlayers(roomId: number) {
 }
 
 // POST /api/rooms
+
+router.post("/rooms/:code/token-ticket", requireHostIdentity, async (req, res) => {
+  if (process.env.TOKEN_PACKS_ENABLED !== "true") return void res.sendStatus(404);
+  const { action, confirmedCount } = req.body ?? {};
+  const result = await pool.query(
+    `SELECT r.id,r.mode,w.balance,coalesce((SELECT max(play_number) FROM public.token_plays
+       WHERE host_id=b.owner_id AND game=r.mode),0) AS played
+     FROM forehead.rooms r JOIN public.word_token_rooms b ON b.room_id=r.id
+     JOIN public.token_wallets w ON w.host_id=b.owner_id
+     WHERE r.code=$1 AND b.owner_id=$2`, [req.params.code, req.hostAccount!.id]);
+  const room = result.rows[0];
+  if (!room) return void res.sendStatus(403);
+  const allowed = room.mode === "character" ? ["gtcStart","gtcNextCharacter"] :
+    ["startGame","newWord","nextRound","regenPlayerWord"];
+  if (!allowed.includes(action)) return void res.sendStatus(400);
+  if (confirmedCount !== undefined && confirmedCount !== room.played) return void res.sendStatus(409);
+  const units = room.mode === "character" ? 4 : 2;
+  if (room.played % units === 0) {
+    if (!room.balance) return void res.sendStatus(402);
+    if (confirmedCount !== room.played) {
+      res.json({ confirm: room.played, units });
+      return;
+    }
+  }
+  const issued = await pool.query(
+    `UPDATE public.word_token_rooms SET ticket=gen_random_uuid(), action=$2, expected=$3,
+       expires_at=now()+interval '30 seconds' WHERE room_id=$1 AND owner_id=$4 RETURNING ticket`,
+    [room.id, action, room.played, req.hostAccount!.id]);
+  res.set("Cache-Control","no-store").json(issued.rows[0]);
+});
+
 router.post("/rooms", requireHostIdentity, async (req, res) => {
   const body = CreateRoomBody.safeParse(req.body);
   if (!body.success) {
@@ -58,7 +89,20 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
   }
 
   const activeHost = await ensureHostSession(req.hostAccount!);
-  if (!activeHost) {
+  const mode = body.data.mode ?? 'forehead';
+  const tokenRoom = !activeHost && process.env.TOKEN_PACKS_ENABLED === "true" &&
+    (mode === 'forehead' || mode === 'character');
+  if (tokenRoom) {
+    const wallet = await pool.query(
+      `SELECT balance,coalesce((SELECT max(play_number) FROM public.token_plays WHERE host_id=$1 AND game=$2),0) AS played
+       FROM public.token_wallets WHERE host_id=$1`, [req.hostAccount!.id, mode]);
+    const row = wallet.rows[0];
+    if (!row || (!row.balance && row.played % (mode === "character" ? 4 : 2) === 0)) {
+      res.status(402).json({error:"No tokens remaining"});
+      return;
+    }
+  }
+  if (!activeHost && !tokenRoom) {
     res.status(403).json({ error: "No hosting time remaining. Please purchase more time." });
     return;
   }
@@ -71,30 +115,33 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
     existing = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, code) });
   }
 
-  const mode = body.data.mode ?? 'forehead';
   const lang = body.data.lang ?? 'en';
-  const [room] = await db.insert(roomsTable).values({
-    code,
-    mode,
-    lang,
-    categoryId: body.data.categoryId ?? null,
-    fullAccess: true,
-    permanentTestAccess: activeHost.permanentTestAccess === true,
-    accessEndsAt: activeHost.permanentTestAccess ? null : new Date(activeHost.activeSessionEndsAt!),
-    turnDuration: body.data.turnDuration ?? 60,
-    roundCount: body.data.roundCount ?? 1,
-  }).returning();
+  const {room, player} = await db.transaction(async tx => {
+    const [room] = await tx.insert(roomsTable).values({
+      code,
+      mode,
+      lang,
+      categoryId: body.data.categoryId ?? null,
+      fullAccess: true,
+      permanentTestAccess: activeHost?.permanentTestAccess === true,
+      accessEndsAt: !activeHost || activeHost.permanentTestAccess ? null : new Date(activeHost.activeSessionEndsAt!),
+      turnDuration: body.data.turnDuration ?? 60,
+      roundCount: body.data.roundCount ?? 1,
+    }).returning();
 
-  const [player] = await db.insert(playersTable).values({
-    roomId: room.id,
-    name: body.data.hostName,
-    isHost: true,
-    score: 0,
-    connected: true,
-  }).returning();
+    const [player] = await tx.insert(playersTable).values({
+      roomId: room.id,
+      name: body.data.hostName,
+      isHost: true,
+      score: 0,
+      connected: true,
+    }).returning();
 
+    if (tokenRoom) await tx.execute(sql`INSERT INTO public.word_token_rooms(room_id,owner_id) VALUES (${room.id},${req.hostAccount!.id})`);
+    return {room, player};
+  });
   const result = await getRoomWithPlayers(room.id);
-  res.status(201).json({ ...result, hostPlayerId: player.id });
+  res.status(201).json({ ...result, tokenRoom, hostPlayerId: player.id });
 });
 
 // GET /api/rooms/:code

@@ -732,6 +732,12 @@ components:
           type: boolean
         trialUsed:
           type: boolean
+        tokenGames:
+          type: array
+          items:
+            type: string
+        tokenBalance:
+          type: integer
         remainingMinutes:
           type: integer
         permanentTestAccess:
@@ -837,7 +843,7 @@ components:
       properties:
         packageId:
           type: string
-          enum: [starter, game-night, ultimate]
+          enum: [starter, game-night, ultimate, tokens-5-v1, tokens-15-v1, tokens-35-v1]
 
     PaymentResult:
       type: object
@@ -866,6 +872,8 @@ components:
         currency:
           type: string
           enum: [KWD]
+        tokens:
+          type: integer
         minutes:
           type: integer
         status:

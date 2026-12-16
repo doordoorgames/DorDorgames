@@ -15,6 +15,8 @@ export interface AccountProfile {
   phone: string;
   phoneVerified: boolean;
   trialUsed: boolean;
+  tokenGames?: string[];
+  tokenBalance?: number;
   remainingMinutes: number;
   permanentTestAccess?: boolean;
   fullAccess: boolean;

@@ -312,6 +312,8 @@ export const AuthLoginResponse = zod.object({
     phone: zod.string(),
     phoneVerified: zod.boolean(),
     trialUsed: zod.boolean(),
+    tokenBalance: zod.number().optional(),
+    tokenGames: zod.array(zod.string()).optional(),
     remainingMinutes: zod.number(),
     permanentTestAccess: zod.boolean().optional(),
     fullAccess: zod.boolean(),
@@ -334,6 +336,8 @@ export const GetAuthMeResponse = zod.object({
   phone: zod.string(),
   phoneVerified: zod.boolean(),
   trialUsed: zod.boolean(),
+  tokenBalance: zod.number().optional(),
+  tokenGames: zod.array(zod.string()).optional(),
   remainingMinutes: zod.number(),
   permanentTestAccess: zod.boolean().optional(),
   fullAccess: zod.boolean(),
@@ -356,6 +360,8 @@ export const AuthRefreshResponse = zod.object({
     phone: zod.string(),
     phoneVerified: zod.boolean(),
     trialUsed: zod.boolean(),
+    tokenBalance: zod.number().optional(),
+    tokenGames: zod.array(zod.string()).optional(),
     remainingMinutes: zod.number(),
     permanentTestAccess: zod.boolean().optional(),
     fullAccess: zod.boolean(),
@@ -388,6 +394,8 @@ export const UpdateAuthProfileResponse = zod.object({
   phone: zod.string(),
   phoneVerified: zod.boolean(),
   trialUsed: zod.boolean(),
+  tokenBalance: zod.number().optional(),
+  tokenGames: zod.array(zod.string()).optional(),
   remainingMinutes: zod.number(),
   permanentTestAccess: zod.boolean().optional(),
   fullAccess: zod.boolean(),
@@ -429,7 +437,7 @@ export const ValidatePromoResponse = zod.object({
  * @summary Create a MyFatoorah payment for a game pass
  */
 export const ProcessPaymentBody = zod.object({
-  packageId: zod.enum(["starter", "game-night", "ultimate"]),
+  packageId: zod.enum(["starter", "game-night", "ultimate", "tokens-5-v1", "tokens-15-v1", "tokens-35-v1"]),
 });
 
 /**
@@ -444,6 +452,7 @@ export const GetPaymentOrderResponse = zod.object({
   packageId: zod.string(),
   amountFils: zod.number(),
   currency: zod.enum(["KWD"]),
+  tokens: zod.number().optional(),
   minutes: zod.number(),
   status: zod.enum(["pending", "paid", "failed", "cancelled"]),
   paymentMethod: zod.string().nullish(),

@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
-import { HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
+import { tokenLabel, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
 import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
 
@@ -317,7 +317,7 @@ export default function RooftopHome() {
                         {ar ? pack.nameAr : pack.name}
                       </span>
                       <strong className="rh-pack-hours">
-                        {hoursLabel(hours, ar)}
+                        {pack.tokens ? tokenLabel(pack.tokens, ar) : hoursLabel(hours, ar)}
                       </strong>
                     </span>
                     <span className="rh-slant rh-gold rh-price">

@@ -1,6 +1,6 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { IncomingMessage } from "http";
-import { db } from "@workspace/db";
+import { db, pool } from "@workspace/db";
 import {
   roomsTable,
   playersTable,
@@ -102,6 +102,21 @@ function sendTo(ws: WebSocket, message: object) {
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify(message));
   }
+}
+
+
+type Permit = { action: string; ticket: unknown; ws: WebSocket };
+function metered(room: {accessEndsAt: Date | null; permanentTestAccess?: boolean}) {
+  return !room.permanentTestAccess && room.accessEndsAt === null;
+}
+async function commitPlay(roomId: number, permit: Permit, state: unknown) {
+  if (typeof permit.ticket === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(permit.ticket)) {
+    const result = await pool.query("SELECT public.commit_word_play($1,$2,$3,$4) AS result",
+      [roomId, permit.ticket, permit.action, JSON.stringify(state)]);
+    if (["accepted","unlimited"].includes(result.rows[0]?.result)) return true;
+  }
+  sendTo(permit.ws, {type:"error",payload:{message:"Play was not authorized. Refresh your balance and try again."}});
+  return false;
 }
 
 function rejectExpiredSession(ws: WebSocket, room: { accessEndsAt: Date | null; permanentTestAccess?: boolean }): boolean {
@@ -263,7 +278,8 @@ async function broadcastCharadesState(roomCode: string) {
 
 // ── FOREHEAD GAME LOGIC ───────────────────────────────────────────────────────
 
-async function startCountdown(roomCode: string) {
+async function startCountdown(roomCode: string, permit: Permit, tokenRoom: boolean) {
+  if (tokenRoom) return beginWordDisplay(roomCode, permit);
   await db.update(roomsTable).set({ status: "countdown" }).where(eq(roomsTable.code, roomCode));
   broadcast(roomCode, { type: "roomUpdate", payload: await getRoomState(roomCode) });
 
@@ -277,13 +293,13 @@ async function startCountdown(roomCode: string) {
 
     if (secondsLeft <= 0) {
       clearRoomTimer(roomCode);
-      await beginWordDisplay(roomCode);
+      await beginWordDisplay(roomCode, permit);
     }
   }, 1000);
   roomTimers.set(roomCode, interval);
 }
 
-async function beginWordDisplay(roomCode: string) {
+async function beginWordDisplay(roomCode: string, permit: Permit) {
   const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
   const supabaseCat = roomSupabaseCategory.get(roomCode);
   if (!room || (!room.categoryId && !supabaseCat)) return;
@@ -354,9 +370,10 @@ async function beginWordDisplay(roomCode: string) {
     readyPlayerIds: [],
     playerWords,
   };
+  if (metered(room)) {
+    if (!await commitPlay(room.id, permit, roundState)) return;
+  } else await db.update(roomsTable).set({ status: "word_display" }).where(eq(roomsTable.code, roomCode));
   roomRoundState.set(roomCode, roundState);
-
-  await db.update(roomsTable).set({ status: "word_display" }).where(eq(roomsTable.code, roomCode));
 
   for (const [ws, client] of clients.entries()) {
     if (client.roomCode === roomCode && ws.readyState === WebSocket.OPEN && client.playerId) {
@@ -394,6 +411,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
   }
 
   const { type, payload } = msg;
+  const permit = {action:type, ticket:payload?.tokenTicket, ws};
 
   // ── PONG (heartbeat reply from client) ───────────────────────────────────
   if (type === "pong") return;
@@ -418,6 +436,14 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const state = await getRoomState(roomCode);
     if (state) sendTo(ws, { type: "roomUpdate", payload: state });
 
+    if (state && process.env.TOKEN_PACKS_ENABLED === "true" &&
+        ((state.status === "word_display" && !roomRoundState.has(roomCode)) ||
+         (state.status === "character_playing" && !roomCharacterState.has(roomCode)))) {
+      const saved = await pool.query("SELECT last_state FROM public.word_token_rooms b JOIN forehead.rooms r ON r.id=b.room_id WHERE r.code=$1",[roomCode]);
+      const snapshot = saved.rows[0]?.last_state;
+      if (snapshot && state.status === "word_display") roomRoundState.set(roomCode, snapshot);
+      if (snapshot && state.status === "character_playing") roomCharacterState.set(roomCode, snapshot);
+    }
     // Resend forehead game state if in progress
     const rs = roomRoundState.get(roomCode);
     if (rs && state?.status === "word_display" && client.playerId) {
@@ -542,7 +568,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
     });
     if (host?.id !== client.playerId) return;
-    if (rejectExpiredSession(ws, room)) return;
+    if ((!metered(room) && rejectExpiredSession(ws, room))) return;
     if (!room.categoryId && !roomSupabaseCategory.has(roomCode)) {
       sendTo(ws, { type: "error", payload: { message: "Please select a category first" } });
       return;
@@ -554,7 +580,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       return;
     }
     roomRoundState.delete(roomCode);
-    await startCountdown(roomCode);
+    await startCountdown(roomCode, permit, metered(room));
     return;
   }
 
@@ -624,6 +650,10 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     if (available.length === 0) return;
 
     const newWord = available[Math.floor(Math.random() * available.length)];
+    if (metered(room)) {
+      if (!Object.hasOwn(rs.playerWords, targetPlayerId)) return;
+      if (!await commitPlay(room.id, permit, {...rs,playerWords:{...rs.playerWords,[targetPlayerId]:newWord}})) return;
+    }
     rs.playerWords[targetPlayerId] = newWord;
 
     // Keep normalWord / imposterWord in sync
@@ -670,7 +700,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
     });
     if (host?.id !== client.playerId) return;
-    await beginWordDisplay(roomCode);
+    await beginWordDisplay(roomCode, permit);
     return;
   }
 
@@ -689,7 +719,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const { roomCode } = payload as { roomCode: string };
     const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
     if (!room || room.status !== "reveal") return;
-    if (rejectExpiredSession(ws, room)) return;
+    if ((!metered(room) && rejectExpiredSession(ws, room))) return;
     const host = await db.query.playersTable.findFirst({
       where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
     });
@@ -705,7 +735,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       return;
     }
 
-    await startCountdown(roomCode);
+    await startCountdown(roomCode, permit, metered(room));
     return;
   }
 
@@ -750,7 +780,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const { roomCode } = payload as { roomCode: string };
     const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
     if (!room || room.status !== "waiting" || room.mode !== "character") return;
-    if (rejectExpiredSession(ws, room)) return;
+    if ((!metered(room) && rejectExpiredSession(ws, room))) return;
 
     const host = await db.query.playersTable.findFirst({
       where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
@@ -776,9 +806,10 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       guessCountByPlayer: {},
       lastGuessByPlayer: {},
     };
+    if (metered(room)) {
+      if (!await commitPlay(room.id, permit, cs)) return;
+    } else await db.update(roomsTable).set({ status: "character_playing" }).where(eq(roomsTable.code, roomCode));
     roomCharacterState.set(roomCode, cs);
-
-    await db.update(roomsTable).set({ status: "character_playing" }).where(eq(roomsTable.code, roomCode));
     broadcast(roomCode, { type: "roomUpdate", payload: await getRoomState(roomCode) });
     await broadcastCharacterState(roomCode);
     return;
@@ -813,7 +844,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     const cs = roomCharacterState.get(roomCode);
     if (!cs || cs.adminId !== client.playerId) return;
     const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
-    if (!room || rejectExpiredSession(ws, room)) return;
+    if (!room || (!metered(room) && rejectExpiredSession(ws, room))) return;
 
     const picked = await pickNextCharacter(cs.lang, cs);
     if (!picked) {
@@ -837,6 +868,7 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
       guessCountByPlayer: {},
       lastGuessByPlayer: {},
     };
+    if (metered(room) && !await commitPlay(room.id, permit, newCs)) return;
     roomCharacterState.set(roomCode, newCs);
     await broadcastCharacterState(roomCode);
     return;

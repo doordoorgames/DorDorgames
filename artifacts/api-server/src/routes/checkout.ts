@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { ProcessPaymentBody } from "@workspace/api-zod";
 import { requireHostIdentity } from "../lib/auth.js";
 import { consumeRateLimit } from "../lib/accounts.js";
-import { getPaymentPackage } from "../lib/payment-packages.js";
+import { tokenPack, getPaymentPackage } from "../lib/payment-packages.js";
 import { paymentStore, type PaymentOrder } from "../lib/payment-store.js";
 import {
   createMyFatoorahPayment,
@@ -23,6 +23,7 @@ function publicOrder(order: PaymentOrder) {
     amountFils: order.amountFils,
     currency: order.currency,
     minutes: order.minutes,
+    tokens: tokenPack(order.packageId)?.tokens ?? 0,
     status: order.status,
     paymentMethod: order.paymentMethod,
     failureMessage: order.failureMessage,
@@ -83,7 +84,9 @@ router.post("/checkout/pay", requireHostIdentity, async (req, res) => {
   }
 
   const host = req.hostAccount!;
-  const selected = getPaymentPackage(parsed.data.packageId);
+  const selected = process.env.TOKEN_PACKS_ENABLED === "true"
+    ? tokenPack(parsed.data.packageId)
+    : getPaymentPackage(parsed.data.packageId);
   if (!selected) {
     res
       .status(400)
@@ -105,7 +108,7 @@ router.post("/checkout/pay", requireHostIdentity, async (req, res) => {
     hostId: host.id,
     packageId: selected.id,
     amountFils: selected.amountFils,
-    minutes: selected.minutes,
+    minutes: "minutes" in selected ? selected.minutes : null,
   });
 
   if (order.status === "paid") {

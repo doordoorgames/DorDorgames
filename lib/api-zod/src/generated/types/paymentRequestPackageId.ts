@@ -13,4 +13,7 @@ export const PaymentRequestPackageId = {
   starter: "starter",
   "game-night": "game-night",
   ultimate: "ultimate",
+  "tokens-5-v1": "tokens-5-v1",
+  "tokens-15-v1": "tokens-15-v1",
+  "tokens-35-v1": "tokens-35-v1",
 } as const;

@@ -1,3 +1,4 @@
+import spyTokenRouter from "./games/spy/routes.js";
 import express, { type Express } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -80,6 +81,7 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/api", router);
+app.use("/spy/api", spyTokenRouter);
 app.use("/forehead/api", foreheadRouter);
 app.use("/tfadhloon/api", tfadhloonRouter);
 
