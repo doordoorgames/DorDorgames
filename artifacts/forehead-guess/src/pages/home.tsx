@@ -133,10 +133,10 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       }
       if (response.status === 401 || response.status === 403) {
         const message = lang === 'ar'
-          ? 'أول 30 دقيقة علينا.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة.'
-          : 'Get your first 30 minutes on us.\n\nYour friends join for free using your room code.';
+          ? 'استخدم الرموز لاستضافة لعبة.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة.'
+          : 'Use tokens to host a game.\n\nYour friends join for free using your room code.';
         if (await askForAccess({
-          title: lang === 'ar' ? 'أنشئ حساباً لفتح جميع الألعاب' : 'Create an Account to Unlock All Games',
+          title: lang === 'ar' ? 'سجّل الدخول لاستضافة لعبة' : 'Sign in to host a game',
           message,
           confirmText: lang === 'ar' ? 'أنشئ حساباً / سجّل الدخول' : 'Create Account / Log In',
           cancelText: lang === 'ar' ? 'ربما لاحقاً' : 'Maybe Later',
@@ -149,7 +149,7 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       account = await response.json() as AccountAccess;
       (window as typeof window & { DordorAccount?: AccountAccess }).DordorAccount = account;
     } catch {
-      toast({ title: t.errorTitle, description: 'Unable to verify game time. Please try again.', variant: 'destructive' });
+      toast({ title: t.errorTitle, description: lang === 'ar' ? 'تعذر التحقق من رصيد الرموز. حاول مرة أخرى.' : 'We couldn’t check your token balance. Please try again.', variant: 'destructive' });
       return false;
     }
 
@@ -159,10 +159,10 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
     if (account?.role === 'host' && (account.permanentTestAccess === true || active || (account.remainingMinutes ?? 0) > 0)) return true;
     if (account?.role !== 'host') {
       const message = lang === 'ar'
-        ? 'أول 30 دقيقة علينا.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة.'
-        : 'Get your first 30 minutes on us.\n\nYour friends join for free using your room code.';
+        ? 'استخدم الرموز لاستضافة لعبة.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة.'
+        : 'Use tokens to host a game.\n\nYour friends join for free using your room code.';
       if (await askForAccess({
-        title: lang === 'ar' ? 'أنشئ حساباً لفتح جميع الألعاب' : 'Create an Account to Unlock All Games',
+        title: lang === 'ar' ? 'سجّل الدخول لاستضافة لعبة' : 'Sign in to host a game',
         message,
         confirmText: lang === 'ar' ? 'أنشئ حساباً / سجّل الدخول' : 'Create Account / Log In',
         cancelText: lang === 'ar' ? 'ربما لاحقاً' : 'Maybe Later',
@@ -172,12 +172,12 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
       return false;
     }
     const message = lang === 'ar'
-      ? 'احصل على وقت لعب إضافي لبدء لعبة جديدة.'
-      : 'Get more game time to start a new game.';
+      ? 'اشترِ رموزًا وابدأ اللعب. ينضم أصدقاؤك مجانًا برمز الغرفة.'
+      : 'Buy tokens and start playing. Friends join for free with a room code.';
     if (await askForAccess({
-      title: lang === 'ar' ? 'انتهى وقت اللعب' : 'Game time ended',
+      title: lang === 'ar' ? 'تحتاج إلى رموز' : 'Tokens needed',
       message,
-      confirmText: lang === 'ar' ? 'احصل على وقت لعب' : 'Get More Game Time',
+      confirmText: lang === 'ar' ? 'شراء رموز' : 'Buy tokens',
       cancelText: lang === 'ar' ? 'ربما لاحقاً' : 'Maybe Later',
     })) {
       const gameId = mode === 'character' ? 'guessthecharacter' : mode;
@@ -220,11 +220,11 @@ export default function Home({ mode }: { mode: 'forehead' | 'character' | 'chara
         onError: async (err) => {
           console.error('[CreateRoom] error', err);
           if ((err as { status?: number }).status === 403) {
-            const message = lang === 'ar' ? 'احصل على وقت لعب إضافي لبدء لعبة جديدة.' : 'Get more game time to start a new game.';
+            const message = lang === 'ar' ? 'اشترِ رموزًا وابدأ اللعب. ينضم أصدقاؤك مجانًا برمز الغرفة.' : 'Buy tokens and start playing. Friends join for free with a room code.';
             if (await askForAccess({
-              title: lang === 'ar' ? 'انتهى وقت اللعب' : 'Game time ended',
+              title: lang === 'ar' ? 'تحتاج إلى رموز' : 'Tokens needed',
               message,
-              confirmText: lang === 'ar' ? 'احصل على وقت لعب' : 'Get More Game Time',
+              confirmText: lang === 'ar' ? 'شراء رموز' : 'Buy tokens',
               cancelText: lang === 'ar' ? 'ربما لاحقاً' : 'Maybe Later',
             })) window.location.assign('https://www.dordor.games/pricing');
             return;

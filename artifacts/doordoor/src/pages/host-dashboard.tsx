@@ -156,7 +156,7 @@ export default function HostDashboard() {
               {tokenPricing ? t("NO TOKENS LEFT", "لا توجد رموز متبقية") : t("NO TIME REMAINING", "لا يوجد وقت استضافة")}
             </p>
             <p className="text-xs text-muted-foreground">
-              {tokenPricing ? t("Buy tokens to host. You can still join with a room code for free.", "اشترِ رموزاً للاستضافة. يمكنك الانضمام مجاناً برمز الغرفة.") : t("Your hosting time has run out. Purchase more to continue.", "انتهى وقت الاستضافة. اشترِ وقتاً إضافياً للمتابعة.")}
+              {tokenPricing ? t("Buy tokens and start playing. You can still join with a room code for free.", "اشترِ رموزًا وابدأ اللعب. يمكنك الانضمام مجاناً برمز الغرفة.") : t("Your hosting time has run out. Purchase more to continue.", "انتهى وقت الاستضافة. اشترِ وقتاً إضافياً للمتابعة.")}
             </p>
           </div>
           <div className="w-full max-w-sm">
@@ -180,8 +180,8 @@ export default function HostDashboard() {
     }
     if (isNoTime) {
       toast({
-        title: t("NO TIME REMAINING", "لا يوجد وقت استضافة"),
-        description: t("Purchase more hosting time to start a session.", "اشترِ وقت استضافة إضافياً لبدء الجلسة."),
+        title: tokenPricing ? t("Tokens needed", "تحتاج إلى رموز") : t("NO TIME REMAINING", "لا يوجد وقت استضافة"),
+        description: tokenPricing ? t("Buy tokens and start playing.", "اشترِ رموزًا وابدأ اللعب.") : t("Purchase more hosting time to start a session.", "اشترِ وقت استضافة إضافياً لبدء الجلسة."),
         variant: "destructive",
       });
       return;
@@ -195,7 +195,7 @@ export default function HostDashboard() {
     if (useWallet) {
       const mode = playableGame.id === "guessthecharacter" ? "character" : playableGame.id;
       if (!["forehead","character","spy","charades","tfadhloon"].includes(mode) || (!host.tokenBalance && !host.tokenGames?.includes(mode))) {
-        toast({title:t("No token access for this game", "لا يتوفر رصيد لهذه اللعبة"), variant:"destructive"});
+        toast({title:t("Buy tokens to host this game.", "اشترِ رموزًا لاستضافة هذه اللعبة."), variant:"destructive"});
         return;
       }
       window.location.assign(playableGame.externalUrl);
@@ -268,7 +268,7 @@ export default function HostDashboard() {
             >
               {permanentTestAccess ? t("UNLIMITED TEST ACCESS", "وصول تجريبي غير محدود") : sessionIsActive && sessionEndsAt
                 ? t(`Session ends at ${formatSessionEnd(sessionEndsAt)}`, `تنتهي الجلسة عند ${formatSessionEnd(sessionEndsAt)}`)
-                : t(`${minutesDisplay} available`, `الوقت المتاح: ${minutesDisplay}`)}
+                : useWallet ? t(`Token balance: ${minutesDisplay}`, `رصيد الرموز: ${minutesDisplay}`) : t(`${minutesDisplay} available`, `الوقت المتاح: ${minutesDisplay}`)}
             </motion.div>
             <button
               onClick={handleLogout}
@@ -287,7 +287,7 @@ export default function HostDashboard() {
             {isNoTime && (
               <div className="border-2 border-destructive p-3 text-center mb-3">
                 <p className="text-destructive text-sm">
-                  {t("NO HOSTING TIME REMAINING", "لا يوجد وقت استضافة متبقٍ")}
+                  {tokenPricing ? t("Tokens needed", "تحتاج إلى رموز") : t("NO HOSTING TIME REMAINING", "لا يوجد وقت استضافة متبقٍ")}
                 </p>
               </div>
             )}

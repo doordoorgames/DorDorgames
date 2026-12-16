@@ -113,7 +113,7 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
             "صحبة حلوة. وليالي ألعاب أحلى.",
           )}
         </p>
-        <Link href="/pricing">{t("Hosting packages", "باقات الاستضافة")}</Link>
+        <Link href="/pricing">{tokenPricing ? t("Token packs", "باقات الرموز") : t("Hosting packages", "باقات الاستضافة")}</Link>
         <Link href="/checkout#purchase-information">
           {t("Purchase information", "معلومات الشراء")}
         </Link>
@@ -306,8 +306,8 @@ function HowItWorks({ ar }: { ar: boolean }) {
     },
     {
       icon: Clock3,
-      title: t("Make time for fun", "خصص وقت للوناسة"),
-      detail: t("Choose your hosting package.", "اختر باقة وقت الاستضافة."),
+      title: tokenPricing ? t("Buy tokens", "شراء رموز") : t("Make time for fun", "خصص وقت للوناسة"),
+      detail: tokenPricing ? t("Choose a token pack to start playing.", "اختر باقة رموز وابدأ اللعب.") : t("Choose your hosting package.", "اختر باقة وقت الاستضافة."),
     },
     {
       icon: DoorOpen,
@@ -380,7 +380,7 @@ function HowItWorks({ ar }: { ar: boolean }) {
             )}
           </p>
           <Link className="dd-button" href="/pricing">
-            {t("Find Your Game Pass", "اختر باقة لعبك")}
+            {tokenPricing ? t("Buy tokens", "شراء رموز") : t("Find Your Game Pass", "اختر باقة لعبك")}
             <ArrowUpRight size={18} />
           </Link>
         </div>
@@ -641,9 +641,9 @@ export function Purchase() {
                 <p>
                   {t(
                     requested
-                      ? "This package is unavailable. Please choose a hosting package."
-                      : "Choose a hosting package to see your purchase summary.",
-                    "اختر باقة استضافة لعرض ملخص الشراء.",
+                      ? "This pack is unavailable. Please choose another pack."
+                      : "Choose a pack to see your purchase summary.",
+                    requested ? "هذه الباقة غير متاحة. اختر باقة أخرى." : "اختر باقة لعرض ملخص الشراء.",
                   )}
                 </p>
                 <Link className="dd-button" href="/pricing">

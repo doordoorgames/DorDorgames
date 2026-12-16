@@ -219,11 +219,11 @@ function closeRoomCodeModal() {
 async function promptHostLogin() {
   const isArabic = currentLanguage() === "ar";
   const message = isArabic
-    ? "أول 30 دقيقة علينا.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة."
-    : "Get your first 30 minutes on us.\n\nYour friends join for free using your room code.";
+    ? "استخدم الرموز لاستضافة لعبة.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة."
+    : "Use tokens to host a game.\n\nYour friends join for free using your room code.";
   const wantsLogin = await window.beautifulAlert.confirm(
     message,
-    isArabic ? "أنشئ حساباً لفتح جميع الألعاب" : "Create an Account to Unlock All Games",
+    isArabic ? "سجّل الدخول لاستضافة لعبة" : "Sign in to host a game",
     isArabic ? "أنشئ حساباً / سجّل الدخول" : "Create Account / Log In",
     isArabic ? "ربما لاحقاً" : "Maybe Later",
   );
@@ -247,7 +247,7 @@ async function submitNewGame() {
     if (!response.ok) throw new Error("ACCOUNT_CHECK_FAILED");
     account = await response.json();
   } catch (_) {
-    window.beautifulAlert.error(currentLanguage() === "ar" ? "تعذر التحقق من وقت اللعب. حاول مرة أخرى." : "Unable to verify game time. Please try again.");
+    window.beautifulAlert.error(currentLanguage() === "ar" ? "تعذر التحقق من رصيد الرموز. حاول مرة أخرى." : "We couldn’t check your token balance. Please try again.");
     return;
   }
   if (account?.role !== "host") {
@@ -258,9 +258,9 @@ async function submitNewGame() {
   if (account.permanentTestAccess !== true && !active && Number(account.remainingMinutes || 0) <= 0 && !(account.tokenBalance > 0 || account.tokenGames?.includes("tfadhloon"))) {
     const isArabic = currentLanguage() === "ar";
     const wantsTime = await window.beautifulAlert.confirm(
-      isArabic ? "احصل على وقت لعب إضافي لبدء لعبة جديدة." : "Get more game time to start a new game.",
-      isArabic ? "انتهى وقت اللعب" : "Game time ended",
-      isArabic ? "احصل على وقت لعب" : "Get More Game Time",
+      isArabic ? "اشترِ رموزًا وابدأ اللعب. ينضم أصدقاؤك مجانًا برمز الغرفة." : "Buy tokens and start playing. Friends join for free with a room code.",
+      isArabic ? "تحتاج إلى رموز" : "Tokens needed",
+      isArabic ? "شراء رموز" : "Buy tokens",
       isArabic ? "ربما لاحقاً" : "Maybe Later",
     );
     if (wantsTime) window.location.href = "https://www.dordor.games/pricing?game=tfadhloon";
@@ -296,9 +296,9 @@ async function submitNewGame() {
     if (error?.status === 403) {
       const isArabic = currentLanguage() === "ar";
       const wantsTime = await window.beautifulAlert.confirm(
-        isArabic ? "احصل على وقت لعب إضافي لبدء لعبة جديدة." : "Get more game time to start a new game.",
-        isArabic ? "انتهى وقت اللعب" : "Game time ended",
-        isArabic ? "احصل على وقت لعب" : "Get More Game Time",
+        isArabic ? "اشترِ رموزًا وابدأ اللعب. ينضم أصدقاؤك مجانًا برمز الغرفة." : "Buy tokens and start playing. Friends join for free with a room code.",
+        isArabic ? "تحتاج إلى رموز" : "Tokens needed",
+        isArabic ? "شراء رموز" : "Buy tokens",
         isArabic ? "ربما لاحقاً" : "Maybe Later",
       );
       if (wantsTime) window.location.href = "https://www.dordor.games/pricing?game=tfadhloon";

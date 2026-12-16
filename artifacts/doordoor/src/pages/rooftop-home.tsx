@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
-import { tokenLabel, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
+import { tokenLabel, tokenPricing, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
 import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
 
@@ -298,7 +298,7 @@ export default function RooftopHome() {
         <section className="rh-passes" aria-labelledby="rh-passes-title">
           <h2 id="rh-passes-title">
             <span className="rh-slant rh-gold">
-              <span>{t("Hosting packages", "باقات الاستضافة")}</span>
+              <span>{tokenPricing ? t("Token packs", "باقات الرموز") : t("Hosting packages", "باقات الاستضافة")}</span>
             </span>
           </h2>
           <div className="rh-packs">

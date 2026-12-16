@@ -32,9 +32,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   async function promptHostLogin(){
     const message=lang()==="ar"
-      ? "أول 30 دقيقة علينا.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة."
-      : "Get your first 30 minutes on us.\n\nYour friends join for free using your room code.";
-    const wantsLogin=await showDecisionModal({title:lang()==="ar"?"أنشئ حساباً لفتح جميع الألعاب":"Create an Account to Unlock All Games",message,confirmText:lang()==="ar"?"أنشئ حساباً / سجّل الدخول":"Create Account / Log In",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});
+      ? "استخدم الرموز لاستضافة لعبة.\n\nينضم أصدقاؤك مجاناً باستخدام رمز الغرفة."
+      : "Use tokens to host a game.\n\nYour friends join for free using your room code.";
+    const wantsLogin=await showDecisionModal({title:lang()==="ar"?"سجّل الدخول لاستضافة لعبة":"Sign in to host a game",message,confirmText:lang()==="ar"?"أنشئ حساباً / سجّل الدخول":"Create Account / Log In",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});
     if(wantsLogin)location.href="https://www.dordor.games/account?returnTo="+encodeURIComponent(location.href);
   }
   async function doJoin(code,nickname,statusEl) {
@@ -77,7 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       account = await window.DordorResolveAccount();
     } catch (_) {
-      alert(lang()==="ar"?"تعذر التحقق من وقت اللعب. حاول مرة أخرى.":"Unable to verify game time. Please try again.");
+      alert(lang()==="ar"?"تعذر التحقق من رصيد الرموز. حاول مرة أخرى.":"We couldn’t check your token balance. Please try again.");
       return;
     }
     if(account?.role!=="host"){
@@ -85,10 +85,10 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const active=account.activeSessionEndsAt&&new Date(account.activeSessionEndsAt).getTime()>Date.now();
-    if(account.permanentTestAccess!==true&&!active&&Number(account.remainingMinutes||0)<=0&&!account.tokenBalance&&!account.tokenGames?.includes("spy")){const wantsTime=await showDecisionModal({title:lang()==="ar"?"انتهى وقت اللعب":"Game time ended",message:lang()==="ar"?"احصل على وقت لعب إضافي لبدء لعبة جديدة.":"Get more game time to start a new game.",confirmText:lang()==="ar"?"احصل على وقت لعب":"Get More Game Time",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});if(wantsTime)location.href="https://www.dordor.games/pricing?game=spy";return;}
+    if(account.permanentTestAccess!==true&&!active&&Number(account.remainingMinutes||0)<=0&&!account.tokenBalance&&!account.tokenGames?.includes("spy")){const wantsTime=await showDecisionModal({title:lang()==="ar"?"تحتاج إلى رموز":"Tokens needed",message:lang()==="ar"?"اشترِ رموزًا وابدأ اللعب. ينضم أصدقاؤك مجانًا برمز الغرفة.":"Buy tokens and start playing. Friends join for free with a room code.",confirmText:lang()==="ar"?"شراء رموز":"Buy tokens",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});if(wantsTime)location.href="https://www.dordor.games/pricing?game=spy";return;}
     if($("newGameInput").classList.contains("d-none")){$("newGameInput").classList.remove("d-none");$("joinGameSection").classList.add("d-none");$("newGameInput").focus();return;}
     if(creating)return;creating=true;
-    try{const created=await C.createRoom($("newGameInput").value,lang());navigate(created.code);}catch(e){if(e?.message==="HOST_ACCOUNT_REQUIRED"){await promptHostLogin();}else if(e?.message==="HOSTING_TIME_REQUIRED"){const wantsTime=await showDecisionModal({title:lang()==="ar"?"انتهى وقت اللعب":"Game time ended",message:lang()==="ar"?"احصل على وقت لعب إضافي لبدء لعبة جديدة.":"Get more game time to start a new game.",confirmText:lang()==="ar"?"احصل على وقت لعب":"Get More Game Time",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});if(wantsTime)location.href="https://www.dordor.games/pricing?game=spy";}else alert(C.message(e));creating=false;}
+    try{const created=await C.createRoom($("newGameInput").value,lang());navigate(created.code);}catch(e){if(e?.message==="HOST_ACCOUNT_REQUIRED"){await promptHostLogin();}else if(e?.message==="HOSTING_TIME_REQUIRED"){const wantsTime=await showDecisionModal({title:lang()==="ar"?"تحتاج إلى رموز":"Tokens needed",message:lang()==="ar"?"اشترِ رموزًا وابدأ اللعب. ينضم أصدقاؤك مجانًا برمز الغرفة.":"Buy tokens and start playing. Friends join for free with a room code.",confirmText:lang()==="ar"?"شراء رموز":"Buy tokens",cancelText:lang()==="ar"?"ربما لاحقاً":"Maybe Later"});if(wantsTime)location.href="https://www.dordor.games/pricing?game=spy";}else alert(C.message(e));creating=false;}
   };
 
   let joining=false;

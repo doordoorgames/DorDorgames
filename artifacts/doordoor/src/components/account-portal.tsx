@@ -199,7 +199,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
     const endTime = formatEndTime(account.activeSessionEndsAt);
     toast({
       title: t("ACCOUNT READY", "حسابك جاهز"),
-      description: t(
+      description: tokenPricing ? t("Use tokens to host a game. Friends join for free.", "استخدم الرموز لاستضافة لعبة. ينضم أصدقاؤك مجانًا.") : t(
         `Your free 30-minute session is active${endTime ? ` until ${endTime}` : ""}.`,
         `جلستك المجانية لمدة 30 دقيقة نشطة${endTime ? ` حتى ${endTime}` : ""}.`,
       ),
@@ -349,8 +349,8 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
 
             <div className="grid gap-3 text-sm mb-6 sm:grid-cols-2">
               <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Phone", "الهاتف")}</span><p className="text-foreground mt-1"><bdi>{account.phone}</bdi></p></div>
-              {tokenPricing && account.role === "host" && account.tokenBalance != null && !account.permanentTestAccess && <p>{tokenLabel(account.tokenBalance, ar)}</p>}
-              {account.role === "host" && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Game time", "وقت اللعب")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "وصول تجريبي غير محدود") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `تنتهي الجلسة عند ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `الدقائق المشتراة المتاحة: ${account.remainingMinutes}`)}</p></div>}
+              {tokenPricing && account.role === "host" && account.tokenBalance != null && !account.permanentTestAccess && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Token balance", "رصيد الرموز")}</span><p className="text-primary text-xl font-black mt-1">{tokenLabel(account.tokenBalance, ar)}</p></div>}
+              {account.role === "host" && (!tokenPricing || account.permanentTestAccess || (account.remainingMinutes ?? 0) > 0 || (account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now())) && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Hosting access", "صلاحية الاستضافة")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "وصول تجريبي غير محدود") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `تنتهي الجلسة عند ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `الدقائق المشتراة المتاحة: ${account.remainingMinutes}`)}</p></div>}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
@@ -393,7 +393,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
           <div className="text-center mb-7">
             <p className="text-xs tracking-[0.3em] text-primary">{t("ONE ACCOUNT · EVERY GAME", "حساب واحد لكل الألعاب")}</p>
             <h1 className="text-3xl font-black text-foreground mt-3">{mode === "login" ? t("Welcome back", "أهلاً بعودتك") : t("Create your Dordor ID", "أنشئ معرّف دور دور")}</h1>
-            <p className="text-muted-foreground text-sm mt-2">{t("Start games and manage your game time. Your friends join for free with a room code.", "ابدأ الألعاب وأدر وقت اللعب. يمكن لأصدقائك الانضمام مجاناً برمز الغرفة.")}</p>
+            <p className="text-muted-foreground text-sm mt-2">{t("Host games with tokens. Your friends join for free with a room code.", "استضف الألعاب باستخدام الرموز. يمكن لأصدقائك الانضمام مجاناً برمز الغرفة.")}</p>
           </div>
 
           <div className="grid grid-cols-2 border-b border-border mb-6">
