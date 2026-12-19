@@ -189,11 +189,15 @@ const hostsStore = {
     database: Pick<typeof pool, 'query'> = pool,
   ): Promise<Host> {
     const result = await database.query<HostRow>(
-      `INSERT INTO public.hosts
+      `WITH new_host AS (INSERT INTO public.hosts
         (full_name, email, phone, password_hash, phone_verified, trial_used, remaining_minutes, full_access,
          trial_started_at, trial_ends_at, active_session_ends_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       RETURNING *`,
+       RETURNING *), welcome_wallet AS (
+         INSERT INTO public.token_wallets (host_id, balance)
+         SELECT id, 5 FROM new_host RETURNING host_id
+       )
+       SELECT new_host.* FROM new_host JOIN welcome_wallet ON welcome_wallet.host_id = new_host.id`,
       [
         input.fullName,
         input.email.toLowerCase(),

@@ -100,10 +100,15 @@ test("registration OTP lifecycle, quotas and provider fail-closed behavior", asy
     const verified = await Promise.all(Array.from({ length: 8 }, () => verifyEmailOtp(first.challenge, latest())));
     assert.equal(verified.filter(Boolean).length, 1);
     assert.equal(state.hosts.length, 1);
+    assert.equal(state.hosts[0].remainingMinutes, 0);
+    assert.equal(state.hosts[0].activeSessionEndsAt, null);
+    assert.equal(state.hosts[0].trialEndsAt, null);
+    assert.equal(state.hosts[0].fullAccess, false);
     assert.equal(state.sessions, 1);
     assert.equal(await verifyEmailOtp(first.challenge, latest()), undefined);
     const duplicate = await signup("one@example.invalid");
-    assert.equal(await verifyEmailOtp(duplicate.challenge, latest()), undefined);
+    assert.deepEqual(await verifyEmailOtp(duplicate.challenge, latest()), { conflict: true });
+    assert.equal(state.hosts.length, 1);
     assert.equal(state.sessions, 1);
     const locked = await signup("locked@example.invalid");
     const correct = latest();
@@ -130,25 +135,26 @@ test("signup uses Turnstile and persistent email/IP limits while existing login 
     bundle: true, write: false, platform: "node", format: "esm",
     plugins: [{ name: "auth-route-fixtures", setup(builder) {
       const modules = {
+        "@workspace/db": "export const pool = {};",
         express: `export function Router(){const routes={};return {routes,use(){},get(){},patch(){},put(){},delete(){},post(path,...handlers){routes[path]=handlers.at(-1)}}}`,
         "../lib/accounts.js": `export const rateKeys=[]; const uses=new Map();
           export async function consumeRateLimit(key,max){rateKeys.push(key);const hits=(uses.get(key)||0)+1;uses.set(key,hits);return {allowed:hits<=max,retryAfterSeconds:60};}
           export const normalizeEmail=s=>s.trim().toLowerCase(), normalizePhone=s=>s;
           export const accountExists=()=>{throw Error("Do not query existence before verification")};
           export const findAccountByIdentifier=async()=>({id:"existing",role:"host",passwordHash:"fixture",permanentTestAccess:true});
-          export const createSession=async()=>({sessionId:"existing-session"}), findAccount=()=>{}, participants={},
+          export const createSession=async()=>({sessionId:"existing-session"}), findAccount=()=>{}, participants={getByPhone:async()=>undefined},
           revokeAllSessions=()=>{},revokeSession=()=>{},rotateSession=()=>{},revokeRefreshSession=()=>{};`,
         "../lib/auth.js": `export const comparePassword=async(p)=>p==="valid-password", passwordNeedsRehash=()=>false,
           safeAccount=({passwordHash,...account})=>account,setSessionCookies=(res,grant)=>{res.grant=grant},
-          hashPassword=async()=>"fixture", REFRESH_COOKIE="refresh", clearSessionCookies=()=>{},requireAccount=()=>{},
+          hashPassword=async()=>"fixture", ACCESS_COOKIE="access", REFRESH_COOKIE="refresh", clearSessionCookies=()=>{},requireAccount=()=>{},
           requireHost=()=>{},requireHostIdentity=()=>{};`,
         "../lib/email-otp.js": `export const emailOtpEnabled=()=>true, issueEmailOtp=async()=>({challenge:"fixture",resendAfter:60}),
           cancelEmailOtp=()=>{},emailForChallenge=()=>{},verifyEmailOtp=()=>{}; export class OtpError extends Error{}`,
         "../lib/turnstile.js": `export const verifyTurnstileToken=async token=>token==="valid-check"`,
-        "../lib/host-access.js": `export const FREE_TRIAL_MINUTES=30, hasActiveSession=()=>true`,
-        "../lib/store.js": `export const store={hosts:{}}`,
+        "../lib/host-access.js": `export const hasActiveSession=()=>true`,
+        "../lib/store.js": `export const store={hosts:{getByPhone:async()=>undefined}}`,
       };
-      builder.onResolve({ filter: /^(express|\.\.\/lib\/(accounts|auth|email-otp|turnstile|store|host-access)\.js)$/ }, args => ({ path: args.path, namespace: "fixture" }));
+      builder.onResolve({ filter: /^(@workspace\/db|express|\.\.\/lib\/(accounts|auth|email-otp|turnstile|store|host-access)\.js)$/ }, args => ({ path: args.path, namespace: "fixture" }));
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: modules[args.path] }));
     } }],
   });

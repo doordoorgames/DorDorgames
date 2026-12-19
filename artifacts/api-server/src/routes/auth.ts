@@ -2,7 +2,7 @@ import { pool as walletPool } from "@workspace/db";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import { store } from "../lib/store.js";
-import { FREE_TRIAL_MINUTES, hasActiveSession } from "../lib/host-access.js";
+import { hasActiveSession } from "../lib/host-access.js";
 import {
   accountExists,
   consumeRateLimit,
@@ -157,8 +157,6 @@ router.post("/auth/signup", async (req, res) => {
 
   const passwordHash = await hashPassword(password);
   try {
-    const trialStartedAt = new Date();
-    const trialEndsAt = new Date(trialStartedAt.getTime() + FREE_TRIAL_MINUTES * 60 * 1000);
     const account = { ...await store.hosts.create({
       fullName,
       email,
@@ -167,10 +165,10 @@ router.post("/auth/signup", async (req, res) => {
       phoneVerified: false,
       trialUsed: true,
       remainingMinutes: 0,
-      fullAccess: true,
-      trialStartedAt: trialStartedAt.toISOString(),
-      trialEndsAt: trialEndsAt.toISOString(),
-      activeSessionEndsAt: trialEndsAt.toISOString(),
+      fullAccess: false,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      activeSessionEndsAt: null,
     }), role: "host" as const };
     const grant = await createSession(account.id, account.role, req.get("user-agent"));
     setSessionCookies(res, grant);

@@ -2,7 +2,6 @@ import { store, type Host } from "./store.js";
 export { hasActiveSession } from "./session-time.js";
 import { hasActiveSession } from "./session-time.js";
 
-export const FREE_TRIAL_MINUTES = 30;
 export const MAX_PAID_SESSION_MINUTES = 180;
 
 export async function ensureHostSession(host: Host): Promise<Host | null> {

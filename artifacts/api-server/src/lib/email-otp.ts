@@ -1,7 +1,6 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { pool } from "@workspace/db";
 import { createSession } from "./accounts.js";
-import { FREE_TRIAL_MINUTES } from "./host-access.js";
 import { store } from "./store.js";
 
 export const emailOtpEnabled = () => process.env.EMAIL_OTP_ENABLED === "true";
@@ -211,12 +210,10 @@ export async function verifyEmailOtp(token: string, code: string, userAgent?: st
     );
     if (duplicate.rowCount) return { conflict: true as const };
 
-    const started = new Date();
-    const ends = new Date(started.getTime() + FREE_TRIAL_MINUTES * 60_000).toISOString();
     const host = await store.hosts.create({
       email: row.email, phone: row.phone, fullName: row.full_name, passwordHash: row.password_hash,
-      phoneVerified: false, trialUsed: true, remainingMinutes: 0, fullAccess: true,
-      trialStartedAt: started.toISOString(), trialEndsAt: ends, activeSessionEndsAt: ends,
+      phoneVerified: false, trialUsed: true, remainingMinutes: 0, fullAccess: false,
+      trialStartedAt: null, trialEndsAt: null, activeSessionEndsAt: null,
     }, db);
     await db.query("UPDATE public.hosts SET email_verified_at = NOW() WHERE id = $1", [host.id]);
     const grant = await createSession(host.id, "host", userAgent, db);

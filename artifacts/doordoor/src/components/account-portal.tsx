@@ -196,13 +196,9 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
     setPassword("");
     setChallenge("");
     await refreshProfile();
-    const endTime = formatEndTime(account.activeSessionEndsAt);
     toast({
       title: t("ACCOUNT READY", "حسابك جاهز"),
-      description: tokenPricing ? t("Use tokens to host a game. Friends join for free.", "استخدم الرموز لاستضافة لعبة. ينضم أصدقاؤك مجانًا.") : t(
-        `Your free 30-minute session is active${endTime ? ` until ${endTime}` : ""}.`,
-        `جلستك المجانية لمدة 30 دقيقة نشطة${endTime ? ` حتى ${endTime}` : ""}.`,
-      ),
+      description: t("You received 5 free tokens. Choose a game to start playing.", "حصلت على 5 رموز مجانية. اختر لعبة وابدأ اللعب."),
     });
     continueAfterAuth(account.role);
   }
@@ -393,7 +389,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
           <div className="text-center mb-7">
             <p className="text-xs tracking-[0.3em] text-primary">{t("ONE ACCOUNT · EVERY GAME", "حساب واحد لكل الألعاب")}</p>
             <h1 className="text-3xl font-black text-foreground mt-3">{mode === "login" ? t("Welcome back", "أهلاً بعودتك") : t("Create your Dordor ID", "أنشئ معرّف دور دور")}</h1>
-            <p className="text-muted-foreground text-sm mt-2">{t("Host games with tokens. Your friends join for free with a room code.", "استضف الألعاب باستخدام الرموز. يمكن لأصدقائك الانضمام مجاناً برمز الغرفة.")}</p>
+            <p className="text-muted-foreground text-sm mt-2">{t("Get 5 free tokens when you sign up. Friends join for free with a room code.", "احصل على 5 رموز مجانية عند التسجيل. ينضم أصدقاؤك مجانًا برمز الغرفة.")}</p>
           </div>
 
           <div className="grid grid-cols-2 border-b border-border mb-6">
