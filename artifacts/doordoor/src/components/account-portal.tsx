@@ -387,8 +387,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
       <div className="min-h-[calc(100dvh-150px)] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
         <motion.section initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} translate="no" className="notranslate w-full max-w-lg dd-panel p-5 sm:p-8">
           <div className="text-center mb-7">
-            <p className="text-xs tracking-[0.3em] text-primary">{t("ONE ACCOUNT · EVERY GAME", "حساب واحد لكل الألعاب")}</p>
-            <h1 className="text-3xl font-black text-foreground mt-3">{mode === "login" ? t("Welcome back", "أهلاً بعودتك") : t("Create your Dordor ID", "أنشئ معرّف دور دور")}</h1>
+            <h1 className="text-3xl font-black text-foreground">{mode === "login" ? t("Welcome back", "أهلاً بعودتك") : t("Create your Dordor ID", "أنشئ معرّف دور دور")}</h1>
             <p className="text-muted-foreground text-sm mt-2">{t("Get 5 free tokens when you sign up. Friends join for free with a room code.", "احصل على 5 رموز مجانية عند التسجيل. ينضم أصدقاؤك مجانًا برمز الغرفة.")}</p>
           </div>
 

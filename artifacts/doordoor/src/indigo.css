@@ -693,3 +693,163 @@
   scale: none;
   translate: none;
 }
+
+/* ---------- accents: no leftover gold or warm pink ---------- */
+
+:root:root:root .dd-public.dd-night,
+:root:root:root .nt {
+  --gold: #fff8dc;
+  --neon: #f012f6;
+}
+
+/* ---------- fields, tabs and disabled buttons: indigo tints, never grey; one font ---------- */
+
+:root:root:root .dd-public.dd-night .dd-field,
+:root:root:root .dd-public.dd-night .dd-form-grid input,
+:root:root:root .dd-public.dd-night .dd-otp,
+:root:root:root .nt .nt-field {
+  background: hsl(var(--ih) 50% 66% / 0.42);
+  color: #fff;
+  font-family: var(--game);
+  font-weight: 400;
+}
+
+:root:root:root .dd-public.dd-night .dd-field:focus,
+:root:root:root .dd-public.dd-night .dd-field:focus-visible,
+:root:root:root .dd-public.dd-night .dd-form-grid input:focus-visible,
+:root:root:root .nt .nt-field:focus {
+  background: hsl(var(--ih) 55% 72% / 0.55);
+}
+
+:root:root:root .dd-public.dd-night .dd-field::placeholder,
+:root:root:root .dd-public.dd-night .dd-form-grid input::placeholder,
+:root:root:root .nt .nt-field::placeholder {
+  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--game);
+}
+
+:root:root:root .dd-public.dd-night .dd-tab:not(.is-active)::before {
+  background: hsl(var(--ih) 50% 66% / 0.42);
+}
+
+:root:root:root .dd-public.dd-night .dd-tab {
+  font-family: var(--game);
+  font-weight: 400;
+}
+
+:root:root:root .dd-public.dd-night .dd-button:disabled {
+  opacity: 0.72;
+  filter: none;
+}
+
+:root:root:root .dd-public.dd-night .dd-tile {
+  background: hsl(var(--ih) 50% 66% / 0.3);
+}
+
+:root:root:root .dd-public.dd-night .dd-chip {
+  color: #fff;
+}
+
+:root:root:root .dd-public.dd-night .dd-chip::before {
+  background: var(--logo-pink);
+}
+
+/* ---------- menu on every inner page: dark indigo layer, floating raised buttons ---------- */
+
+:root:root:root .dd-public.dd-night .dd-header {
+  direction: ltr;
+  padding-right: 0;
+}
+
+:root:root:root .dd-public.dd-night .dd-menu {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 0;
+  width: 52px;
+  height: 36px;
+}
+
+:root:root:root .dd-public.dd-night .dd-language {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+
+.dd-veil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: hsl(var(--ih) 50% 18% / 0.66);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.dd-veil.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+:root:root:root .dd-public.dd-night .dd-nav {
+  display: grid !important;
+  position: fixed;
+  z-index: 2;
+  top: 92px;
+  left: 18px;
+  right: 18px;
+  gap: 16px;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+
+:root:root:root .dd-public.dd-night[dir="rtl"] .dd-nav {
+  direction: rtl;
+}
+
+:root:root:root .dd-public.dd-night .dd-nav.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+:root:root:root .dd-public.dd-night .dd-nav > .dd-nav-item {
+  width: fit-content;
+  min-height: 50px;
+  padding: 12px 22px 8px;
+  font: 400 1.18rem/1 var(--game);
+  white-space: nowrap;
+  translate: -18px -8px;
+  transition:
+    translate 0.28s cubic-bezier(0.25, 1.5, 0.45, 1),
+    scale 0.32s cubic-bezier(0.3, 1.7, 0.5, 1),
+    filter 0.32s;
+}
+
+:root:root:root .dd-public.dd-night .dd-nav.is-open > .dd-nav-item {
+  translate: 0 0;
+}
+
+:root:root:root .dd-public.dd-night .dd-nav > .dd-nav-item:nth-child(2) { transition-delay: 35ms; }
+:root:root:root .dd-public.dd-night .dd-nav > .dd-nav-item:nth-child(3) { transition-delay: 70ms; }
+:root:root:root .dd-public.dd-night .dd-nav > .dd-nav-item:nth-child(4) { transition-delay: 105ms; }
+
+/* homepage menu: the same dark indigo layer under the floating buttons, header stays on top */
+.rh .rh-menu-veil {
+  z-index: 9;
+  background: hsl(var(--ih) 50% 18% / 0.66);
+}
+
+.rh .rh-menu-list {
+  z-index: 10;
+}
+
+.rh .rh-top {
+  z-index: 11;
+}
