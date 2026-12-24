@@ -1113,3 +1113,55 @@
 :root:root:root .dd-public.dd-night .dd-faq details p {
   margin: 8px 0 0;
 }
+
+/* ---------- buy tokens pop-up: even margins, centred content, X tucked in the corner ---------- */
+
+.ib-pop {
+  padding: 24px 32px;
+}
+
+.ib-card {
+  width: min(330px, calc(100vw - 72px));
+  padding: 34px 26px 32px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.ib-card h2 {
+  margin: 0 0 24px;
+  text-align: center;
+}
+
+.ib-packs {
+  justify-items: center;
+  width: 100%;
+}
+
+.rh .ib-pack {
+  justify-content: center;
+}
+
+.ib-x,
+.rh[dir="rtl"] .ib-x {
+  top: 12px;
+  inset-inline-end: 18px;
+  left: auto;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.rh[dir="rtl"] .ib-x {
+  inset-inline-end: auto;
+  left: 18px;
+  right: auto;
+}
+
+.rh[dir="ltr"] .ib-x {
+  left: auto;
+  right: 22px;
+}
