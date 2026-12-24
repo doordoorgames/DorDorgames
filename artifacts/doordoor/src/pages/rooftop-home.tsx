@@ -167,6 +167,16 @@ export default function RooftopHome() {
   const [scene, setScene] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
 
   useEffect(() => {
     saveScene(scene);
@@ -227,6 +237,20 @@ export default function RooftopHome() {
       </div>
 
       <header className="rh-top">
+        <button
+          className="rh-slant rh-violet rh-menu"
+          type="button"
+          aria-expanded={menu}
+          aria-controls="rh-menu"
+          aria-label={menu ? t("Close menu", "إغلاق القائمة") : t("Menu", "القائمة")}
+          onClick={() => setMenu(!menu)}
+        >
+          <span className={menu ? "rh-burger is-open" : "rh-burger"} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </button>
         <img
           className="rh-top-logo"
           src="/images/logo-white-small.webp"
@@ -243,6 +267,39 @@ export default function RooftopHome() {
           <span lang={ar ? "en" : "ar"}>{ar ? "EN" : "ع"}</span>
         </button>
       </header>
+
+      <div
+        className={menu ? "rh-menu-veil is-open" : "rh-menu-veil"}
+        aria-hidden="true"
+        onClick={() => setMenu(false)}
+      />
+      <nav
+        id="rh-menu"
+        className={menu ? "rh-menu-list is-open" : "rh-menu-list"}
+        aria-label={t("Menu", "القائمة")}
+        inert={!menu}
+        onClick={() => setMenu(false)}
+      >
+        <Link className="rh-slant rh-pink" href="/account" style={{ "--i": 0 } as CSSProperties}>
+          <span>
+            {account.data
+              ? t("My account", "حسابي")
+              : t("Log in or sign up", "تسجيل الدخول أو إنشاء حساب")}
+          </span>
+        </Link>
+        <Link className="rh-slant rh-violet" href="/join" style={{ "--i": 1 } as CSSProperties}>
+          <span>{t("Join a room", "انضم إلى غرفة")}</span>
+        </Link>
+        <Link className="rh-slant rh-violet" href="/host" style={{ "--i": 2 } as CSSProperties}>
+          <span>{t("Open a room", "افتح غرفة")}</span>
+        </Link>
+        <Link className="rh-slant rh-violet" href="/pricing" style={{ "--i": 3 } as CSSProperties}>
+          <span>{tokenPricing ? t("Token packs", "باقات الرموز") : t("Hosting packages", "باقات الاستضافة")}</span>
+        </Link>
+        <Link className="rh-slant rh-gold" href="/checkout#purchase-information" style={{ "--i": 4 } as CSSProperties}>
+          <span>{t("Purchase information", "معلومات الشراء")}</span>
+        </Link>
+      </nav>
 
       <main>
         <h1 className="sr-only">دور دور</h1>

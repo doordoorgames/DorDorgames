@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Lalezar&family=Noto+Sans+Arabic:wght@400;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&family=Lalezar&family=Noto+Sans+Arabic:wght@400;600;700;800;900&display=swap");
 
 /*
   Night theme for every page except the homepage.
@@ -18,7 +18,7 @@
   --neon: #ff3ea5;
   --line: rgba(170, 120, 255, 0.28);
   --soft: rgba(243, 236, 255, 0.72);
-  --game: "Lalezar", "Noto Sans Arabic", Tahoma, sans-serif;
+  --game: "Lalezar", "Baloo Bhaijaan 2", Tahoma, sans-serif;
   --mesh-pink:
     radial-gradient(38% 60% at 22% 10%, rgba(255, 255, 255, 0.85), transparent 70%),
     radial-gradient(42% 75% at 84% 90%, rgba(122, 44, 255, 0.9), transparent 72%),
@@ -96,12 +96,11 @@
 
 /* ---------- PublicLayout pages ---------- */
 
-.dd-public.dd-night {
-  font-family: "Space Grotesk", "Noto Sans Arabic", sans-serif;
-}
-
+.dd-public.dd-night,
 .dd-public.dd-night[lang="ar"] {
-  font-family: "Noto Sans Arabic", Tahoma, sans-serif;
+  --body: "Baloo Bhaijaan 2", "Noto Sans Arabic", Tahoma, sans-serif;
+  font-family: var(--body);
+  font-weight: 500;
 }
 
 .dd-public.dd-night h1,
@@ -266,37 +265,131 @@
   color: #ffb3cd !important;
 }
 
-/* panels and fields */
+/* panels and fields: no outlines. Slanted shapes, the same language as the buttons. */
 .dd-public.dd-night .dd-panel,
 .dd-public.dd-night .dd-order {
-  border: 1px solid var(--line);
+  position: relative;
+  isolation: isolate;
+  border: 0;
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(46, 22, 104, 0.82), rgba(16, 8, 38, 0.94));
+  background: transparent;
+  box-shadow: none;
+}
+
+.dd-public.dd-night .dd-panel::before,
+.dd-public.dd-night .dd-order::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: skewX(-4deg);
+  background:
+    radial-gradient(70% 45% at 18% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sb, #3b1ab0) 55%, #140a2e), color-mix(in srgb, var(--sl, #1e0a66) 70%, #08041a));
   box-shadow:
-    0 30px 60px -24px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    10px 10px 0 color-mix(in srgb, var(--neon) 80%, transparent),
+    0 34px 60px -24px rgba(0, 0, 0, 0.9);
 }
 
 .dd-public.dd-night .dd-field,
 .dd-public.dd-night .dd-form-grid input {
-  min-height: 48px;
-  border: 1px solid rgba(170, 120, 255, 0.38);
+  min-height: 50px;
+  padding-inline: 24px;
+  border: 0 !important;
   border-radius: 0;
-  background: rgba(8, 4, 20, 0.55);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  background: rgba(255, 255, 255, 0.09);
   color: var(--ink);
+  font: 500 1rem/1.4 var(--body, inherit);
+  box-shadow: inset 0 -3px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
 }
 
 .dd-public.dd-night .dd-field::placeholder,
 .dd-public.dd-night .dd-form-grid input::placeholder {
-  color: rgba(243, 236, 255, 0.42);
+  color: rgba(243, 236, 255, 0.5);
 }
 
 .dd-public.dd-night .dd-field:focus,
 .dd-public.dd-night .dd-field:focus-visible,
 .dd-public.dd-night .dd-form-grid input:focus-visible {
   outline: none;
-  border-color: var(--neon);
-  box-shadow: 0 0 0 2px rgba(255, 62, 165, 0.3);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 -3px 0 var(--neon);
+}
+
+/* login / sign up: two slanted switches instead of an underlined tab bar */
+.dd-public.dd-night .dd-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dd-public.dd-night .dd-tab {
+  position: relative;
+  isolation: isolate;
+  padding: 11px 8px 7px;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font: 400 1.15rem/1.2 var(--game);
+  transition: color 0.15s;
+}
+
+.dd-public.dd-night .dd-tab::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: skewX(-12deg);
+  background: rgba(255, 255, 255, 0.07);
+  transition: background 0.15s;
+}
+
+.dd-public.dd-night .dd-tab.is-active {
+  color: var(--cream);
+  text-shadow: 2px 2px 0 var(--btn-shadow, #6a0a45);
+}
+
+.dd-public.dd-night .dd-tab.is-active::before {
+  background: var(--mesh-pink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 18px -8px color-mix(in srgb, var(--btn-shadow, #6a0a45) 70%, transparent);
+}
+
+/* account details: slanted slots, no boxes */
+.dd-public.dd-night .dd-tile {
+  padding: 14px 26px;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dd-public.dd-night .dd-chip {
+  position: relative;
+  isolation: isolate;
+  padding: 6px 18px 3px;
+  color: var(--accent-ink, #2a1440);
+  font: 400 1rem/1 var(--game);
+}
+
+.dd-public.dd-night .dd-chip::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: skewX(-12deg);
+  background: var(--mesh-gold);
+}
+
+.dd-public.dd-night .dd-otp {
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
 }
 
 /* small labels and links */
@@ -384,7 +477,7 @@
 }
 
 .dd-public.dd-night .dd-hours span {
-  font-family: "Noto Sans Arabic", "Space Grotesk", sans-serif;
+  font-family: "Baloo Bhaijaan 2", "Noto Sans Arabic", sans-serif;
 }
 
 .dd-public.dd-night .dd-block-visual {
@@ -480,7 +573,7 @@
 /* ---------- Layout pages (join, room, admin) and 404 ---------- */
 
 .nt {
-  font-family: "Noto Sans Arabic", "Space Grotesk", sans-serif;
+  font-family: "Baloo Bhaijaan 2", "Noto Sans Arabic", sans-serif;
 }
 
 .nt .font-mono,
