@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Layout } from "@/components/layout";
+import { useSiteLanguage } from "@/components/site-language";
 import {
   getGetAuthMeQueryKey,
   useGetAuthMe,
@@ -13,10 +14,12 @@ export default function Join() {
   const [, setLocation] = useLocation();
   const params = useParams();
   const initialCode = params.code || "";
-  
+  const { ar } = useSiteLanguage();
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
+
   const [code, setCode] = useState(initialCode);
   const [nickname, setNickname] = useState("");
-  
+
   const joinRoom = useJoinRoom();
   const { data: account } = useGetAuthMe({
     query: { queryKey: getGetAuthMeQueryKey(), retry: false },
@@ -32,75 +35,71 @@ export default function Join() {
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!code || !nickname) {
-      toast({ title: "ERROR", description: "ENTER CODE AND NICKNAME", variant: "destructive" });
+      toast({
+        title: t("Missing details", "بيانات ناقصة"),
+        description: t("Enter the room code and your name.", "اكتب رمز الغرفة واسمك."),
+        variant: "destructive",
+      });
       return;
     }
-    
+
     joinRoom.mutate({ code, data: { nickname } }, {
       onSuccess: () => {
         setLocation(`/room/${code}`);
       },
       onError: (err: any) => {
-        toast({ 
-          title: "ACCESS DENIED", 
-          description: err.message || "Failed to join room", 
-          variant: "destructive" 
+        toast({
+          title: t("Could not join", "تعذّر الدخول"),
+          description: err?.message || t("Check the room code and try again.", "تأكد من رمز الغرفة وحاول مرة ثانية."),
+          variant: "destructive",
         });
-      }
+      },
     });
   };
 
   return (
     <Layout>
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        className="flex flex-col items-center justify-center min-h-[70vh]"
+        className="nt-join"
       >
-        <div className="w-full max-w-sm space-y-8">
-          <div className="text-center space-y-4">
-            <h1 className="font-mono text-3xl text-primary animate-glow-pulse">JOIN ROOM</h1>
-            <p className="arabic-text text-muted-foreground text-sm">انضم إلى الغرفة</p>
-          </div>
+        <h1 className="nt-heading">{t("Join a room", "انضم إلى غرفة")}</h1>
 
-          <form onSubmit={handleJoin} className="space-y-6">
-            {account && <p className="text-center font-mono text-xs text-muted-foreground">Signed in as {account.fullName}</p>}
-            <div className="space-y-4">
-              <div>
-                <input
-                  type="text"
-                  placeholder="ROOM CODE / رمز الغرفة"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  className="nt-field uppercase"
-                  maxLength={6}
-                />
-              </div>
-              
-              <div>
-                <input
-                  type="text"
-                  placeholder="NICKNAME / الاسم المستعار"
-                  value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
-                  className="nt-field"
-                  maxLength={15}
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={joinRoom.isPending}
-              className="nt-btn nt-pink w-full"
-            >
-              {joinRoom.isPending ? "CONNECTING..." : "ENTER / دخول"}
-            </button>
-          </form>
-        </div>
+        <form onSubmit={handleJoin} className="nt-form">
+          {account && (
+            <p className="nt-note">
+              {t("Signed in as", "مسجّل باسم")} <bdi>{account.fullName}</bdi>
+            </p>
+          )}
+          <input
+            type="text"
+            aria-label={t("Room code", "رمز الغرفة")}
+            placeholder={t("Room code", "رمز الغرفة")}
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            className="nt-field uppercase"
+            maxLength={6}
+            dir="ltr"
+          />
+          <input
+            type="text"
+            aria-label={t("Your name", "اسمك")}
+            placeholder={t("Your name", "اسمك")}
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            className="nt-field"
+            maxLength={15}
+          />
+          <button
+            type="submit"
+            disabled={joinRoom.isPending}
+            className="nt-btn w-full"
+          >
+            {joinRoom.isPending ? t("Joining…", "جارٍ الدخول…") : t("Enter", "دخول")}
+          </button>
+        </form>
       </motion.div>
     </Layout>
   );
 }
-

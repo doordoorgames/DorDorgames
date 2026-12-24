@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
+import { useSiteLanguage } from "@/components/site-language";
 import { useAdminLogin } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
@@ -9,6 +10,8 @@ export default function AdminLogin() {
   const [, setLocation] = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const { ar } = useSiteLanguage();
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
   
   const adminLogin = useAdminLogin();
   const { toast } = useToast();
@@ -25,7 +28,7 @@ export default function AdminLogin() {
         }
       },
       onError: (err: any) => {
-        toast({ title: "ACCESS DENIED", description: err.message, variant: "destructive" });
+        toast({ title: t("Could not sign in", "تعذّر الدخول"), description: err?.message, variant: "destructive" });
       }
     });
   };
@@ -35,20 +38,18 @@ export default function AdminLogin() {
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="flex flex-col items-center justify-center min-h-[70vh]"
+        className="nt-join"
       >
-        <div className="w-full max-w-sm space-y-8">
-          <div className="text-center space-y-4">
-            <h1 className="font-mono text-3xl text-destructive animate-glow-pulse">ADMIN SYS</h1>
-            <p className="font-mono text-muted-foreground text-sm tracking-widest">UNAUTHORIZED ACCESS FORBIDDEN</p>
-          </div>
+        <div className="w-full">
+          <h1 className="nt-heading">{t("Admin", "الإدارة")}</h1>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-4">
+          <form onSubmit={handleSubmit} className="nt-form">
+            <div className="nt-form">
               <div>
                 <input
                   type="text"
-                  placeholder="USERNAME"
+                  aria-label={t("Username", "اسم المستخدم")}
+                  placeholder={t("Username", "اسم المستخدم")}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="nt-field"
@@ -58,7 +59,8 @@ export default function AdminLogin() {
               <div>
                 <input
                   type="password"
-                  placeholder="PASSWORD"
+                  aria-label={t("Password", "كلمة المرور")}
+                  placeholder={t("Password", "كلمة المرور")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="nt-field"
@@ -69,9 +71,9 @@ export default function AdminLogin() {
             <button
               type="submit"
               disabled={adminLogin.isPending}
-              className="nt-btn nt-pink w-full"
+              className="nt-btn w-full"
             >
-              {adminLogin.isPending ? "AUTHENTICATING..." : "LOGIN"}
+              {adminLogin.isPending ? t("Signing in…", "جارٍ الدخول…") : t("Sign in", "دخول")}
             </button>
           </form>
         </div>

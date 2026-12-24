@@ -1,26 +1,19 @@
 import { Link } from "wouter";
+import { Layout } from "@/components/layout";
+import { useSiteLanguage } from "@/components/site-language";
 
 export default function NotFound() {
+  const { ar } = useSiteLanguage();
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
   return (
-    <div className="nt nt-page min-h-screen w-full flex items-center justify-center px-4">
-      <div className="nt-card w-full max-w-md text-center p-8">
-        <Link href="/">
-          <img
-            className="nt-brand mx-auto mb-4"
-            src="/images/logo-neon.webp"
-            alt="دور دور"
-            width={400}
-            height={376}
-          />
-        </Link>
-        <h1 className="nt-title">404</h1>
-        <p className="mt-2 text-sm" style={{ color: "rgba(243,236,255,0.72)" }}>
-          الصفحة غير موجودة · Page not found
-        </p>
-        <Link href="/" className="dd-button mt-6 inline-flex items-center justify-center">
-          الرئيسية · Back to Home
+    <Layout>
+      <div className="nt-join">
+        <h1 className="nt-heading">404</h1>
+        <p className="nt-note nt-center">{t("This page doesn't exist.", "هذه الصفحة غير موجودة.")}</p>
+        <Link href="/" className="nt-btn">
+          {t("Back to home", "العودة للرئيسية")}
         </Link>
       </div>
-    </div>
+    </Layout>
   );
 }
