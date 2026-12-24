@@ -8,6 +8,7 @@ import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
 import "@/indigo.css";
 import { IndigoBackdrop } from "@/components/indigo-backdrop";
+import { TokenPosters } from "@/components/token-posters";
 
 // Light, phone-sized copies of the posters. Unknown posters fall back to the original file.
 const posterThumbs: Record<string, string> = {
@@ -171,6 +172,13 @@ export default function RooftopHome() {
   const [open, setOpen] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [buy, setBuy] = useState(false);
+
+  useEffect(() => {
+    if (!tokenPricing) return;
+    for (const pack of HOSTING_PACKAGES) {
+      new Image().src = `/images/tokens/${ar ? "ar" : "en"}-${pack.tokens}.webp`;
+    }
+  }, [ar]);
 
   useEffect(() => {
     if (!buy) return;
@@ -370,7 +378,7 @@ export default function RooftopHome() {
 
       {buy ? (
         <div
-          className="ib-pop"
+          className={tokenPricing ? "ib-pop tp-pop" : "ib-pop"}
           role="dialog"
           aria-modal="true"
           aria-label={t("Buy tokens", "اشترِ رموز")}
@@ -385,6 +393,9 @@ export default function RooftopHome() {
             >
               ×
             </button>
+            {tokenPricing ? (
+              <TokenPosters ar={ar} />
+            ) : (
             <div className="ib-packs">
               {HOSTING_PACKAGES.map((pack, index) => {
                 const count = pack.tokens ? pack.tokens : (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
@@ -406,6 +417,7 @@ export default function RooftopHome() {
                 );
               })}
             </div>
+            )}
           </div>
         </div>
       ) : null}

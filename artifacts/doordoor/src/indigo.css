@@ -1177,3 +1177,77 @@
 .ib-x,.rh[dir] .ib-x{position:fixed;top:14px;right:auto;left:16px;width:52px;height:36px;font-size:1.9rem}
 
 .ib-pop{z-index:40}
+
+/* ---------- token posters: 5 and 15 on top, 35 bigger below; dealt in like the game cards ---------- */
+.tp-deck {
+  --big: min(68vw, 292px, calc((100svh - 130px) * 0.43));
+  --small: calc(var(--big) * 0.63);
+  display: grid;
+  grid-template-columns: repeat(2, var(--small));
+  justify-content: center;
+  gap: 14px 12px;
+  direction: ltr;
+}
+.tp-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  rotate: -4deg;
+  font-size: calc(var(--small) * 0.115);
+  transition: scale 0.32s cubic-bezier(0.3, 1.7, 0.5, 1);
+  animation: tp-deal 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.08) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+  -webkit-tap-highlight-color: transparent;
+}
+.tp-card:nth-child(2) { rotate: 3deg; }
+.tp-card:nth-child(3) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: var(--big);
+  rotate: -2deg;
+  font-size: calc(var(--big) * 0.105);
+}
+.tp-card:active { scale: 0.94; transition-duration: 0.07s; }
+.tp-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tp-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, transparent 42%, rgba(255, 255, 255, 0.26) 50%, transparent 58%) 100% 100% / 400% 400% no-repeat;
+}
+.tp-card.is-lit::after { animation: tp-shine 1.8s ease-in-out; }
+.tp-price {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.36em 0.95em 0.16em;
+  clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%);
+  background: #f012f6;
+  color: #fff8dc;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+html[lang="ar"] .tp-price { direction: rtl; }
+@keyframes tp-deal { from { translate: 0 110vh; rotate: -24deg; } }
+@keyframes tp-shine {
+  from { opacity: 1; background-position: 100% 100%; }
+  to { opacity: 1; background-position: 0 0; }
+}
+.tp-pop { padding: 76px 0 0; align-items: center; }
+.rh { overflow-x: clip; }
+.tp-pop .ib-x { z-index: 2; }
+.rh:has(.tp-pop) .rh-menu { visibility: hidden; }
+.rh:has(.tp-pop) .rh-top { z-index: 41; pointer-events: none; }
+.rh:has(.tp-pop) .rh-top button { pointer-events: auto; }
+.rh:has(.tp-pop) { overflow: hidden; }
+/* the game posters leave as the token posters arrive */
+.rh .rh-card { transition: rotate 0.3s, scale 0.3s, translate 0.55s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.rh:has(.tp-pop) .rh-card:nth-child(odd) { translate: 130vw -6vh; rotate: 30deg; }
+.rh:has(.tp-pop) .rh-card:nth-child(even) { translate: -130vw 6vh; rotate: -30deg; }
+@media (prefers-reduced-motion: reduce) {
+  .tp-card, .tp-card.is-lit::after { animation: none; }
+}

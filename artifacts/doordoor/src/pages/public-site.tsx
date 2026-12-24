@@ -36,6 +36,7 @@ import "./public-site.css";
 import "@/night-theme.css";
 import "@/indigo.css";
 import { IndigoBackdrop } from "@/components/indigo-backdrop";
+import { TokenPosters } from "@/components/token-posters";
 
 export function PublicLayout({ children, rooftop = false, restoring = false }: {
   restoring?: boolean;
@@ -563,6 +564,9 @@ export function Pricing() {
                 ? "وقت أكثر. ألعاب أكثر. مرح أكثر."
                 : "MORE TIME. MORE GAMES. MORE FUN."}
             </h1>
+            {tokenPricing ? (
+              <TokenPosters ar={ar} game={game} />
+            ) : (
             <div className="ib-packs">
               {HOSTING_PACKAGES.map((pack, index) => {
                 const count = pack.tokens ? pack.tokens : (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
@@ -584,6 +588,7 @@ export function Pricing() {
                 );
               })}
             </div>
+            )}
           </section>
           {!tokenPricing && <HostingBlocks ar={ar} />}
           <Faq ar={ar} />
