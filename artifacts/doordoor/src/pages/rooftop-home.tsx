@@ -305,9 +305,6 @@ export default function RooftopHome() {
         <button type="button" className="rh-slant" onClick={() => setBuy(true)} style={{ "--i": 3 } as CSSProperties}>
           <span>{t("Buy tokens", "اشترِ رموز")}</span>
         </button>
-        <Link className="rh-slant" href="/checkout#purchase-information" style={{ "--i": 4 } as CSSProperties}>
-          <span>{t("Purchase information", "معلومات الشراء")}</span>
-        </Link>
       </nav>
 
       <main>

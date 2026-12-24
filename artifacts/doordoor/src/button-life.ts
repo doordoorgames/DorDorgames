@@ -6,8 +6,8 @@
   - pressing squeezes the button in (the .is-press class, so it also works on iPhone)
 */
 
-const BUTTONS = ".rh-slant, .dd-public .dd-button, .dd-public .dd-language, .dd-public .dd-menu";
-const KEYS = ".rh-key, .rh-play, .dd-button:not(.dd-secondary):not(.dd-danger)";
+const BUTTONS = ".rh-slant, .dd-public .dd-button, .dd-public .dd-language, .dd-public .dd-menu, .nt .nt-btn";
+const KEYS = ".rh-key, .rh-play, .dd-button:not(.dd-secondary):not(.dd-danger), .nt-btn:not(.nt-violet)";
 
 function shade() {
   document.querySelectorAll<HTMLElement>(BUTTONS).forEach((el) => {
