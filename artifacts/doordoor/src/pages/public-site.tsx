@@ -59,6 +59,11 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
     <div className={rooftop ? "dd-public dd-night dd-rooftop" : "dd-public dd-night"} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
       <IndigoBackdrop />
       <header className="dd-header dd-container">
+        <div
+          className={open ? "dd-veil is-open" : "dd-veil"}
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+        />
         <button
           type="button"
           className="dd-language"
@@ -81,18 +86,23 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
           aria-label={t("Main navigation", "القائمة الرئيسية")}
           onClick={() => setOpen(false)}
         >
-          <a href="/#games">{t("Games", "الألعاب")}</a>
-          <a href="/#how-it-works">{t("How It Works", "كيف تلعب")}</a>
-          <Link href="/pricing">{t("Pricing", "الأسعار")}</Link>
-          <Link href="/account" className="dd-account-link">
-            <span aria-hidden="true" className="dd-account-avatar">
-              {account.data?.fullName?.trim().charAt(0).toUpperCase() || "?"}
-            </span>
+          <Link href="/account" className="dd-button dd-nav-item">
             <span>
               {account.isLoading || restoring
                 ? t("Checking…", "جارٍ التحقق…")
-                : account.data?.fullName || (account.isError ? t("Retry account", "إعادة تحميل الحساب") : t("Log in", "تسجيل الدخول"))}
+                : account.data
+                  ? t("My account", "حسابي")
+                  : t("Log in or sign up", "تسجيل الدخول أو إنشاء حساب")}
             </span>
+          </Link>
+          <Link href="/join" className="dd-button dd-secondary dd-nav-item">
+            <span>{t("Join a room", "انضم إلى غرفة")}</span>
+          </Link>
+          <Link href="/host" className="dd-button dd-secondary dd-nav-item">
+            <span>{t("Open a room", "افتح غرفة")}</span>
+          </Link>
+          <Link href="/pricing" className="dd-button dd-secondary dd-nav-item">
+            <span>{tokenPricing ? t("Buy tokens", "اشترِ رموز") : t("Hosting packages", "باقات الاستضافة")}</span>
           </Link>
         </nav>
         <button
@@ -106,18 +116,6 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
         </button>
       </header>
       <main>{typeof children === "function" ? children(ar) : children}</main>
-      <footer className="dd-footer dd-container">
-        <Link href="/" className="dd-brand">
-          <img src="/images/logo-neon.webp" alt="دور دور" />
-        </Link>
-        <p>
-          {t(
-            "Good company. Great game nights.",
-            "صحبة حلوة. وليالي ألعاب أحلى.",
-          )}
-        </p>
-        <Link href="/pricing">{tokenPricing ? t("Token packs", "باقات الرموز") : t("Hosting packages", "باقات الاستضافة")}</Link>
-      </footer>
     </div>
   );
 }
