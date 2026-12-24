@@ -34,6 +34,8 @@ import {
 import { useSiteLanguage } from "@/components/site-language";
 import "./public-site.css";
 import "@/night-theme.css";
+import "@/indigo.css";
+import { IndigoBackdrop } from "@/components/indigo-backdrop";
 
 export function PublicLayout({ children, rooftop = false, restoring = false }: {
   restoring?: boolean;
@@ -55,6 +57,7 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   return (
     <div className={rooftop ? "dd-public dd-night dd-rooftop" : "dd-public dd-night"} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
+      <IndigoBackdrop />
       <header className="dd-header dd-container">
         <button
           type="button"
@@ -99,7 +102,7 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
           aria-label={t("Toggle navigation", "فتح وإغلاق القائمة")}
           onClick={() => setOpen(!open)}
         >
-          {open ? <X /> : <Menu />}
+          <Menu />
         </button>
       </header>
       <main>{typeof children === "function" ? children(ar) : children}</main>

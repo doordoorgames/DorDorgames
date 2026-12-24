@@ -340,13 +340,13 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
                 <h1 className="text-3xl font-black text-foreground mt-2">{account.fullName}</h1>
                 <p className="break-all text-muted-foreground text-sm mt-1"><bdi>{account.email}</bdi></p>
               </div>
-              <span className="px-3 py-1 rounded-full border border-border text-primary text-xs font-bold uppercase">{account.role === "host" ? t("Host", "مضيف") : t("Player", "لاعب")}</span>
+              <span className="dd-chip">{account.role === "host" ? t("Host", "مضيف") : t("Player", "لاعب")}</span>
             </div>
 
             <div className="grid gap-3 text-sm mb-6 sm:grid-cols-2">
-              <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Phone", "الهاتف")}</span><p className="text-foreground mt-1"><bdi>{account.phone}</bdi></p></div>
-              {tokenPricing && account.role === "host" && account.tokenBalance != null && !account.permanentTestAccess && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Token balance", "رصيد الرموز")}</span><p className="text-primary text-xl font-black mt-1">{tokenLabel(account.tokenBalance, ar)}</p></div>}
-              {account.role === "host" && (!tokenPricing || account.permanentTestAccess || (account.remainingMinutes ?? 0) > 0 || (account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now())) && <div className="rounded-xl border border-border bg-muted p-4"><span className="text-muted-foreground">{t("Hosting access", "صلاحية الاستضافة")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "وصول تجريبي غير محدود") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `تنتهي الجلسة عند ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `الدقائق المشتراة المتاحة: ${account.remainingMinutes}`)}</p></div>}
+              <div className="dd-tile"><span className="text-muted-foreground">{t("Phone", "الهاتف")}</span><p className="text-foreground mt-1"><bdi>{account.phone}</bdi></p></div>
+              {tokenPricing && account.role === "host" && account.tokenBalance != null && !account.permanentTestAccess && <div className="dd-tile"><span className="text-muted-foreground">{t("Token balance", "رصيد الرموز")}</span><p className="text-primary text-xl font-black mt-1">{tokenLabel(account.tokenBalance, ar)}</p></div>}
+              {account.role === "host" && (!tokenPricing || account.permanentTestAccess || (account.remainingMinutes ?? 0) > 0 || (account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now())) && <div className="dd-tile"><span className="text-muted-foreground">{t("Hosting access", "صلاحية الاستضافة")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "وصول تجريبي غير محدود") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `تنتهي الجلسة عند ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `الدقائق المشتراة المتاحة: ${account.remainingMinutes}`)}</p></div>}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
@@ -392,8 +392,8 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
             <p className="text-muted-foreground text-sm mt-2">{t("Get 5 free tokens when you sign up. Friends join for free with a room code.", "احصل على 5 رموز مجانية عند التسجيل. ينضم أصدقاؤك مجانًا برمز الغرفة.")}</p>
           </div>
 
-          <div className="grid grid-cols-2 border-b border-border mb-6">
-            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" disabled={busy} onClick={() => { setMode(value); setShowPassword(false); setTurnstileToken(""); }} className={`py-3 text-sm font-bold uppercase border-b-2 transition ${mode === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{value === "login" ? t("Log in", "تسجيل الدخول") : t("Sign up", "إنشاء حساب")}</button>)}
+          <div className="dd-tabs mb-6">
+            {(["login", "signup"] as Mode[]).map((value) => <button key={value} type="button" disabled={busy} onClick={() => { setMode(value); setShowPassword(false); setTurnstileToken(""); }} className={mode === value ? "dd-tab is-active" : "dd-tab"} aria-pressed={mode === value}>{value === "login" ? t("Log in", "تسجيل الدخول") : t("Sign up", "إنشاء حساب")}</button>)}
           </div>
 
           {mode === "login" ? (
@@ -435,7 +435,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
                       <InputOTPSlot
                         key={index}
                         index={index}
-                        className="h-12 w-full rounded-none border border-border bg-background text-xl font-bold text-foreground first:rounded-none last:rounded-none"
+                        className="dd-otp h-12 w-full text-xl font-bold"
                       />
                     ))}
                   </InputOTPGroup>

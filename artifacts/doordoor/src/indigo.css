@@ -1,0 +1,535 @@
+/*
+  Indigo look, shared by the homepage (.rh) and the PublicLayout pages (html .dd-public.dd-night).
+  Loaded after rooftop-home.css and night-theme.css so it wins over them.
+*/
+
+/* ---------- ground: one ready-made picture, logo engraved twice ---------- */
+
+.rh,
+html .dd-public.dd-night {
+  --ih: 244;
+  --is: 58%;
+  --logo-pink: #f012f6;
+  background: #8f8bd9;
+  isolation: isolate;
+}
+
+.ib-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #8f8bd9 url("/images/bg/indigo.jpg") center / cover no-repeat;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .ib-bg {
+    background-image: url("/images/bg/indigo-wide.jpg");
+  }
+}
+
+/* invisible at the top left, full strength at the bottom right */
+.ib-emb {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  place-items: center;
+  padding: 70px 10px 20px;
+  opacity: 0.17;
+  -webkit-mask-image: linear-gradient(135deg, transparent 15%, #000 100%);
+  mask-image: linear-gradient(135deg, transparent 15%, #000 100%);
+}
+
+.ib-mark {
+  width: min(92vw, 520px, 44vh);
+  animation: ib-float 18s ease-in-out infinite;
+  filter: drop-shadow(-1.5px -1.5px 0 rgba(255, 255, 255, 0.32))
+    drop-shadow(1.5px 2px 0 hsl(var(--ih) 50% 22% / 0.38))
+    drop-shadow(0 10px 14px hsl(var(--ih) 50% 18% / 0.18));
+}
+
+.ib-mark:nth-child(2) {
+  animation-delay: -9s;
+}
+
+.ib-mark i {
+  display: block;
+  aspect-ratio: 640 / 609;
+  -webkit-mask: url("/images/logo-lines.webp") center / contain no-repeat;
+  mask: url("/images/logo-lines.webp") center / contain no-repeat;
+  background:
+    linear-gradient(135deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%) 120% 120% / 300% 300% no-repeat,
+    hsl(var(--ih) 40% 44% / 0.42);
+  animation: ib-glint 14s ease-in-out infinite;
+}
+
+.ib-mark:nth-child(2) i {
+  animation-delay: -6s;
+}
+
+@keyframes ib-float {
+  0%,
+  100% {
+    transform: translateY(-5px) rotate(-0.6deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(0.6deg);
+  }
+}
+
+@keyframes ib-glint {
+  0%,
+  62% {
+    background-position: 120% 120%, 0 0;
+  }
+  100% {
+    background-position: -20% -20%, 0 0;
+  }
+}
+
+/* ---------- buttons: one indigo, lightness per button (--l), raised on all sides ---------- */
+
+.rh-slant,
+html .dd-public.dd-night .dd-button,
+html .dd-public.dd-night .dd-language,
+html .dd-public.dd-night .dd-menu,
+html .dd-public.dd-night .dd-tab.is-active {
+  --mesh2:
+    radial-gradient(60% 95% at 14% 4%, rgba(255, 255, 255, 0.45), transparent 72%),
+    radial-gradient(55% 85% at 40% 110%, hsl(var(--ih) var(--is) calc((var(--l, 50) - 14) * 1%)), transparent 72%),
+    linear-gradient(180deg, hsl(var(--ih) var(--is) calc((var(--l, 50) + 12) * 1%)), hsl(var(--ih) var(--is) calc(var(--l, 50) * 1%)));
+  --bevel:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 2px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 hsl(var(--ih) var(--is) calc((var(--l, 50) - 16) * 1%)),
+    inset -2px 0 0 hsl(var(--ih) var(--is) calc((var(--l, 50) - 10) * 1%));
+  --flat:
+    inset 0 2px 4px hsl(var(--ih) var(--is) calc((var(--l, 50) - 20) * 1%) / 0.7),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  --shine: linear-gradient(135deg, transparent 36%, rgba(255, 255, 255, 0.03) 43%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.03) 57%, transparent 64%) 100% 100% / 400% 400% no-repeat;
+}
+
+/* homepage buttons: the element itself is slanted */
+.rh .rh-slant {
+  background: var(--mesh2);
+  box-shadow: var(--bevel);
+  color: #fff;
+  text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55);
+  transition:
+    scale 0.32s cubic-bezier(0.3, 1.7, 0.5, 1),
+    box-shadow 0.32s,
+    filter 0.32s,
+    opacity 0.18s,
+    transform 0.28s cubic-bezier(0.25, 1.5, 0.45, 1);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.rh .rh-slant::before {
+  content: none;
+}
+
+.rh .rh-slant > span {
+  position: relative;
+  z-index: 1;
+}
+
+.rh .rh-slant::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--shine);
+  filter: blur(7px);
+}
+
+.rh .rh-slant:hover {
+  filter: brightness(1.05);
+}
+
+.rh .rh-slant:is(:active, .is-press) {
+  scale: 0.94;
+  translate: 0 1px;
+  filter: brightness(0.94);
+  box-shadow: var(--flat);
+  transition-duration: 0.07s;
+}
+
+/* inner page buttons: the slanted shape is drawn by ::before */
+html .dd-public.dd-night .dd-button,
+html .dd-public.dd-night .dd-language,
+html .dd-public.dd-night .dd-menu {
+  color: #fff !important;
+  text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55);
+  transition:
+    scale 0.32s cubic-bezier(0.3, 1.7, 0.5, 1),
+    filter 0.32s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html .dd-public.dd-night .dd-button::before,
+html .dd-public.dd-night .dd-secondary::before,
+html .dd-public.dd-night .dd-language::before,
+html .dd-public.dd-night .dd-menu::before {
+  transform: skewX(-12deg);
+  background: var(--mesh2);
+  box-shadow: var(--bevel);
+  transition: box-shadow 0.32s;
+}
+
+html .dd-public.dd-night .dd-button::after,
+html .dd-public.dd-night .dd-language::after,
+html .dd-public.dd-night .dd-menu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transform: skewX(-12deg);
+  background: var(--shine);
+  filter: blur(7px);
+}
+
+html .dd-public.dd-night :is(.dd-button, .dd-language, .dd-menu):is(:active, .is-press) {
+  scale: 0.94;
+  translate: 0 1px;
+  filter: brightness(0.94);
+  transition-duration: 0.07s;
+}
+
+html .dd-public.dd-night :is(.dd-button, .dd-language, .dd-menu):is(:active, .is-press)::before {
+  box-shadow: var(--flat);
+  transition-duration: 0.07s;
+}
+
+html .dd-public.dd-night .dd-button:disabled {
+  scale: none;
+  translate: none;
+}
+
+/* the shine, played on one random button at a time */
+.is-shining::after {
+  opacity: 1 !important;
+  animation: ib-shine 1.8s ease-in-out forwards;
+}
+
+@keyframes ib-shine {
+  from {
+    background-position: 100% 100%;
+  }
+  to {
+    background-position: 0% 0%;
+  }
+}
+
+/* ---------- cards and fields: raised the same way, no drop shadows ---------- */
+
+html .dd-public.dd-night .dd-panel::before,
+html .dd-public.dd-night .dd-order::before {
+  transform: skewX(-4deg);
+  background:
+    radial-gradient(70% 45% at 18% 0%, rgba(255, 255, 255, 0.2), transparent 70%),
+    linear-gradient(180deg, hsl(var(--ih) 40% 44%), hsl(var(--ih) 42% 34%));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 2px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -3px 0 hsl(var(--ih) 42% 25%),
+    inset -2px 0 0 hsl(var(--ih) 42% 29%);
+}
+
+html .dd-public.dd-night .dd-field,
+html .dd-public.dd-night .dd-form-grid input,
+html .dd-public.dd-night .dd-otp {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -3px 0 hsl(var(--ih) 42% 28% / 0.55);
+}
+
+html .dd-public.dd-night .dd-field:focus,
+html .dd-public.dd-night .dd-field:focus-visible,
+html .dd-public.dd-night .dd-form-grid input:focus-visible {
+  background: rgba(255, 255, 255, 0.27);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -3px 0 hsl(var(--ih) 42% 28% / 0.55);
+}
+
+html .dd-public.dd-night .dd-field::placeholder,
+html .dd-public.dd-night .dd-form-grid input::placeholder {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* login / sign up tabs: the active one is a raised key button, the other is flat */
+html .dd-public.dd-night .dd-tabs {
+  display: flex;
+  gap: 12px;
+}
+
+html .dd-public.dd-night .dd-tab {
+  --l: 50;
+  padding: 11px 18px 7px;
+  color: rgba(255, 255, 255, 0.84);
+  text-shadow: none;
+}
+
+html .dd-public.dd-night .dd-tab::before {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+
+html .dd-public.dd-night .dd-tab.is-active {
+  color: #fff;
+  text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55);
+}
+
+html .dd-public.dd-night .dd-tab.is-active::before {
+  background: var(--mesh2);
+  box-shadow: var(--bevel);
+}
+
+html .dd-public.dd-night .dd-tile {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* one font in the account card: the game font, no letter spacing */
+html .dd-public.dd-night .dd-panel :is(p, label) {
+  font-family: var(--game);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+html .dd-public.dd-night .dd-panel .text-center > p:first-child {
+  color: #ffd84a;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+html .dd-public.dd-night .dd-panel .text-center > p.text-muted-foreground {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+/* the menu that drops from the header: an indigo slab, no outline, no drop shadow */
+@media (max-width: 1100px) {
+  html .dd-public.dd-night .dd-nav {
+    border: 0;
+    background: linear-gradient(180deg, hsl(var(--ih) 40% 46%), hsl(var(--ih) 42% 36%));
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.45),
+      inset 2px 0 0 rgba(255, 255, 255, 0.18),
+      inset 0 -3px 0 hsl(var(--ih) 42% 25%),
+      inset -2px 0 0 hsl(var(--ih) 42% 29%);
+  }
+}
+
+/* header: pink neon logo stays centred */
+html .dd-public.dd-night .dd-header {
+  background: transparent;
+}
+
+/* ---------- homepage ---------- */
+
+.rh .rh-top-logo {
+  height: 60px;
+  filter: drop-shadow(0 0 8px rgba(255, 80, 220, 0.55));
+}
+
+.rh .rh-top .rh-slant {
+  box-shadow: var(--bevel);
+}
+
+.rh .rh-burger i:nth-child(2) {
+  width: 100%;
+}
+
+/* menu: opens over the page; buttons as wide as their words, lined up on the reading side */
+.rh .rh-menu-veil {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.rh .rh-menu-list {
+  left: 18px;
+  right: 18px;
+  width: auto;
+  gap: 16px;
+  justify-items: start;
+}
+
+.rh .rh-menu-list .rh-slant,
+.rh[dir="rtl"] .rh-menu-list .rh-slant {
+  justify-items: center;
+  width: fit-content;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
+/* tokens: one button that opens the packs */
+.ib-passes {
+  display: grid;
+  justify-items: center;
+  margin: 18px auto 0;
+  padding: 0 18px;
+}
+
+.rh .ib-buy {
+  height: 54px;
+  padding: 0 28px;
+  font: 400 1.35rem/1 var(--game);
+}
+
+.rh .ib-buy > span {
+  padding-top: 4px;
+}
+
+.rh .rh-join span {
+  color: #fff;
+  text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55);
+}
+
+.rh .rh-dock {
+  background: linear-gradient(180deg, hsl(var(--ih) 40% 42% / 0), hsl(var(--ih) 45% 38% / 0.88) 38%);
+}
+
+.rh .rh-play span,
+.rh .rh-login span {
+  text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55);
+}
+
+.ib-pop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: hsl(var(--ih) 38% 40% / 0.22);
+}
+
+.ib-card {
+  position: relative;
+  isolation: isolate;
+  width: min(340px, 100%);
+  padding: 30px 22px 28px;
+  animation: ib-pop-in 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.ib-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: skewX(-4deg);
+  background:
+    radial-gradient(70% 45% at 18% 0%, rgba(255, 255, 255, 0.2), transparent 70%),
+    linear-gradient(180deg, hsl(var(--ih) 40% 44%), hsl(var(--ih) 42% 34%));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 2px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -3px 0 hsl(var(--ih) 42% 25%),
+    inset -2px 0 0 hsl(var(--ih) 42% 29%);
+}
+
+@keyframes ib-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+.ib-card h2 {
+  margin: 0 0 18px;
+  font: 400 2rem/1.15 var(--game);
+  color: var(--cream);
+}
+
+.ib-x {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 16px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--logo-pink);
+  font: 400 2.2rem/1 var(--game);
+  cursor: pointer;
+}
+
+.rh[dir="rtl"] .ib-x {
+  inset-inline-end: auto;
+  left: 16px;
+}
+
+.ib-x:active {
+  scale: 0.88;
+}
+
+.ib-packs {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.rh .ib-pack {
+  height: 58px;
+  width: fit-content;
+  padding: 0 22px;
+  font: 400 1.18rem/1 var(--game);
+  white-space: nowrap;
+}
+
+.rh .ib-pack > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.ib-pack .ib-n {
+  position: relative;
+  top: 3px;
+  font-weight: 400;
+  font-size: 1.45rem;
+}
+
+.ib-pack em {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-start: 16px;
+  padding: 6px 12px 2px;
+  transform: skewX(-12deg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 45%),
+    var(--logo-pink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 0 rgba(120, 0, 130, 0.35);
+  font: 400 1.05rem/1 var(--game);
+  font-style: normal;
+  color: #fff8dc;
+  text-shadow: none;
+}
+
+.ib-pack em i {
+  font-style: normal;
+  transform: skewX(12deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ib-mark,
+  .ib-mark i,
+  .ib-card {
+    animation: none;
+  }
+}

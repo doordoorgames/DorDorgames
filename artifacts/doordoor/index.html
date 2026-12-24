@@ -21,6 +21,46 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
+    <!-- Loading screen: holds until fonts and pictures are ready, so the page appears all at once -->
+    <style>
+      #dd-loader{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#8f8bd9 url(/images/bg/indigo.jpg) center/cover no-repeat;transition:opacity .5s ease,visibility .5s}
+      @media (min-aspect-ratio:1/1){#dd-loader{background-image:url(/images/bg/indigo-wide.jpg)}}
+      #dd-loader i{width:120px;height:113px;background:url(/images/logo-neon.webp) center/contain no-repeat;animation:dd-pulse 1.4s ease-in-out infinite}
+      @keyframes dd-pulse{50%{transform:scale(1.07);filter:drop-shadow(0 0 16px rgba(240,18,246,.6))}}
+      #dd-loader.is-done{opacity:0;visibility:hidden}
+    </style>
+    <div id="dd-loader" role="status" aria-label="جارٍ التحميل"><i></i></div>
+    <script>
+      (function () {
+        var loader = document.getElementById("dd-loader");
+        var done = false;
+        function finish() {
+          if (done) return;
+          done = true;
+          loader.classList.add("is-done");
+          setTimeout(function () { loader.remove(); }, 700);
+        }
+        function images() {
+          var list = Array.prototype.slice.call(document.images).filter(function (img) { return !img.complete; });
+          return Promise.all(list.map(function (img) {
+            return new Promise(function (resolve) {
+              img.addEventListener("load", resolve, { once: true });
+              img.addEventListener("error", resolve, { once: true });
+            });
+          }));
+        }
+        var loaded = new Promise(function (resolve) {
+          if (document.readyState === "complete") resolve();
+          else window.addEventListener("load", resolve, { once: true });
+        });
+        var minimum = new Promise(function (resolve) { setTimeout(resolve, 700); });
+        loaded
+          .then(function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); })
+          .then(function () { return Promise.all([document.fonts ? document.fonts.ready : null, images(), minimum]); })
+          .then(finish, finish);
+        setTimeout(finish, 6000);
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
