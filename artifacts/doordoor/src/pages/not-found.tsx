@@ -1,8 +1,12 @@
 import { Link } from "wouter";
+import "@/night-theme.css";
+import "@/indigo.css";
+import { IndigoBackdrop } from "@/components/indigo-backdrop";
 
 export default function NotFound() {
   return (
     <div className="nt nt-page min-h-screen w-full flex items-center justify-center px-4">
+      <IndigoBackdrop />
       <div className="nt-card w-full max-w-md text-center p-8">
         <Link href="/">
           <img
@@ -17,7 +21,7 @@ export default function NotFound() {
         <p className="mt-2 text-sm" style={{ color: "rgba(243,236,255,0.72)" }}>
           الصفحة غير موجودة · Page not found
         </p>
-        <Link href="/" className="dd-button mt-6 inline-flex items-center justify-center">
+        <Link href="/" className="nt-btn mt-6">
           الرئيسية · Back to Home
         </Link>
       </div>
