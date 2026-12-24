@@ -6,6 +6,8 @@ import { useLiveGames } from "@/hooks/use-live-games";
 import { tokenLabel, tokenPricing, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
 import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
+import "@/indigo.css";
+import { IndigoBackdrop } from "@/components/indigo-backdrop";
 
 // Light, phone-sized copies of the posters. Unknown posters fall back to the original file.
 const posterThumbs: Record<string, string> = {
@@ -168,6 +170,16 @@ export default function RooftopHome() {
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [buy, setBuy] = useState(false);
+
+  useEffect(() => {
+    if (!buy) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setBuy(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [buy]);
 
   useEffect(() => {
     if (!menu) return;
@@ -230,10 +242,7 @@ export default function RooftopHome() {
   return (
     <div className={className} data-scene={scene} lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
       <div className="rh-backdrop" aria-hidden="true">
-        <SlidingScene
-          scene={scene}
-          onNext={() => setScene((current) => (current + 1) % scenes.length)}
-        />
+        <IndigoBackdrop />
       </div>
 
       <header className="rh-top">
@@ -245,7 +254,7 @@ export default function RooftopHome() {
           aria-label={menu ? t("Close menu", "إغلاق القائمة") : t("Menu", "القائمة")}
           onClick={() => setMenu(!menu)}
         >
-          <span className={menu ? "rh-burger is-open" : "rh-burger"} aria-hidden="true">
+          <span className="rh-burger" aria-hidden="true">
             <i />
             <i />
             <i />
@@ -253,9 +262,9 @@ export default function RooftopHome() {
         </button>
         <img
           className="rh-top-logo"
-          src="/images/logo-white-small.webp"
-          width={374}
-          height={350}
+          src="/images/logo-neon.webp"
+          width={400}
+          height={376}
           alt=""
         />
         <button
@@ -280,23 +289,23 @@ export default function RooftopHome() {
         inert={!menu}
         onClick={() => setMenu(false)}
       >
-        <Link className="rh-slant rh-pink" href="/account" style={{ "--i": 0 } as CSSProperties}>
+        <Link className="rh-slant rh-key" href="/account" style={{ "--i": 0 } as CSSProperties}>
           <span>
             {account.data
               ? t("My account", "حسابي")
               : t("Log in or sign up", "تسجيل الدخول أو إنشاء حساب")}
           </span>
         </Link>
-        <Link className="rh-slant rh-violet" href="/join" style={{ "--i": 1 } as CSSProperties}>
+        <Link className="rh-slant" href="/join" style={{ "--i": 1 } as CSSProperties}>
           <span>{t("Join a room", "انضم إلى غرفة")}</span>
         </Link>
-        <Link className="rh-slant rh-violet" href="/host" style={{ "--i": 2 } as CSSProperties}>
+        <Link className="rh-slant" href="/host" style={{ "--i": 2 } as CSSProperties}>
           <span>{t("Open a room", "افتح غرفة")}</span>
         </Link>
-        <Link className="rh-slant rh-violet" href="/pricing" style={{ "--i": 3 } as CSSProperties}>
-          <span>{tokenPricing ? t("Token packs", "باقات الرموز") : t("Hosting packages", "باقات الاستضافة")}</span>
-        </Link>
-        <Link className="rh-slant rh-gold" href="/checkout#purchase-information" style={{ "--i": 4 } as CSSProperties}>
+        <button type="button" className="rh-slant" onClick={() => setBuy(true)} style={{ "--i": 3 } as CSSProperties}>
+          <span>{t("Buy tokens", "اشترِ رموز")}</span>
+        </button>
+        <Link className="rh-slant" href="/checkout#purchase-information" style={{ "--i": 4 } as CSSProperties}>
           <span>{t("Purchase information", "معلومات الشراء")}</span>
         </Link>
       </nav>
@@ -352,47 +361,58 @@ export default function RooftopHome() {
           </div>
         </section>
 
-        <section className="rh-passes" aria-labelledby="rh-passes-title">
-          <h2 id="rh-passes-title">
-            <span className="rh-slant rh-gold">
-              <span>{tokenPricing ? t("Token packs", "باقات الرموز") : t("Hosting packages", "باقات الاستضافة")}</span>
-            </span>
-          </h2>
-          <div className="rh-packs">
-            {HOSTING_PACKAGES.map((pack, index) => {
-              const hours = (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
-              const tone = index % 2 === 0 ? "rh-violet" : "rh-pink";
-              return (
-                <Link
-                  key={pack.id}
-                  href={`/checkout?package=${pack.id}`}
-                  className={`rh-slant rh-pack ${tone}`}
-                >
-                  <span className="rh-pack-body">
-                    <span className="rh-pack-info">
-                      <span className="rh-pack-name">
-                        {ar ? pack.nameAr : pack.name}
-                      </span>
-                      <strong className="rh-pack-hours">
-                        {pack.tokens ? tokenLabel(pack.tokens, ar) : hoursLabel(hours, ar)}
-                      </strong>
-                    </span>
-                    <span className="rh-slant rh-gold rh-price">
-                      <span>
-                        <b>{pack.price}</b>
-                        <small>{ar ? "د.ك" : "KD"}</small>
-                      </span>
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+        <section className="ib-passes" aria-label={t("Buy tokens", "اشترِ رموز")}>
+          <button type="button" className="rh-slant rh-key ib-buy" onClick={() => setBuy(true)}>
+            <span>{t("Buy tokens", "اشترِ رموز")}</span>
+          </button>
           <Link className="rh-join" href="/join">
             <span>{t("Join a room", "انضم إلى غرفة")}</span>
           </Link>
         </section>
       </main>
+
+      {buy ? (
+        <div
+          className="ib-pop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ib-pop-title"
+          onClick={() => setBuy(false)}
+        >
+          <div className="ib-card" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="ib-x"
+              aria-label={t("Close", "إغلاق")}
+              onClick={() => setBuy(false)}
+            >
+              ×
+            </button>
+            <h2 id="ib-pop-title">{t("Buy tokens", "اشترِ رموز")}</h2>
+            <div className="ib-packs">
+              {HOSTING_PACKAGES.map((pack, index) => {
+                const count = pack.tokens ? pack.tokens : (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
+                const unit = pack.tokens ? t("tokens", "رموز") : t("hours", "ساعات");
+                return (
+                  <Link
+                    key={pack.id}
+                    href={`/checkout?package=${pack.id}`}
+                    className={index === 1 ? "rh-slant rh-key ib-pack" : "rh-slant ib-pack"}
+                  >
+                    <span>
+                      <b className="ib-n">{count}</b>
+                      {unit}
+                      <em>
+                        <i>{pack.price} {ar ? "د.ك" : "KD"}</i>
+                      </em>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {openGame && openInfo ? (
         <div
