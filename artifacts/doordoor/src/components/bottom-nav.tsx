@@ -57,6 +57,7 @@ export function BottomNav() {
       }}
     >
       <nav
+        className="nt-bottom-nav"
         style={{
           display: "flex",
           alignItems: "center",

@@ -2,6 +2,8 @@ import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BottomNav } from "./bottom-nav";
 import "@/night-theme.css";
+import "@/indigo.css";
+import { IndigoBackdrop } from "@/components/indigo-backdrop";
 
 interface LayoutProps {
   children: ReactNode;
@@ -25,6 +27,7 @@ export function Layout({ children, showHeader = true, headerTitle, wide = false 
         width: "100%",
       }}
     >
+      <IndigoBackdrop />
       <div
         style={{
           width: "100%",

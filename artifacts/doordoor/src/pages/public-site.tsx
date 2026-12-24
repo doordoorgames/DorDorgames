@@ -117,9 +117,6 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
           )}
         </p>
         <Link href="/pricing">{tokenPricing ? t("Token packs", "باقات الرموز") : t("Hosting packages", "باقات الاستضافة")}</Link>
-        <Link href="/checkout#purchase-information">
-          {t("Purchase information", "معلومات الشراء")}
-        </Link>
       </footer>
     </div>
   );
@@ -699,6 +696,7 @@ export function Purchase() {
                       )}
                   </p>
                   <nav
+                    hidden
                     className="dd-policy-links"
                     aria-label={t("Purchase policies", "سياسات الشراء")}
                   >
@@ -710,6 +708,7 @@ export function Purchase() {
               </div>
             )}
             <section
+              hidden
               id="purchase-information"
               className="dd-purchase-information"
             >
