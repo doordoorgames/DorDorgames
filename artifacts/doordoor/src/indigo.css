@@ -982,3 +982,103 @@
 :root:root:root .dd-public.dd-night :is(.dd-blocks dl > div, .dd-purchase-details, .dd-order .dd-total, .border-b, .border-t) {
   border-color: transparent;
 }
+
+/* ---------- join, room, admin and 404 now sit inside the site layout ---------- */
+
+:root:root:root .dd-public .nt.nt-inner {
+  background: transparent !important;
+  isolation: auto;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+  min-height: auto;
+}
+
+.nt-join {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  padding-top: 24px;
+}
+
+.nt-form {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+
+:root:root:root .nt .nt-heading {
+  margin: 0;
+  font-size: 2.2rem;
+  line-height: 1.15;
+  color: var(--cream);
+  text-align: center;
+  text-shadow: 2px 2px 0 hsl(var(--ih) var(--is) 22% / 0.6);
+}
+
+:root:root:root .nt .nt-note {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 1.05rem;
+}
+
+.nt-center {
+  text-align: center;
+}
+
+:root:root:root .nt .nt-game {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 22px;
+}
+
+.nt-game-art {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+}
+
+.nt-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.nt-player {
+  display: inline-grid;
+  padding: 6px 14px 3px;
+  transform: skewX(-12deg);
+  background: hsl(var(--ih) 50% 66% / 0.42);
+  color: #fff;
+}
+
+.nt-player > bdi {
+  transform: skewX(12deg);
+}
+
+:root:root:root .nt .nt-btn {
+  min-width: 160px;
+}
+
+/* fields are not buttons: flat tinted slanted shapes, no edge lines */
+:root:root:root .dd-public.dd-night .dd-field,
+:root:root:root .dd-public.dd-night .dd-field:focus,
+:root:root:root .dd-public.dd-night .dd-field:focus-visible,
+:root:root:root .dd-public.dd-night .dd-form-grid input,
+:root:root:root .dd-public.dd-night .dd-form-grid input:focus-visible,
+:root:root:root .dd-public.dd-night .dd-otp,
+:root:root:root .nt .nt-field,
+:root:root:root .nt .nt-field:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+:root:root:root .nt .nt-field {
+  text-align: center;
+  font-size: 1.2rem;
+  padding: 14px 20px 10px;
+}

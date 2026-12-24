@@ -1,16 +1,18 @@
 import { Redirect, useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { getGameByRoute } from "@/games-config";
+import { useSiteLanguage } from "@/components/site-language";
 
 export default function GameLauncher() {
   const [location] = useLocation();
   const game = getGameByRoute(location);
+  const { ar } = useSiteLanguage();
 
   if (!game) {
     return (
       <Layout>
-        <div className="flex flex-col items-center justify-center py-24 gap-4">
-          <p className="font-mono text-destructive text-sm">GAME NOT FOUND</p>
+        <div className="nt-join">
+          <h1 className="nt-heading">{ar ? "اللعبة غير موجودة" : "Game not found"}</h1>
         </div>
       </Layout>
     );

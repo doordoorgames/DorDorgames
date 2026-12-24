@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
 import { Layout } from "@/components/layout";
+import { useSiteLanguage } from "@/components/site-language";
 import { useGetRoom, getGetRoomQueryKey } from "@workspace/api-client-react";
 import { getGameByRoute } from "@/games-config";
 import { motion } from "framer-motion";
@@ -10,6 +11,8 @@ export default function RoomView() {
   const params = useParams();
   const code = params.code || "";
   const [sessionEnded, setSessionEnded] = useState(false);
+  const { ar } = useSiteLanguage();
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
 
   const { data: room, isLoading, error } = useGetRoom(code, {
     query: {
@@ -17,7 +20,7 @@ export default function RoomView() {
       refetchInterval: 3000,
       queryKey: getGetRoomQueryKey(code),
       retry: false,
-    }
+    },
   });
 
   useEffect(() => {
@@ -33,9 +36,7 @@ export default function RoomView() {
   if (isLoading && !room) {
     return (
       <Layout>
-        <div className="flex justify-center p-8">
-          <div className="text-primary font-mono animate-pulse">CONNECTING...</div>
-        </div>
+        <p className="nt-note nt-center">{t("Connecting…", "جارٍ الاتصال…")}</p>
       </Layout>
     );
   }
@@ -46,23 +47,17 @@ export default function RoomView() {
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-col items-center justify-center min-h-[60vh] space-y-6 text-center"
+          className="nt-join"
         >
-          <div className="text-6xl">⏱</div>
-          <h1 className="font-mono text-2xl text-primary animate-glow-pulse tracking-widest">
-            SESSION ENDED
-          </h1>
-          <p className="font-mono text-sm text-muted-foreground">
-            انتهت الجلسة
+          <h1 className="nt-heading">{t("Session ended", "انتهت الجلسة")}</h1>
+          <p className="nt-note nt-center">
+            {t(
+              "The host's time ran out and this room has been closed.",
+              "انتهى وقت المضيف وأُغلقت هذه الغرفة.",
+            )}
           </p>
-          <p className="font-mono text-xs text-muted-foreground max-w-xs">
-            The host's time ran out and this room has been closed.
-          </p>
-          <button
-            onClick={() => setLocation("/")}
-            className="nt-btn nt-violet mt-4 px-8"
-          >
-            BACK TO ARCADE / العودة
+          <button onClick={() => setLocation("/")} className="nt-btn">
+            {t("Back to home", "العودة للرئيسية")}
           </button>
         </motion.div>
       </Layout>
@@ -82,49 +77,35 @@ export default function RoomView() {
 
   return (
     <Layout>
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-        <div className="text-center space-y-2 border-b border-border pb-4">
-          <p className="text-muted-foreground font-mono text-xs">CONNECTED TO</p>
-          <h1 className="text-2xl font-mono text-primary animate-glow-pulse tracking-widest">{room.code}</h1>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="nt-join">
+        <div className="nt-center">
+          <p className="nt-note">{t("Room", "الغرفة")}</p>
+          <h1 className="nt-heading" dir="ltr">{room.code}</h1>
         </div>
 
-        <div className="border-2 border-accent p-6 bg-accent/5 shadow-[0_0_20px_rgba(0,206,209,0.2)]">
-          <div className="text-center space-y-4">
-            <h2 className="font-mono text-sm text-accent">CURRENT GAME</h2>
-            <div className="w-24 h-24 mx-auto bg-muted border-2 border-accent">
-              {room.activeGame?.logoUrl ? (
-                <img src={room.activeGame.logoUrl} alt="" className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-4xl font-mono">?</div>
-              )}
-            </div>
-            <div>
-              <h3 className="font-mono text-xl text-foreground">{room.activeGame?.title}</h3>
-              <p className="arabic-text text-muted-foreground mt-2">{room.activeGame?.titleAr}</p>
-            </div>
-          </div>
+        <div className="nt-card nt-game">
+          <p className="nt-note">{t("Current game", "اللعبة الحالية")}</p>
+          {room.activeGame?.logoUrl ? (
+            <img src={room.activeGame.logoUrl} alt="" className="nt-game-art" />
+          ) : null}
+          <h2>{ar ? room.activeGame?.titleAr || room.activeGame?.title : room.activeGame?.title}</h2>
         </div>
 
         {gameUrl && (
-          <div className="text-center">
-            <a 
-              href={gameUrl}
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-block w-full bg-secondary text-secondary-foreground font-mono text-xl p-4 border-2 border-secondary hover:bg-transparent hover:text-secondary transition-all shadow-[0_0_10px_rgba(0,255,65,0.5)]"
-            >
-              PLAY NOW / العب الآن
-            </a>
-          </div>
+          <a href={gameUrl} target="_blank" rel="noopener noreferrer" className="nt-btn w-full">
+            {t("Play now", "العب الآن")}
+          </a>
         )}
 
-        <div className="space-y-4">
-          <h4 className="font-mono text-xs text-muted-foreground">PLAYERS ({room.guests?.length})</h4>
-          <div className="grid grid-cols-2 gap-2">
+        <div>
+          <p className="nt-note">
+            {t("Players", "اللاعبون")} ({room.guests?.length ?? 0})
+          </p>
+          <div className="nt-players">
             {room.guests?.map((guest, i) => (
-              <div key={i} className="bg-background border border-border p-2 font-mono text-xs text-center truncate">
-                {guest}
-              </div>
+              <span key={i} className="nt-player">
+                <bdi>{guest}</bdi>
+              </span>
             ))}
           </div>
         </div>
