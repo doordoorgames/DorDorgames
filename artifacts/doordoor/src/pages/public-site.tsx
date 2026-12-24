@@ -557,27 +557,33 @@ export function Pricing() {
     <PublicLayout>
       {(ar) => (
         <>
-          <section className="dd-section dd-container dd-pricing">
-            <div className="dd-page-intro">
-              <p className="dd-eyebrow">
-                {tokenPricing ? "DORDOR" : ar ? "باقات استضافة دور دور" : "DORDOR HOSTING PASSES"}
-              </p>
-              <h1>
-                {tokenPricing ? (ar ? "اختر باقة الرموز" : "CHOOSE YOUR TOKEN PACK") : ar
-                  ? "وقت أكثر. ألعاب أكثر. مرح أكثر."
-                  : "MORE TIME. MORE GAMES. MORE FUN."}
-              </h1>
-              <p>
-                {ar
-                  ? "اختر باقة الاستضافة واستمتع بليالي ألعاب لا تُنسى مع أصدقائك."
-                  : "Choose your hosting package and enjoy unforgettable game nights with your friends."}
-              </p>
+          <section className="dd-section dd-container dd-pricing ib-pricing">
+            <h1>
+              {tokenPricing ? (ar ? "اشترِ رموز" : "Buy tokens") : ar
+                ? "وقت أكثر. ألعاب أكثر. مرح أكثر."
+                : "MORE TIME. MORE GAMES. MORE FUN."}
+            </h1>
+            <div className="ib-packs">
+              {HOSTING_PACKAGES.map((pack, index) => {
+                const count = pack.tokens ? pack.tokens : (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
+                const unit = pack.tokens ? (ar ? "رموز" : "tokens") : ar ? "ساعات" : "hours";
+                return (
+                  <Link
+                    key={pack.id}
+                    href={`/checkout?package=${pack.id}${game ? `&game=${encodeURIComponent(game)}` : ""}`}
+                    className={index === 1 ? "dd-button ib-pack" : "dd-button dd-secondary ib-pack"}
+                  >
+                    <span className="ib-pack-in">
+                      <b className="ib-n">{count}</b>
+                      {unit}
+                      <em>
+                        <i>{pack.price} {ar ? "د.ك" : "KD"}</i>
+                      </em>
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
-            <Packages ar={ar} game={game} compact />
-              <div className="dd-pricing-note">
-                <strong>{ar ? "المضيف فقط يدفع. أصدقاؤك ينضمون مجاناً." : "One host pays. Everyone plays."}</strong>
-                {tokenPricing ? <p>{ar ? "اختر باقة رموز لاستضافة الألعاب. ينضم أصدقاؤك مجاناً." : "Choose a token pack to host games. Friends join for free."}</p> : <p>{ar ? "كل باقة تشمل الألعاب المتاحة أثناء الاستضافة. البلوك الواحد يساوي ساعتين، والبلوكات المجانية مشمولة في إجمالي الساعات أعلاه." : "Every pass includes the available games while hosting. Each block gives you 2 hours. Bonus blocks are included in the hours shown above."}</p>}
-              </div>
           </section>
           {!tokenPricing && <HostingBlocks ar={ar} />}
           <Faq ar={ar} />
