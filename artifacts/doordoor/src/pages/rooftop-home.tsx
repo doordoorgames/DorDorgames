@@ -373,7 +373,7 @@ export default function RooftopHome() {
           className="ib-pop"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="ib-pop-title"
+          aria-label={t("Buy tokens", "اشترِ رموز")}
           onClick={() => setBuy(false)}
         >
           <div className="ib-card" onClick={(event) => event.stopPropagation()}>
@@ -385,7 +385,6 @@ export default function RooftopHome() {
             >
               ×
             </button>
-            <h2 id="ib-pop-title">{t("Buy tokens", "اشترِ رموز")}</h2>
             <div className="ib-packs">
               {HOSTING_PACKAGES.map((pack, index) => {
                 const count = pack.tokens ? pack.tokens : (pack.paid + pack.bonus) * HOURS_PER_BLOCK;
