@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { HOSTING_PACKAGES, packagePrice } from "@/hosting-packages";
+import { HOSTING_PACKAGES, packagePrice, tokenLabel } from "@/hosting-packages";
 
 /* The three token packs as illustrated posters. The amount is part of the artwork; the price tag sits under it. */
 export function TokenPosters({ ar, game }: { ar: boolean; game?: string | null }) {
@@ -34,7 +34,7 @@ export function TokenPosters({ ar, game }: { ar: boolean; game?: string | null }
         >
           <img
             src={`/images/tokens/${ar ? "ar" : "en"}-${pack.tokens}.webp`}
-            alt={ar ? `${pack.tokens} رموز` : `${pack.tokens} tokens`}
+            alt={tokenLabel(pack.tokens, ar)}
             width={600}
             height={800}
             draggable={false}

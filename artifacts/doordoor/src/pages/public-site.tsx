@@ -656,16 +656,29 @@ export function Purchase() {
                   )}
                 </p>
                 <Link className="dd-button" href="/pricing">
-                  {t("VIEW PACKAGES", "عرض الباقات")}
+                  {t("View packs", "عرض الباقات")}
                 </Link>
               </div>
             ) : (
               <div className="dd-order dd-checkout-summary">
+                <div className="dd-pick">
+                  <div>
                   <h2>{ar ? selected.nameAr : selected.name}</h2>
                   {selected.tokens ? <p>{tokenLabel(selected.tokens, ar)}</p> : <p>{(selected.paid + selected.bonus) * HOURS_PER_BLOCK} {t("hours of game time", "ساعات لعب")}</p>}
                   <p dir="auto"><strong>{packagePrice(selected.price, ar)}</strong> · {t("One-time payment", "دفعة واحدة")}</p>
                   {game && <p>{ar ? game.titleAr : game.title}</p>}
                   <Link className="dd-text-link" href="/pricing">{t("Change package", "تغيير الباقة")}</Link>
+                  </div>
+                  {selected.tokens ? (
+                    <img
+                      className="tp-frame"
+                      src={`/images/tokens/${ar ? "ar" : "en"}-${selected.tokens}.webp`}
+                      alt=""
+                      width={600}
+                      height={800}
+                    />
+                  ) : null}
+                </div>
                   {account.data && (
                     <details>
                       <summary>{t("Billing details", "بيانات الفوترة")}</summary>
@@ -676,7 +689,7 @@ export function Purchase() {
                   )}
                   {account.isLoading ? (
                     <button className="dd-button" disabled>
-                      {t("CHECKING ACCOUNT...", "جارٍ التحقق من الحساب...")}
+                      {t("Checking account…", "جارٍ التحقق من الحساب...")}
                     </button>
                   ) : account.data ? (
                     <button
@@ -686,15 +699,15 @@ export function Purchase() {
                     >
                       <CreditCard size={18} />
                       {payment.isPending
-                        ? t("OPENING PAYMENT...", "جارٍ فتح الدفع...")
-                        : t("PAY SECURELY", "ادفع بأمان")}
+                        ? t("Opening payment…", "جارٍ فتح الدفع...")
+                        : t("Pay securely", "ادفع بأمان")}
                     </button>
                   ) : (
                     <Link
                       className="dd-button"
                       href={`/account?returnTo=${encodeURIComponent(returnTo)}`}
                     >
-                      {t("LOG IN TO CONTINUE", "سجّل الدخول للمتابعة")}
+                      {t("Log in to continue", "سجّل الدخول للمتابعة")}
                     </Link>
                   )}
                   <p className="dd-payment-state" role="status">

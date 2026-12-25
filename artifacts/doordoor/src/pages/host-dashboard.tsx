@@ -4,7 +4,6 @@ import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { PublicLayout } from "@/pages/public-site";
 import { useSiteLanguage } from "@/components/site-language";
-import { Gamepad2 } from "lucide-react";
 import {
   useListGames,
   useCreateRoom,
@@ -21,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { getGameByRoute } from "@/games-config";
+import { posterThumbs } from "@/poster-thumbs";
 
 function BuyTimeLink() {
   const { ar } = useSiteLanguage();
@@ -143,7 +143,6 @@ export default function HostDashboard() {
 
   const useWallet = tokenPricing && displayMinutes <= 0 && ((host.tokenBalance ?? 0) > 0 || !!host.tokenGames?.length);
   const isLowTime = !useWallet && displayMinutes <= 30;
-  const isCriticalTime = displayMinutes <= 10 && displayMinutes > 0;
   const isNoTime = !useWallet && displayMinutes <= 0;
   const minutesDisplay = useWallet ? tokenLabel(host.tokenBalance ?? 0, ar) : permanentTestAccess ? "" : formatCountdown(displayMinutes, ar);
 
@@ -228,217 +227,87 @@ export default function HostDashboard() {
     }
   };
 
+  const status = permanentTestAccess
+    ? t("Unlimited test access", "وصول تجريبي غير محدود")
+    : sessionIsActive && sessionEndsAt
+      ? t(`Session ends at ${formatSessionEnd(sessionEndsAt)}`, `تنتهي الجلسة عند ${formatSessionEnd(sessionEndsAt)}`)
+      : useWallet
+        ? t(`Token balance: ${minutesDisplay}`, `رصيد الرموز: ${minutesDisplay}`)
+        : t(`${minutesDisplay} available`, `الوقت المتاح: ${minutesDisplay}`);
+
+  // The same posters as the homepage. The chosen one stands out, the rest step back.
+  const posters = (chosen: string, choose: (id: string) => void) => (
+    <div className={chosen ? "hd-cards has-pick" : "hd-cards"}>
+      {games
+        ?.filter((g) => g.status === "active")
+        .map((game) => {
+          const image = (game.route && getGameByRoute(game.route)?.imageUrl) || game.logoUrl;
+          const name = ar ? game.titleAr || game.title : game.title;
+          return (
+            <button
+              key={game.id}
+              type="button"
+              onClick={() => choose(game.id)}
+              aria-pressed={chosen === game.id}
+              aria-label={name}
+              className="hd-card"
+            >
+              {image ? <img src={posterThumbs[image] ?? image} alt="" width={480} height={720} /> : name}
+            </button>
+          );
+        })}
+    </div>
+  );
+
   return (
     <PublicLayout>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="dd-dashboard dd-panel space-y-5"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
-          <div>
-            <h1 className="text-xl text-secondary">{t("DASHBOARD", "لوحة تحكم المضيف")}</h1>
-            <p className="text-xs text-foreground/70 mt-1">
-              {host.fullName}
-              {tokenPricing && !useWallet && host.tokenBalance != null && !permanentTestAccess && <span className="block">{tokenLabel(host.tokenBalance, ar)}</span>}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <motion.div
-              key={displayMinutes}
-              animate={
-                isCriticalTime
-                  ? { scale: [1, 1.06, 1], opacity: [1, 0.7, 1] }
-                  : {}
-              }
-              transition={
-                isCriticalTime
-                  ? { duration: 1.2, repeat: Infinity, ease: "easeInOut" }
-                  : {}
-              }
-              className={`text-xs px-2 py-1 border ${
-                isNoTime
-                  ? "border-destructive text-destructive"
-                  : isCriticalTime
-                    ? "border-destructive text-destructive"
-                    : displayMinutes > 30
-                      ? "border-accent text-accent"
-                      : "border-yellow-500 text-amber-800"
-              }`}
-            >
-              {permanentTestAccess ? t("UNLIMITED TEST ACCESS", "وصول تجريبي غير محدود") : sessionIsActive && sessionEndsAt
-                ? t(`Session ends at ${formatSessionEnd(sessionEndsAt)}`, `تنتهي الجلسة عند ${formatSessionEnd(sessionEndsAt)}`)
-                : useWallet ? t(`Token balance: ${minutesDisplay}`, `رصيد الرموز: ${minutesDisplay}`) : t(`${minutesDisplay} available`, `الوقت المتاح: ${minutesDisplay}`)}
-            </motion.div>
-            <button
-              onClick={handleLogout}
-              className="dd-button dd-secondary dd-danger"
-            >
-              {t("LOGOUT", "تسجيل الخروج")}
-            </button>
-          </div>
-        </div>
-
-        {isLowTime && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            {isNoTime && (
-              <div className="border-2 border-destructive p-3 text-center mb-3">
-                <p className="text-destructive text-sm">
-                  {tokenPricing ? t("Tokens needed", "تحتاج إلى رموز") : t("NO HOSTING TIME REMAINING", "لا يوجد وقت استضافة متبقٍ")}
-                </p>
-              </div>
-            )}
-            {isCriticalTime && (
-              <motion.div
-                animate={{ opacity: [1, 0.5, 1] }}
-                transition={{
-                  duration: 1.5,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="border border-destructive/70 bg-destructive/5 p-3 text-center mb-3"
-              >
-                <p className="text-destructive text-xs">
-                  {t(`Almost out of hosting time · ${minutesDisplay} remaining`, `أوشك وقت الاستضافة على الانتهاء · المتبقي ${minutesDisplay}`)}
-                </p>
-              </motion.div>
-            )}
-            {!isNoTime && !isCriticalTime && (
-              <div className="border border-yellow-500/50 bg-yellow-500/5 p-3 text-center mb-3">
-                <p className="text-amber-800 text-xs">
-                  {t(`Low hosting time · ${minutesDisplay} remaining`, `وقت الاستضافة منخفض · المتبقي ${minutesDisplay}`)}
-                </p>
-              </div>
-            )}
-          </motion.div>
-        )}
-
-        {!permanentTestAccess && <BuyTimeLink />}
-
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hd">
         {activeRoom ? (
-          <div className="space-y-8">
-            <div className="dd-panel p-4 sm:p-6">
-
-              <div className="flex flex-col items-center justify-center space-y-6">
-                <div className="text-center">
-                  <p className="text-muted-foreground text-xs mb-2">
-                    {t("ROOM CODE", "رمز الغرفة")}
-                  </p>
-                  <h2 dir="ltr" className="text-5xl text-primary tracking-widest dd-room-code">
-                    {activeRoom.code}
-                  </h2>
-                </div>
-
-                <div className="p-4 bg-white">
-                  <QRCodeSVG
-                    value={`${window.location.origin}/join/${activeRoom.code}`}
-                    size={200}
-                    level="M"
-                    includeMargin={false}
-                  />
-                </div>
-
-                <div className="w-full space-y-2">
-                  <p className="text-sm text-center text-muted-foreground">
-                    {t("Connected players", "اللاعبون المتصلون")}: {roomData?.guests?.length || 0}
-                  </p>
-                  <div className="flex flex-wrap gap-2 justify-center">
-                    {roomData?.guests?.map((g, i) => (
-                      <span
-                        key={i}
-                        className="px-2 py-1 bg-secondary/20 text-secondary border border-secondary/50 text-xs"
-                      >
-                        {g}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {activeGame?.status === "active" && activeGame.launchMode !== "coming_soon" && (
-                  <a
-                    href={activeGame.externalUrl}
-                    className="dd-button w-full"
-                  >
-                    {t("OPEN GAME / افتح اللعبة", "افتح اللعبة")}
-                  </a>
-                )}
-                <button
-                  onClick={handleCloseRoom}
-                  disabled={closeRoom.isPending}
-                  className="dd-button dd-secondary dd-danger w-full"
-                >
-                  {t("CLOSE ROOM / إغلاق الغرفة", "إغلاق الغرفة")}
-                </button>
+          <>
+            <section className="dd-panel hd-room">
+              <div>
+                <p>{t("Room code", "رمز الغرفة")}</p>
+                <h1 dir="ltr">{activeRoom.code}</h1>
+                <p>{t("Players", "اللاعبون")}: {roomData?.guests?.length || 0}</p>
               </div>
+              <div className="hd-qr">
+                <QRCodeSVG value={`${window.location.origin}/join/${activeRoom.code}`} size={104} level="M" includeMargin={false} />
+              </div>
+            </section>
+
+            {roomData?.guests?.length ? (
+              <div className="hd-guests">
+                {roomData.guests.map((g, i) => <span key={i} className="nt-player"><bdi>{g}</bdi></span>)}
+              </div>
+            ) : null}
+
+            <div className="hd-actions">
+              {activeGame?.status === "active" && activeGame.launchMode !== "coming_soon" && (
+                <a href={activeGame.externalUrl} className="dd-button is-go">{t("Open game", "افتح اللعبة")}</a>
+              )}
+              <button onClick={handleCloseRoom} disabled={closeRoom.isPending} className="dd-button dd-secondary is-stop">
+                {t("Close room", "إغلاق الغرفة")}
+              </button>
             </div>
 
-            <div className="space-y-4">
-              <h3 className="text-secondary">
-                {t("SWITCH GAME / تغيير اللعبة", "تغيير اللعبة")}
-              </h3>
-              <div className="grid grid-cols-2 gap-4">
-                {games
-                  ?.filter((g) => g.status === "active")
-                  .map((game) => (
-                    <button
-                      key={game.id}
-                      onClick={() => handleSwitchGame(game.id)}
-                      type="button"
-                      aria-pressed={activeRoom.activeGameId === game.id}
-                      className="dd-dashboard-choice p-3 text-start"
-                    >
-                      {ar ? game.titleAr || game.title : game.title}
-                    </button>
-                  ))}
-              </div>
-            </div>
-          </div>
+            <h2>{t("Change game", "تغيير اللعبة")}</h2>
+            {posters(activeRoom.activeGameId, handleSwitchGame)}
+          </>
         ) : (
-          <div className="space-y-6">
-            <div className="space-y-4">
-              <h2 className="font-bold text-primary text-xl">{t("Select a game", "اختر لعبة")}</h2>
-              <div className="grid grid-cols-1 gap-2">
-                {games
-                  ?.filter((g) => g.status === "active")
-                  .map((game) => (
-                    <button
-                      type="button"
-                      key={game.id}
-                      onClick={() => setSelectedGameId(game.id)}
-                      aria-pressed={selectedGameId === game.id}
-                      className="dd-dashboard-choice w-full text-start p-3 flex items-center gap-3"
-                    >
-                      <div className="w-10 h-10 shrink-0 bg-muted border border-border flex items-center justify-center">
-                        {game.logoUrl ? (
-                          <img
-                            src={game.logoUrl}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <Gamepad2 aria-hidden="true" size={20} />
-                        )}
-                      </div>
-                      <span className="font-semibold">{ar ? game.titleAr || game.title : game.title}</span>
-                    </button>
-                  ))}
-              </div>
-            </div>
-
+          <>
+            <h1>{t("Pick a game", "اختر لعبة")}</h1>
+            {posters(selectedGameId, setSelectedGameId)}
             <button
               onClick={handleStartRoom}
-              disabled={
-                createRoom.isPending || !selectedGameId || isNoTime
-              }
-              className="dd-button w-full"
+              disabled={createRoom.isPending || !selectedGameId || isNoTime}
+              className="dd-button is-go hd-start"
             >
-              {createRoom.isPending ? t("STARTING...", "جارٍ البدء…") : t("START FUN / ابدأ المرح", "ابدأ اللعب")}
+              {createRoom.isPending ? t("Starting…", "جارٍ البدء…") : t("Start playing", "ابدأ اللعب")}
             </button>
-          </div>
+          </>
         )}
+        <p className={isLowTime ? "hd-status is-low" : "hd-status"}>{status}</p>
+        {!permanentTestAccess && <BuyTimeLink />}
       </motion.div>
     </PublicLayout>
   );

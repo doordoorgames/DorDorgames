@@ -39,12 +39,12 @@ function generateId(): string {
   return Math.random().toString(36).slice(2, 11) + Date.now().toString(36);
 }
 
-function generateRoomCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
+// Room codes are always five digits, so they are easy to say out loud.
+function generateRoomCode(taken: Set<string>): string {
+  let code: string;
+  do {
+    code = String(Math.floor(10000 + Math.random() * 90000));
+  } while (taken.has(code));
   return code;
 }
 
@@ -347,7 +347,7 @@ export const store = {
     },
     create(hostPhone: string, gameId: string, expiresAt: string | null): Room {
       const rooms = readJson<Room[]>("rooms.json", []);
-      const code = generateRoomCode();
+      const code = generateRoomCode(new Set(rooms.filter((r) => r.open).map((r) => r.code)));
       const now = new Date();
       const room: Room = {
         id: generateId(),

@@ -10,6 +10,14 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 
+// Five digits; Arabic keyboards type ٠-٩, so those count too.
+const toDigits = (value: string) =>
+  value
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/\D/g, "")
+    .slice(0, 5);
+
 export default function Join() {
   const [, setLocation] = useLocation();
   const params = useParams();
@@ -77,9 +85,10 @@ export default function Join() {
             aria-label={t("Room code", "رمز الغرفة")}
             placeholder={t("Room code", "رمز الغرفة")}
             value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            className="nt-field uppercase"
-            maxLength={6}
+            onChange={(e) => setCode(toDigits(e.target.value))}
+            className="nt-field"
+            inputMode="numeric"
+            autoComplete="off"
             dir="ltr"
           />
           <input
