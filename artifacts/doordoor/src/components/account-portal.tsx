@@ -333,27 +333,26 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
     return (
       <PublicLayout>
         <div className="min-h-[calc(100dvh-150px)] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-          <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-3xl dd-panel p-5 sm:p-8 lg:p-10">
-            <div className="flex flex-col items-start justify-between gap-4 mb-7 sm:flex-row sm:mb-8">
-              <div>
-                <p className="text-xs tracking-[0.28em] text-primary">{t("DORDOR ID", "معرّف دور دور")}</p>
-                <h1 className="text-3xl font-black text-foreground mt-2">{account.fullName}</h1>
-                <p className="break-all text-muted-foreground text-sm mt-1"><bdi>{account.email}</bdi></p>
+          <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full dd-panel ac-panel">
+            <div className="ac-id">
+              <div className="ac-name">
+                <h1><bdi>{account.fullName}</bdi></h1>
+                <span className="dd-chip">{account.role === "host" ? t("Host", "مضيف") : t("Player", "لاعب")}</span>
               </div>
-              <span className="dd-chip">{account.role === "host" ? t("Host", "مضيف") : t("Player", "لاعب")}</span>
+              <p><bdi>{account.email}</bdi></p>
             </div>
 
-            <div className="grid gap-3 text-sm mb-6 sm:grid-cols-2">
+            <div className="ac-tiles">
               <div className="dd-tile"><span className="text-muted-foreground">{t("Phone", "الهاتف")}</span><p className="text-foreground mt-1"><bdi>{account.phone}</bdi></p></div>
               {tokenPricing && account.role === "host" && account.tokenBalance != null && !account.permanentTestAccess && <div className="dd-tile"><span className="text-muted-foreground">{t("Token balance", "رصيد الرموز")}</span><p className="text-primary text-xl font-black mt-1">{tokenLabel(account.tokenBalance, ar)}</p></div>}
               {account.role === "host" && (!tokenPricing || account.permanentTestAccess || (account.remainingMinutes ?? 0) > 0 || (account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now())) && <div className="dd-tile"><span className="text-muted-foreground">{t("Hosting access", "صلاحية الاستضافة")}</span><p className="text-primary text-xl font-black mt-1">{account.permanentTestAccess === true ? t("Unlimited test access", "وصول تجريبي غير محدود") : account.activeSessionEndsAt && new Date(account.activeSessionEndsAt).getTime() > Date.now() ? t(`Session ends at ${formatEndTime(account.activeSessionEndsAt)}`, `تنتهي الجلسة عند ${formatEndTime(account.activeSessionEndsAt)}`) : t(`${account.remainingMinutes} purchased minutes available`, `الدقائق المشتراة المتاحة: ${account.remainingMinutes}`)}</p></div>}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button">{t("HOST DASHBOARD", "لوحة تحكم المضيف")}</button>}
-              <button onClick={() => setEditingProfile((value) => !value)} className="dd-button dd-secondary">{t("EDIT PROFILE", "تعديل الملف الشخصي")}</button>
-              <button onClick={() => setChangingPassword((value) => !value)} className="dd-button dd-secondary">{t("CHANGE PASSWORD", "تغيير كلمة المرور")}</button>
-              <button onClick={() => performLogout(false)} className="dd-button dd-secondary dd-danger">{t("LOG OUT", "تسجيل الخروج")}</button>
+            <div className="ac-actions">
+              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button">{t("Open a room", "افتح غرفة")}</button>}
+              <button onClick={() => setEditingProfile((value) => !value)} className="dd-button dd-secondary">{t("Edit profile", "تعديل الملف الشخصي")}</button>
+              <button onClick={() => setChangingPassword((value) => !value)} className="dd-button dd-secondary">{t("Change password", "تغيير كلمة المرور")}</button>
+              <button onClick={() => performLogout(false)} className="dd-button dd-secondary dd-danger">{t("Log out", "تسجيل الخروج")}</button>
             </div>
 
             <AnimatePresence>
@@ -362,7 +361,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
                 updateProfile.mutate({ data: { fullName: profileName } }, { onSuccess: async () => { await refreshProfile(); setEditingProfile(false); toast({ title: t("PROFILE UPDATED", "تم تحديث الملف الشخصي") }); }, onError: (error) => toast({ title: t("UPDATE FAILED", "تعذّر التحديث"), description: errorMessage(error, t("Try again", "حاول مجدداً")), variant: "destructive" }) });
               }}>
                 <input className={inputClass} aria-label={t("Full name", "الاسم الكامل")} value={profileName} onChange={(event) => setProfileName(event.target.value)} autoComplete="name" />
-                <button className="w-full dd-button" disabled={updateProfile.isPending || profileName.trim().length < 2}>{t("SAVE NAME", "حفظ الاسم")}</button>
+                <button className="w-full dd-button" disabled={updateProfile.isPending || profileName.trim().length < 2}>{t("Save name", "حفظ الاسم")}</button>
               </motion.form>}
 
               {changingPassword && <motion.form initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-5 pt-5 border-t border-border space-y-3" onSubmit={(event) => {
@@ -371,11 +370,11 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
               }}>
                 <input type="password" className={inputClass} aria-label={t("Current password", "كلمة المرور الحالية")} placeholder={t("Current password", "كلمة المرور الحالية")} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
                 <input type="password" className={inputClass} aria-label={t("New password (3+ characters)", "كلمة المرور الجديدة (٣ أحرف على الأقل)")} placeholder={t("New password (3+ characters)", "كلمة المرور الجديدة (٣ أحرف على الأقل)")} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" minLength={3} />
-                <button className="w-full dd-button" disabled={changePassword.isPending}>{t("UPDATE PASSWORD", "تحديث كلمة المرور")}</button>
+                <button className="w-full dd-button" disabled={changePassword.isPending}>{t("Update password", "تحديث كلمة المرور")}</button>
               </motion.form>}
             </AnimatePresence>
 
-            <button onClick={() => performLogout(true)} className="w-full mt-7 text-xs text-muted-foreground hover:text-destructive">{t("Log out all devices", "تسجيل الخروج من جميع الأجهزة")}</button>
+            <button onClick={() => performLogout(true)} className="w-full mt-4 text-xs text-muted-foreground hover:text-destructive">{t("Log out all devices", "تسجيل الخروج من جميع الأجهزة")}</button>
           </motion.section>
         </div>
       </PublicLayout>

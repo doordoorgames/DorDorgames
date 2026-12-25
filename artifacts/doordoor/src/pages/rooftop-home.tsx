@@ -8,16 +8,8 @@ import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
 import "@/indigo.css";
 import { IndigoBackdrop } from "@/components/indigo-backdrop";
+import { posterThumbs } from "@/poster-thumbs";
 import { TokenPosters } from "@/components/token-posters";
-
-// Light, phone-sized copies of the posters. Unknown posters fall back to the original file.
-const posterThumbs: Record<string, string> = {
-  "/images/game-spy-v5.png": "/images/home/game-spy-v5.webp",
-  "/images/game-tfadhloon-v4.png": "/images/home/game-tfadhloon-v4.webp",
-  "/images/game-forehead-v2.jpg": "/images/home/game-forehead-v2.webp",
-  "/images/game-guess-v5.jpg": "/images/home/game-guess-v5.webp",
-  "/images/game-charades-v3.png": "/images/home/game-charades-v3.webp",
-};
 
 const tilts = [-4, 2.5, -1.5, 3, -3, 1.5, -2.5, 2];
 

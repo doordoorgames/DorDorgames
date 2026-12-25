@@ -27,7 +27,7 @@ const games = [
   ["guessthecharacter", "Guess the Character", "guessthecharacter"],
 ].map(([slug, title, domain]) => ({id:`game_${slug}`,slug,title,titleAr:title,status:"active",visible:true,route:`/${slug}`,externalUrl:`https://${domain}.dordor.games`}));
 const account = {id:"test-host",role:"host",fullName:"Test Host",phone:"+447700900099",permanentTestAccess:true,remainingMinutes:0,activeSessionEndsAt:null};
-const room = {id:"room-id",code:"DEMO99",hostPhone:account.phone,activeGameId:"game_charades",guests:[],open:true,expiresAt:null,activeGame:games[0]};
+const room = {id:"room-id",code:"48213",hostPhone:account.phone,activeGameId:"game_charades",guests:[],open:true,expiresAt:null,activeGame:games[0]};
 async function setup({existing=false,fail=false}={}) {
   const page=await browser.newPage();
   const created=[];
@@ -41,7 +41,7 @@ async function setup({existing=false,fail=false}={}) {
         created.push(route.request().postDataJSON());
         await route.fulfill({status:fail?503:201,json:fail?{error:"Room service unavailable"}:room});return;
       } else if(url.pathname==="/api/rooms")body=existing?[room]:[];
-      else if(url.pathname==="/api/rooms/DEMO99")body=room;
+      else if(url.pathname==="/api/rooms/48213")body=room;
       else throw Error(`Unexpected API request ${url.pathname}`);
       await route.fulfill({json:body}); return;
     }
@@ -56,21 +56,21 @@ try {
   browser=await chromium.launch({headless:true,channel:process.env.TEST_BROWSER_CHANNEL || "msedge"});
   for(const game of games) {
     const {page,created}=await setup();
-    await page.getByRole("heading",{name:game.title,exact:true}).click();
-    await page.getByRole("button",{name:/START FUN/}).click();
+    await page.getByRole("button",{name:game.title,exact:true}).click();
+    await page.getByRole("button",{name:/Start playing|ابدأ اللعب/}).click();
     await page.waitForURL(`${game.externalUrl}/`);
     assert.deepEqual(created,[{gameId:game.id}]);
     console.log(`PASS: Start Fun opens ${game.title} after room creation`);
     await page.close();
   }
   const {page:legacy}=await setup({existing:true});
-  const open=legacy.getByRole("link",{name:/OPEN GAME/});
+  const open=legacy.getByRole("link",{name:/Open game|افتح اللعبة/});
   assert.equal(await open.getAttribute("href"),games[0].externalUrl);
   await open.click();await legacy.waitForURL(`${games[0].externalUrl}/`);await legacy.close();
   console.log("PASS: Existing room can open its selected game");
   const {page:failed}=await setup({fail:true});
   await failed.getByRole("heading",{name:"Charades",exact:true}).click();
-  await failed.getByRole("button",{name:/START FUN/}).click();
+  await failed.getByRole("button",{name:/Start playing|ابدأ اللعب/}).click();
   await failed.getByText("Room service unavailable",{exact:true}).waitFor();
   assert.equal(new URL(failed.url()).pathname,"/host/dashboard");await failed.close();
   console.log("PASS: Failed room creation stays on the dashboard and displays the error");
