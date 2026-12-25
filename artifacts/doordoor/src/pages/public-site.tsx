@@ -395,7 +395,7 @@ function Faq({ ar }: { ar: boolean }) {
     "هذه القاعدة بانتظار اعتماد الإدارة وسيتم تأكيدها قبل تفعيل الدفع.",
   );
   const items = tokenPricing ? [
-    [t("What does one token cover?", "ماذا يشمل الرمز الواحد؟"), t("Two words in Guess Your Word, four characters in Guess the Character, two Spy rounds, ten Tfadhloon questions, or ten Charades words.", "كلمتان في خمن كلمتك، أو أربع شخصيات في خمن الشخصية، أو جولتان في الجاسوس، أو عشرة أسئلة في تفضلون، أو عشر كلمات في التمثيل.")],
+    [t("What does one token cover?", "ماذا يشمل الرمز الواحد؟"), t("2 rounds of any category in Tfadhloon or Guess Your Word, 2 rounds of Spy, 3 words in Charades, or 3 characters in Guess the Character.", "جولتين من أي فئة في تفضلون أو خمن كلمتك، أو جولتين في الجاسوس، أو 3 كلمات في بدون كلام، أو 3 شخصيات في خمّن الشخصية.")],
     [t("Do guests pay?", "هل يدفع الضيوف؟"), t("No. Guests join for free with a room code.", "لا، ينضم الضيوف مجاناً برمز الغرفة.")],
     [t("When is another token used?", "متى يُستخدم رمز آخر؟"), t("The host confirms before spending another token.", "يؤكد المضيف قبل استخدام رمز آخر.")],
   ] : [

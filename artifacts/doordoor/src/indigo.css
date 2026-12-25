@@ -1378,3 +1378,19 @@ html[lang="ar"] .tp-price { direction: rtl; }
 
 :root:root:root .dd-public.dd-night .dd-compact-checkout { padding-block: 12px 40px; }
 :root:root:root .dd-public.dd-night .dd-compact-checkout h1 { margin: 0 0 18px; text-align: center; font-size: 2.1rem; }
+
+/* what one token buys, in each game's synopsis */
+.rh .rh-sheet-copy .tv { color: #fff8dc; line-height: 1.9; text-shadow: none; }
+.rh .rh-sheet-copy .tv b {
+  display: inline-block;
+  padding: 0.3em 0.8em 0.1em;
+  margin-inline-end: 0.2em;
+  line-height: 1.2;
+  background: #f012f6;
+  clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%);
+}
+/* the synopsis follows the same rules as the menu and token pop-ups */
+.rh .rh-sheet { background: hsl(var(--ih) 50% 18% / 0.78); }
+.rh .rh-sheet-poster { box-shadow: none; }
+.rh .rh-sheet-close { color: #f012f6; }
+.rh .rh-sheet-play span { text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55); }
