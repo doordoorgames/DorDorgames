@@ -9,6 +9,7 @@ import "./rooftop-home.css";
 import "@/indigo.css";
 import { IndigoBackdrop } from "@/components/indigo-backdrop";
 import { posterThumbs } from "@/poster-thumbs";
+import { CreateOrJoin } from "@/components/create-or-join";
 import { TokenPosters } from "@/components/token-posters";
 
 const tilts = [-4, 2.5, -1.5, 3, -3, 1.5, -2.5, 2];
@@ -296,13 +297,10 @@ export default function RooftopHome() {
               : t("Log in or sign up", "تسجيل الدخول أو إنشاء حساب")}
           </span>
         </Link>
-        <Link className="rh-slant" href="/join" style={{ "--i": 1 } as CSSProperties}>
-          <span>{t("Join a room", "انضم إلى غرفة")}</span>
+        <Link className="rh-slant" href="/play" style={{ "--i": 1 } as CSSProperties}>
+          <span>{t("Create or join a room", "أنشئ غرفة أو انضم")}</span>
         </Link>
-        <Link className="rh-slant" href="/host" style={{ "--i": 2 } as CSSProperties}>
-          <span>{t("Open a room", "افتح غرفة")}</span>
-        </Link>
-        <button type="button" className="rh-slant" onClick={() => setBuy(true)} style={{ "--i": 3 } as CSSProperties}>
+        <button type="button" className="rh-slant" onClick={() => setBuy(true)} style={{ "--i": 2 } as CSSProperties}>
           <span>{t("Buy tokens", "اشترِ رموز")}</span>
         </button>
       </nav>
@@ -329,7 +327,7 @@ export default function RooftopHome() {
                 <a
                   key={game.id}
                   className={picked === game.id ? "rh-card is-picked" : "rh-card"}
-                  href={game.externalUrl || game.route}
+                  href={`/play?game=${game.id}`}
                   aria-label={ar ? game.titleAr : game.title}
                   aria-haspopup={synopses[game.id] ? "dialog" : undefined}
                   style={style}
@@ -362,9 +360,6 @@ export default function RooftopHome() {
           <button type="button" className="rh-slant rh-key ib-buy" onClick={() => setBuy(true)}>
             <span>{t("Buy tokens", "اشترِ رموز")}</span>
           </button>
-          <Link className="rh-join" href="/join">
-            <span>{t("Join a room", "انضم إلى غرفة")}</span>
-          </Link>
         </section>
       </main>
 
@@ -442,12 +437,9 @@ export default function RooftopHome() {
                   <b>{t("1 token", "رمز واحد")}</b> = {ar ? TOKEN_VALUE[openGame.id].ar : TOKEN_VALUE[openGame.id].en}
                 </p>
               ) : null}
-              <a
-                className="rh-slant rh-pink rh-sheet-play"
-                href={openGame.externalUrl || openGame.route}
-              >
-                <span>{t("Play", "العب")}</span>
-              </a>
+<div className="rh-sheet-two">
+                <CreateOrJoin gameId={openGame.id} className="rh-slant rh-pink rh-sheet-play" />
+              </div>
             </div>
             <button
               type="button"
@@ -466,7 +458,7 @@ export default function RooftopHome() {
         aria-label={t("Play", "اللعب")}
         inert={!docked}
       >
-        <Link className="rh-slant rh-pink rh-play" href="/host">
+        <Link className="rh-slant rh-pink rh-play" href="/play">
           <span>{t("Start playing", "ابدأ اللعب")}</span>
         </Link>
         <Link className="rh-slant rh-violet rh-login" href="/account">

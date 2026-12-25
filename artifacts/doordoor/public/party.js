@@ -8,7 +8,7 @@
 
   var API = "https://dordorgames-production.up.railway.app/api/rooms/";
   var SITE = "https://www.dordor.games";
-  var STORE = "dordor_party";
+  var STORE = "dordor_party", GO = "dordor_party_go";
   var ar = function () { return !/(?:^|;\s*)dordor_lang=en(?:;|$)/.test(document.cookie); };
   var say = function (a, e) { return ar() ? a : e; };
   var wait = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
@@ -27,6 +27,12 @@
     } catch (_) {}
     history.replaceState(null, "", location.pathname + location.search);
   }
+
+  try {
+    var trip = JSON.parse(sessionStorage.getItem(GO));
+    sessionStorage.removeItem(GO);
+    if (trip && !entering && Date.now() - trip[0] < 5000) location.replace(SITE + trip[1]);
+  } catch (_) {}
 
   var css = document.createElement("style");
   css.textContent =
@@ -67,7 +73,15 @@
       catch (error) { if (i === 3 || (error.status && error.status < 500)) throw error; await wait(700 * (i + 1)); }
     }
   }
-  function go(path) { stop(); leaving = true; location.replace(SITE + path); }
+  var again = 0;
+  function go(path) {
+    stop(); leaving = true;
+    // The game may be changing page at the same moment; the next page then finishes the trip.
+    try { sessionStorage.setItem(GO, JSON.stringify([Date.now(), path])); } catch (_) {}
+    location.replace(SITE + path);
+    clearInterval(again);
+    again = setInterval(function () { location.replace(SITE + path); }, 8000);
+  }
 
   // ── Checking in, and following the host ───────────────────────────────────
   var listeners = [], timer = 0, busy = false, leaving = false, inLobby = false, gameCode = "";
@@ -96,7 +110,7 @@
     me.g = gameCode; save(); beat();
   }
   document.addEventListener("visibilitychange", function () { if (gameCode) beat(); });
-  window.addEventListener("pageshow", function (event) { if (event.persisted && gameCode) { leaving = false; busy = false; timer = 0; beat(); } });
+  window.addEventListener("pageshow", function (event) { if (event.persisted) clearInterval(again); if (event.persisted && gameCode) { leaving = false; busy = false; timer = 0; beat(); } });
 
   // ── The friends list ──────────────────────────────────────────────────────
   var box = null, opts = {}, rows = {};
