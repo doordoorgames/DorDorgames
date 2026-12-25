@@ -122,7 +122,6 @@ export default function RooftopHome() {
   const createHref = useCreateHref();
   const { ar, toggleLanguage } = useSiteLanguage();
   const { games } = useLiveGames();
-  const [docked, setDocked] = useState(false);
   const [scene, setScene] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -164,22 +163,6 @@ export default function RooftopHome() {
     if (!window.location.hash) window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    const update = () => {
-      const root = document.documentElement;
-      setDocked(
-        window.scrollY > 24 || root.scrollHeight <= window.innerHeight + 40,
-      );
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-
   const deck = games.filter(
     (game) =>
       game.status === "active" &&
@@ -190,7 +173,7 @@ export default function RooftopHome() {
 
   const openGame = deck.find((game) => game.id === open);
 
-  const className = ["rh", docked ? "rh-docked" : ""]
+  const className = ["rh", "rh-docked"]
     .filter(Boolean)
     .join(" ");
 
@@ -371,7 +354,6 @@ export default function RooftopHome() {
       <nav
         className="rh-dock"
         aria-label={t("Create or join a room", "أنشئ غرفة أو انضم إلى غرفة")}
-        inert={!docked}
       >
         <CreateOrJoin className="rh-slant rh-violet rh-two" />
       </nav>

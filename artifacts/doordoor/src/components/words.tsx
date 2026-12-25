@@ -5,25 +5,25 @@ import { useSiteLanguage } from "@/components/site-language";
  * The words for the three things people do here. Every button, menu and title uses these,
  * so the same action never has two names.
  */
-function Words({ text, note }: { text: string; note: string }) {
+function Words({ text, note, kind = "" }: { text: string; note: string; kind?: string }) {
   return (
     <>
-      {text} <small className="bk">({note})</small>
+      {text} <small className={`bk ${kind}`}>({note})</small>
     </>
   );
 }
 
 export function CreateWords() {
   const { ar } = useSiteLanguage();
-  return <Words text={ar ? "أنشئ غرفة" : "Create a room"} note={ar ? "كمضيف" : "as admin"} />;
+  return <Words text={ar ? "أنشئ غرفة" : "Create a room"} note={ar ? "كمضيف" : "as admin"} kind="bk-create" />;
 }
 export function JoinWords() {
   const { ar } = useSiteLanguage();
-  return <Words text={ar ? "انضم إلى غرفة" : "Join a room"} note={ar ? "كضيف" : "as guest"} />;
+  return <Words text={ar ? "انضم إلى غرفة" : "Join a room"} note={ar ? "كضيف" : "as guest"} kind="bk-join" />;
 }
 export function BuyWords() {
   const { ar } = useSiteLanguage();
-  return <Words text={ar ? "اشترِ رموز" : "Buy tokens"} note={ar ? "للعب" : "to play"} />;
+  return <Words text={ar ? "اشترِ رموز" : "Buy tokens"} note={ar ? "للعب" : "to play"} kind="bk-buy" />;
 }
 
 export const JOIN_HREF = "/join";
