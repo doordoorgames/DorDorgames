@@ -11,6 +11,7 @@ import {
   useCloseRoom,
   useSwitchRoomGame,
   getGetRoomQueryKey,
+  getListRoomsQueryKey,
   useGetRoom,
   useGetAuthMe,
   getGetAuthMeQueryKey,
@@ -21,6 +22,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { getGameByRoute } from "@/games-config";
 import { posterThumbs } from "@/poster-thumbs";
+import { partyUrl, type PartyRoom } from "@/party";
 
 function BuyTimeLink() {
   const { ar } = useSiteLanguage();
@@ -77,7 +79,7 @@ export default function HostDashboard() {
   const switchGame = useSwitchRoomGame();
   const logout = useAuthLogout();
 
-  const activeRoom = rooms?.find((r) => r.hostPhone === host?.phone && r.open);
+  const activeRoom = rooms?.find((r) => r.hostPhone === host?.phone && r.open) as PartyRoom | undefined;
   const activeGameRoute = games?.find((game) => game.id === activeRoom?.activeGameId)?.route;
   const activeGame = activeGameRoute ? getGameByRoute(activeGameRoute) : undefined;
 
@@ -100,7 +102,10 @@ export default function HostDashboard() {
   // While a room is active, remaining time is the room's real expiry (wall-clock
   // truth). A host's credit balance is fully spent the moment a room is created
   // (see POST /rooms), so it must never be used to gate access to an active room.
-  const sessionEndsAt =
+  // Hosts who play on tokens have no session clock; their room just closes itself later.
+  const onTokens = tokenPricing && !!host && !host.permanentTestAccess && (host.remainingMinutes ?? 0) <= 0 &&
+    !(host.activeSessionEndsAt && new Date(host.activeSessionEndsAt).getTime() > now);
+  const sessionEndsAt = onTokens ? null :
     activeRoom?.expiresAt ?? host?.activeSessionEndsAt ?? null;
   const sessionIsActive =
     !!sessionEndsAt && new Date(sessionEndsAt).getTime() > now;
@@ -197,14 +202,13 @@ export default function HostDashboard() {
         toast({title:t("Buy tokens to host this game.", "اشترِ رموزًا لاستضافة هذه اللعبة."), variant:"destructive"});
         return;
       }
-      window.location.assign(playableGame.externalUrl);
-      return;
     }
     createRoom.mutate(
       { data: { gameId: selectedGameId } },
       {
-        onSuccess: () => {
-          window.location.assign(playableGame.externalUrl);
+        onSuccess: (room) => {
+          const { code, hostName, hostKey } = room as PartyRoom;
+          window.location.assign(partyUrl(playableGame, { code, name: hostName ?? "", key: hostKey, host: true, gameId: selectedGameId }));
         },
         onError: (err: any) => {
           const msg =
@@ -223,7 +227,12 @@ export default function HostDashboard() {
 
   const handleSwitchGame = (gameId: string) => {
     if (activeRoom) {
-      switchGame.mutate({ code: activeRoom.code, data: { gameId } });
+      // Show the choice at once; "Open game" waits until the room has really changed.
+      queryClient.setQueryData<PartyRoom[]>(getListRoomsQueryKey(), (list) =>
+        list?.map((r) => (r.code === activeRoom.code ? { ...r, activeGameId: gameId } : r)));
+      switchGame.mutate({ code: activeRoom.code, data: { gameId } }, {
+        onSettled: () => queryClient.invalidateQueries({ queryKey: getListRoomsQueryKey() }),
+      });
     }
   };
 
@@ -283,7 +292,7 @@ export default function HostDashboard() {
 
             <div className="hd-actions">
               {activeGame?.status === "active" && activeGame.launchMode !== "coming_soon" && (
-                <a href={activeGame.externalUrl} className="dd-button is-go">{t("Open game", "افتح اللعبة")}</a>
+                <a href={partyUrl(activeGame, { code: activeRoom.code, name: activeRoom.hostName ?? "", key: activeRoom.hostKey, host: true, gameId: activeRoom.activeGameId })} onClick={(e) => { if (switchGame.isPending) e.preventDefault(); }} aria-disabled={switchGame.isPending} className="dd-button is-go">{t("Open game", "افتح اللعبة")}</a>
               )}
               <button onClick={handleCloseRoom} disabled={closeRoom.isPending} className="dd-button dd-secondary is-stop">
                 {t("Close room", "إغلاق الغرفة")}

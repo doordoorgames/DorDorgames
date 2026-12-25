@@ -75,6 +75,13 @@ export interface Room {
   createdAt: string;
   expiresAt: string | null;
   open: boolean;
+  hostName?: string;
+  /** Lets the game sites act for the host without the account cookie. Never public. */
+  hostKey?: string;
+  /** nickname -> key held by that player's phone. Never public. */
+  guestKeys?: Record<string, string>;
+  /** The game room the whole party is sent to. */
+  launch?: { gameId: string; gameCode: string; at: number } | null;
 }
 
 export interface Host {
@@ -345,7 +352,7 @@ export const store = {
       }
       return count;
     },
-    create(hostPhone: string, gameId: string, expiresAt: string | null): Room {
+    create(hostPhone: string, gameId: string, expiresAt: string | null, hostName = "", hostKey?: string): Room {
       const rooms = readJson<Room[]>("rooms.json", []);
       const code = generateRoomCode(new Set(rooms.filter((r) => r.open).map((r) => r.code)));
       const now = new Date();
@@ -358,6 +365,10 @@ export const store = {
         createdAt: now.toISOString(),
         expiresAt,
         open: true,
+        hostName,
+        hostKey,
+        guestKeys: {},
+        launch: null,
       };
       rooms.push(room);
       writeJson("rooms.json", rooms);
@@ -382,15 +393,24 @@ export const store = {
       writeJson("rooms.json", rooms);
       return true;
     },
-    addGuest(code: string, nickname: string): Room | undefined {
-      const rooms = readJson<Room[]>("rooms.json", []);
-      const idx = rooms.findIndex((r) => r.code === code && r.open);
-      if (idx === -1) return undefined;
-      if (!rooms[idx].guests.includes(nickname)) {
-        rooms[idx].guests.push(nickname);
-      }
-      writeJson("rooms.json", rooms);
-      return rooms[idx];
+    /** Returns "taken" when somebody else in the room already uses the name. */
+    addGuest(code: string, nickname: string, key: string): Room | "taken" | undefined {
+      const room = this.get(code);
+      if (!room) return undefined;
+      const same = (name: string) => name.toLocaleLowerCase() === nickname.toLocaleLowerCase();
+      const present = room.guests.find(same);
+      const keys = room.guestKeys ?? {};
+      if (present ? keys[present] !== undefined && keys[present] !== key : !!room.hostName && same(room.hostName)) return "taken";
+      return this.update(code, {
+        guests: present ? room.guests : [...room.guests, nickname],
+        guestKeys: { ...keys, [present ?? nickname]: key },
+      });
+    },
+    removeGuest(code: string, nickname: string): Room | undefined {
+      const room = this.get(code);
+      if (!room) return undefined;
+      const { [nickname]: _, ...guestKeys } = room.guestKeys ?? {};
+      return this.update(code, { guests: room.guests.filter((name) => name !== nickname), guestKeys });
     },
   },
 

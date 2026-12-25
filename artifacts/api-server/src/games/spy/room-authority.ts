@@ -182,7 +182,6 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
   } else if (command === "remove") {
     if (typeof value !== "string" || value === id || !Object.hasOwn(room.playersById, value)) return "INVALID";
     const target = room.playersById[value];
-    if (online(target, now) && !target.left) return "INVALID";
     target.removed = true; target.online = false; delete target.guestHash; delete target.guestExpires;
     room.playerOrder = room.playerOrder.filter(key => key !== value);
     delete room.votes?.[value];

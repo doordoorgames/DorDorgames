@@ -8,6 +8,7 @@ import {
   useJoinRoom,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
+import { clearSent, readSeat, saveSeat } from "@/party";
 import { motion } from "framer-motion";
 
 // Five digits; Arabic keyboards type ٠-٩, so those count too.
@@ -26,7 +27,8 @@ export default function Join() {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
 
   const [code, setCode] = useState(initialCode);
-  const [nickname, setNickname] = useState("");
+  const [nickname, setNickname] = useState(() => readSeat(initialCode)?.name ?? "");
+  const removed = new URLSearchParams(window.location.search).has("removed");
 
   const joinRoom = useJoinRoom();
   const { data: account } = useGetAuthMe({
@@ -51,14 +53,22 @@ export default function Join() {
       return;
     }
 
-    joinRoom.mutate({ code, data: { nickname } }, {
-      onSuccess: () => {
+    // The key proves it is the same phone when a player comes back with the same name.
+    const seat = readSeat(code);
+    const body = { nickname, ...(seat ? { key: seat.key } : {}) };
+    joinRoom.mutate({ code, data: body }, {
+      onSuccess: (room) => {
+        const { guestName, guestKey } = room as typeof room & { guestName: string; guestKey: string };
+        saveSeat(code, { name: guestName, key: guestKey });
+        clearSent(code);
         setLocation(`/room/${code}`);
       },
       onError: (err: any) => {
         toast({
           title: t("Could not join", "تعذّر الدخول"),
-          description: err?.message || t("Check the room code and try again.", "تأكد من رمز الغرفة وحاول مرة ثانية."),
+          description: err?.status === 409
+            ? t("Someone in the room already has this name. Choose another.", "فيه أحد بالغرفة بنفس الاسم. اختر اسمًا ثانيًا.")
+            : t("Check the room code and try again.", "تأكد من رمز الغرفة وحاول مرة ثانية."),
           variant: "destructive",
         });
       },
@@ -73,6 +83,8 @@ export default function Join() {
         className="nt-join"
       >
         <h1 className="nt-heading">{t("Join a room", "انضم إلى غرفة")}</h1>
+
+        {removed && <p className="nt-note nt-center">{t("The host removed you from the room.", "المضيف طلّعك من الغرفة.")}</p>}
 
         <form onSubmit={handleJoin} className="nt-form">
           {account && (
