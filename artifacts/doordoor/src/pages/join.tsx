@@ -8,7 +8,7 @@ import {
   useJoinRoom,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
-import { clearSent, readSeat, saveSeat } from "@/party";
+import { clearSent, readName, readSeat, saveName, saveSeat } from "@/party";
 import { motion } from "framer-motion";
 
 // Five digits; Arabic keyboards type ٠-٩, so those count too.
@@ -27,7 +27,7 @@ export default function Join() {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
 
   const [code, setCode] = useState(initialCode);
-  const [nickname, setNickname] = useState(() => readSeat(initialCode)?.name ?? "");
+  const [nickname, setNickname] = useState(() => readSeat(initialCode)?.name ?? readName());
   const removed = new URLSearchParams(window.location.search).has("removed");
 
   const joinRoom = useJoinRoom();
@@ -61,6 +61,7 @@ export default function Join() {
         const { guestName, guestKey } = room as typeof room & { guestName: string; guestKey: string };
         saveSeat(code, { name: guestName, key: guestKey });
         clearSent(code);
+        saveName(guestName);
         setLocation(`/room/${code}`);
       },
       onError: (err: any) => {
@@ -82,7 +83,7 @@ export default function Join() {
         animate={{ opacity: 1, y: 0 }}
         className="nt-join"
       >
-        <h1 className="nt-heading">{t("Join a room", "انضم إلى غرفة")}</h1>
+        <h1 className="nt-heading">{t("Join a room (as guest)", "انضم إلى غرفة (كضيف)")}</h1>
 
         {removed && <p className="nt-note nt-center">{t("The host removed you from the room.", "المضيف طلّعك من الغرفة.")}</p>}
 
@@ -95,7 +96,7 @@ export default function Join() {
           <input
             type="text"
             aria-label={t("Room code", "رمز الغرفة")}
-            placeholder={t("Room code", "رمز الغرفة")}
+            placeholder={t("Enter room code", "أدخل رمز الغرفة")}
             value={code}
             onChange={(e) => setCode(toDigits(e.target.value))}
             className="nt-field"
@@ -106,7 +107,7 @@ export default function Join() {
           <input
             type="text"
             aria-label={t("Your name", "اسمك")}
-            placeholder={t("Your name", "اسمك")}
+            placeholder={t("Enter your name", "أدخل اسمك")}
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             className="nt-field"

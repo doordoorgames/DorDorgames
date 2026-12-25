@@ -51,3 +51,11 @@ export function markSent(code: string, at: number) {
 export function clearSent(code: string) {
   try { sessionStorage.removeItem(sentKey(code)); } catch { /* nothing stored */ }
 }
+
+/** The name a guest used last time, so it is already filled in. */
+export function readName() {
+  try { return localStorage.getItem("dordor_name") ?? ""; } catch { return ""; }
+}
+export function saveName(name: string) {
+  try { localStorage.setItem("dordor_name", name); } catch { /* typed again next time */ }
+}

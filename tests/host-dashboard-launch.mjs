@@ -57,7 +57,7 @@ try {
   for(const game of games) {
     const {page,created}=await setup();
     await page.getByRole("button",{name:game.title,exact:true}).click();
-    await page.getByRole("button",{name:/Start playing|ابدأ اللعب/}).click();
+    await page.getByRole("button",{name:/Create a room|أنشئ غرفة/}).click();
     await page.waitForURL(`${game.externalUrl}/`);
     assert.deepEqual(created,[{gameId:game.id}]);
     console.log(`PASS: Start Fun opens ${game.title} after room creation`);
@@ -70,7 +70,7 @@ try {
   console.log("PASS: Existing room can open its selected game");
   const {page:failed}=await setup({fail:true});
   await failed.getByRole("heading",{name:"Charades",exact:true}).click();
-  await failed.getByRole("button",{name:/Start playing|ابدأ اللعب/}).click();
+  await failed.getByRole("button",{name:/Create a room|أنشئ غرفة/}).click();
   await failed.getByText("Room service unavailable",{exact:true}).waitFor();
   assert.equal(new URL(failed.url()).pathname,"/host/dashboard");await failed.close();
   console.log("PASS: Failed room creation stays on the dashboard and displays the error");

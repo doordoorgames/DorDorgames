@@ -96,11 +96,8 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
                   : t("Log in or sign up", "تسجيل الدخول أو إنشاء حساب")}
             </span>
           </Link>
-          <Link href="/join" className="dd-button dd-secondary dd-nav-item">
-            <span>{t("Join a room", "انضم إلى غرفة")}</span>
-          </Link>
-          <Link href="/host" className="dd-button dd-secondary dd-nav-item">
-            <span>{t("Open a room", "افتح غرفة")}</span>
+          <Link href="/play" className="dd-button dd-secondary dd-nav-item">
+            <span>{t("Create or join a room", "أنشئ غرفة أو انضم")}</span>
           </Link>
           <Link href="/pricing" className="dd-button dd-secondary dd-nav-item">
             <span>{tokenPricing ? t("Buy tokens", "اشترِ رموز") : t("Hosting packages", "باقات الاستضافة")}</span>
@@ -310,7 +307,7 @@ function HowItWorks({ ar }: { ar: boolean }) {
     },
     {
       icon: DoorOpen,
-      title: t("Open your room", "افتح غرفتك"),
+      title: t("Create your room", "أنشئ غرفتك"),
       detail: t(
         "Create a room to bring everyone in.",
         "أنشئ غرفة تجمع فيها الكل.",
@@ -495,13 +492,13 @@ export function PublicHome() {
                     </h1>
                     <p className="dd-hero-description">
                       {t(
-                        "Pick a game, open a room, and invite your friends to play for free.",
-                        "اختاروا لعبة، افتحوا غرفة، وخلّوا ربعكم ينضمون مجاناً.",
+                        "Pick a game, create a room, and invite your friends to play for free.",
+                        "اختاروا لعبة، أنشئوا غرفة، وخلّوا ربعكم ينضمون مجاناً.",
                       )}
                     </p>
                   </div>
                   <div className="dd-hero-actions">
-                    <Link className="dd-button dd-hero-start" href="/host">
+                    <Link className="dd-button dd-hero-start" href="/play">
                       {t("Get Started", "ابدأ الآن")}
                     </Link>
                     <a className="dd-button dd-hero-browse" href="#games">
@@ -523,7 +520,7 @@ export function PublicHome() {
                   return (
                     <article className={id === "spy" ? "dd-game dd-game-feature" : "dd-game"} key={id}>
                       <a
-                        href={g.externalUrl}
+                        href={`/play?game=${g.id}`}
                         aria-label={t(
                           `Play ${g.title}`,
                           `العب ${arabicNames[id]}`,

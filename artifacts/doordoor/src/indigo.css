@@ -1394,3 +1394,12 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .rh .rh-sheet-poster { box-shadow: none; }
 .rh .rh-sheet-close { color: #f012f6; }
 .rh .rh-sheet-play span { text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55); }
+
+/* create or join: the game's poster above the only two choices */
+.pl-poster { width: min(46vw, 27svh); height: auto; aspect-ratio: 2 / 3; object-fit: cover; margin-bottom: 6px; }
+
+.rh .rh-sheet-two { display: grid; grid-template-columns: minmax(0, max-content); gap: 12px; max-width: 100%; }
+.rh .rh-sheet-two .rh-sheet-play { width: 100%; min-height: 60px; margin-top: 0; padding: 4px 18px 0; }
+.rh .rh-sheet-two .rh-sheet-play > span { display: grid; justify-items: center; gap: 3px; padding: 0; font-size: 1.2rem; white-space: nowrap; }
+.rh .rh-sheet-two small { font-size: 0.78em; }
+:root:root:root .nt .nt-join .nt-field::placeholder { color: hsl(var(--ih) 16% 74% / 0.75); opacity: 1; }

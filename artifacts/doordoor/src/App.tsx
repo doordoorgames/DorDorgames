@@ -15,6 +15,7 @@ import {
 } from "@/pages/public-site";
 import RooftopHome from "@/pages/rooftop-home";
 import Join from "@/pages/join";
+import Play from "@/pages/play";
 import Host from "@/pages/host";
 import Account from "@/pages/account";
 import HostDashboard from "@/pages/host-dashboard";
@@ -53,6 +54,7 @@ function Router() {
         <Route path="/checkout" component={Purchase} />
         <Route path="/purchase" component={Purchase} />
         <Route path="/payment-result" component={PaymentResult} />
+        <Route path="/play" component={Play} />
         <Route path="/join" component={Join} />
         <Route path="/join/:code" component={Join} />
         <Route path="/account" component={Account} />

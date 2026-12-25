@@ -349,7 +349,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
             </div>
 
             <div className="ac-actions">
-              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button">{t("Open a room", "افتح غرفة")}</button>}
+              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button">{t("Create a room", "أنشئ غرفة")}</button>}
               <button onClick={() => setEditingProfile((value) => !value)} className="dd-button dd-secondary">{t("Edit profile", "تعديل الملف الشخصي")}</button>
               <button onClick={() => setChangingPassword((value) => !value)} className="dd-button dd-secondary">{t("Change password", "تغيير كلمة المرور")}</button>
               <button onClick={() => performLogout(false)} className="dd-button dd-secondary dd-danger">{t("Log out", "تسجيل الخروج")}</button>

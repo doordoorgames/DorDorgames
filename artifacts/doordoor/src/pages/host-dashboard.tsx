@@ -1,5 +1,5 @@
 import { tokenLabel, tokenPricing } from "@/hosting-packages";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { PublicLayout } from "@/pages/public-site";
@@ -47,6 +47,27 @@ function formatSessionEnd(value: string): string {
   }).format(new Date(value));
 }
 
+/** Runs once, as soon as the dashboard has everything it needs. */
+function RunOnce({ run }: { run: () => void }) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    run();
+  }, [run]);
+  return null;
+}
+
+// A room from today keeps its friends and simply changes game; an older one is replaced.
+const SAME_NIGHT_MS = 6 * 60 * 60 * 1000;
+
+/** "Create a room" arrives here, usually with the game already chosen. */
+function readRequest() {
+  const params = new URLSearchParams(window.location.search);
+  const game = params.get("game");
+  return game || params.has("new") ? { game } : null;
+}
+
 export default function HostDashboard() {
   const { ar } = useSiteLanguage();
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -92,6 +113,7 @@ export default function HostDashboard() {
   });
 
   const [selectedGameId, setSelectedGameId] = useState("");
+  const [request, setRequest] = useState(readRequest);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -177,8 +199,8 @@ export default function HostDashboard() {
     );
   }
 
-  const handleStartRoom = () => {
-    if (!selectedGameId) {
+  const handleStartRoom = (gameId = selectedGameId) => {
+    if (!gameId) {
       toast({ title: t("SELECT A GAME", "اختر لعبة"), variant: "destructive" });
       return;
     }
@@ -190,7 +212,7 @@ export default function HostDashboard() {
       });
       return;
     }
-    const selectedGame = games?.find((game) => game.id === selectedGameId);
+    const selectedGame = games?.find((game) => game.id === gameId);
     const playableGame = selectedGame?.route ? getGameByRoute(selectedGame.route) : undefined;
     if (!playableGame || playableGame.status !== "active" || playableGame.launchMode === "coming_soon") {
       toast({ title: t("GAME UNAVAILABLE", "اللعبة غير متاحة"), description: t("Please choose an available game.", "اختر لعبة متاحة."), variant: "destructive" });
@@ -204,11 +226,11 @@ export default function HostDashboard() {
       }
     }
     createRoom.mutate(
-      { data: { gameId: selectedGameId } },
+      { data: { gameId } },
       {
         onSuccess: (room) => {
           const { code, hostName, hostKey } = room as PartyRoom;
-          window.location.assign(partyUrl(playableGame, { code, name: hostName ?? "", key: hostKey, host: true, gameId: selectedGameId }));
+          window.location.assign(partyUrl(playableGame, { code, name: hostName ?? "", key: hostKey, host: true, gameId }));
         },
         onError: (err: any) => {
           const msg =
@@ -223,6 +245,33 @@ export default function HostDashboard() {
     if (activeRoom) {
       closeRoom.mutate({ code: activeRoom.code });
     }
+  };
+
+  const handleRequest = async () => {
+    if (!request) return;
+    const chosen = games?.find((game) => game.route && getGameByRoute(game.route)?.id === request.game);
+    const config = chosen?.route ? getGameByRoute(chosen.route) : undefined;
+    // Coming back to this page later must not repeat the request.
+    window.history.replaceState(window.history.state, "", "/host/dashboard");
+    try {
+      if (activeRoom && Date.now() - new Date(activeRoom.createdAt).getTime() > SAME_NIGHT_MS) {
+        await closeRoom.mutateAsync({ code: activeRoom.code });
+        await queryClient.invalidateQueries({ queryKey: getListRoomsQueryKey() });
+      } else if (activeRoom && chosen && config) {
+        const room = (await switchGame.mutateAsync({ code: activeRoom.code, data: { gameId: chosen.id } })) as PartyRoom;
+        window.location.assign(partyUrl(config, { code: room.code, name: room.hostName ?? "", key: room.hostKey, host: true, gameId: chosen.id }));
+        return;
+      }
+    } catch {
+      toast({ title: t("Something went wrong. Try again.", "صار خطأ. حاول مرة ثانية."), variant: "destructive" });
+      setRequest(null);
+      return;
+    }
+    if (chosen) {
+      setSelectedGameId(chosen.id);
+      handleStartRoom(chosen.id);
+    }
+    setRequest(null);
   };
 
   const handleSwitchGame = (gameId: string) => {
@@ -268,6 +317,17 @@ export default function HostDashboard() {
     </div>
   );
 
+  if (request || (createRoom.isPending && !activeRoom)) {
+    return (
+      <PublicLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <p>{t("Creating your room…", "ننشئ غرفتك…")}</p>
+        </div>
+        {request && games && rooms && <RunOnce run={handleRequest} />}
+      </PublicLayout>
+    );
+  }
+
   return (
     <PublicLayout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hd">
@@ -307,11 +367,11 @@ export default function HostDashboard() {
             <h1>{t("Pick a game", "اختر لعبة")}</h1>
             {posters(selectedGameId, setSelectedGameId)}
             <button
-              onClick={handleStartRoom}
+              onClick={() => handleStartRoom()}
               disabled={createRoom.isPending || !selectedGameId || isNoTime}
               className="dd-button is-go hd-start"
             >
-              {createRoom.isPending ? t("Starting…", "جارٍ البدء…") : t("Start playing", "ابدأ اللعب")}
+              {createRoom.isPending ? t("Creating…", "جارٍ الإنشاء…") : t("Create a room", "أنشئ غرفة")}
             </button>
           </>
         )}
