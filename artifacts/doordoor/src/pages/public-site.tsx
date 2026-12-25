@@ -1,3 +1,4 @@
+import { BuyWords, CreateWords, JoinWords, JOIN_HREF, useCreateHref } from "@/components/words";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
@@ -44,6 +45,7 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
   rooftop?: boolean;
 }) {
   const { ar, toggleLanguage } = useSiteLanguage();
+  const createHref = useCreateHref();
   const [open, setOpen] = useState(false);
   const account = useGetAuthMe({
     query: {
@@ -96,11 +98,14 @@ export function PublicLayout({ children, rooftop = false, restoring = false }: {
                   : t("Log in or sign up", "تسجيل الدخول أو إنشاء حساب")}
             </span>
           </Link>
-          <Link href="/play" className="dd-button dd-secondary dd-nav-item">
-            <span>{t("Create or join a room", "أنشئ غرفة أو انضم")}</span>
+          <Link href={createHref} className="dd-button dd-secondary dd-nav-item">
+            <span><CreateWords /></span>
+          </Link>
+          <Link href={JOIN_HREF} className="dd-button dd-secondary dd-nav-item">
+            <span><JoinWords /></span>
           </Link>
           <Link href="/pricing" className="dd-button dd-secondary dd-nav-item">
-            <span>{tokenPricing ? t("Buy tokens", "اشترِ رموز") : t("Hosting packages", "باقات الاستضافة")}</span>
+            <span>{tokenPricing ? <BuyWords /> : t("Hosting packages", "باقات الاستضافة")}</span>
           </Link>
         </nav>
         <button
@@ -302,8 +307,8 @@ function HowItWorks({ ar }: { ar: boolean }) {
     },
     {
       icon: Clock3,
-      title: tokenPricing ? t("Buy tokens", "شراء رموز") : t("Make time for fun", "خصص وقت للوناسة"),
-      detail: tokenPricing ? t("Choose a token pack to start playing.", "اختر باقة رموز وابدأ اللعب.") : t("Choose your hosting package.", "اختر باقة وقت الاستضافة."),
+      title: tokenPricing ? t("Buy tokens", "اشترِ رموز") : t("Make time for fun", "خصص وقت للوناسة"),
+      detail: tokenPricing ? t("Choose a token pack to play.", "اختر باقة رموز للعب.") : t("Choose your hosting package.", "اختر باقة وقت الاستضافة."),
     },
     {
       icon: DoorOpen,
@@ -371,12 +376,12 @@ function HowItWorks({ ar }: { ar: boolean }) {
           <p>
             <Users size={20} aria-hidden="true" />
             {t(
-              "One host pays. The whole group plays.",
+              "One admin pays. The whole group plays.",
               "مضيف واحد يدفع. والقروب كله يلعب.",
             )}
           </p>
           <Link className="dd-button" href="/pricing">
-            {tokenPricing ? t("Buy tokens", "شراء رموز") : t("Find Your Game Pass", "اختر باقة لعبك")}
+            {tokenPricing ? t("Buy tokens", "اشترِ رموز") : t("Find Your Game Pass", "اختر باقة لعبك")}
             <ArrowUpRight size={18} />
           </Link>
         </div>
@@ -394,7 +399,7 @@ function Faq({ ar }: { ar: boolean }) {
   const items = tokenPricing ? [
     [t("What does one token cover?", "ماذا يشمل الرمز الواحد؟"), t("2 rounds of any category in Tfadhloon or Guess Your Word, 2 rounds of Spy, 3 words in Charades, or 3 characters in Guess the Character.", "جولتين من أي فئة في تفضلون أو خمن كلمتك، أو جولتين في الجاسوس، أو 3 كلمات في بدون كلام، أو 3 شخصيات في خمّن الشخصية.")],
     [t("Do guests pay?", "هل يدفع الضيوف؟"), t("No. Guests join for free with a room code.", "لا، ينضم الضيوف مجاناً برمز الغرفة.")],
-    [t("When is another token used?", "متى يُستخدم رمز آخر؟"), t("The host confirms before spending another token.", "يؤكد المضيف قبل استخدام رمز آخر.")],
+    [t("When is another token used?", "متى يُستخدم رمز آخر؟"), t("The admin confirms before spending another token.", "يؤكد المضيف قبل استخدام رمز آخر.")],
   ] : [
     [
       t("What is a hosting block?", "ما هو بلوك الاستضافة؟"),

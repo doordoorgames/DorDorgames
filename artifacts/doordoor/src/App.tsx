@@ -16,6 +16,7 @@ import {
 import RooftopHome from "@/pages/rooftop-home";
 import Join from "@/pages/join";
 import Play from "@/pages/play";
+import { useRememberPage } from "@/previous-page";
 import Host from "@/pages/host";
 import Account from "@/pages/account";
 import HostDashboard from "@/pages/host-dashboard";
@@ -42,6 +43,7 @@ const queryClient = new QueryClient({
 
 function Router() {
   const [location] = useLocation();
+  useRememberPage();
   useEffect(() => {
     applyStoredScene();
   }, [location]);
