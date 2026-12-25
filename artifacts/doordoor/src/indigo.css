@@ -1310,7 +1310,7 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .ac-actions > :first-child:nth-last-child(even), .ac-actions > :last-child { grid-column: 1 / -1; }
 
 /* ---------- action colours: go is deep teal, close is maroon ---------- */
-:root:root:root .dd-public.dd-night .dd-button.is-go { --ih: 178; --is: 72%; --l: 24 !important; }
+:root:root:root .dd-public.dd-night .dd-button.is-go { --ih: 176; --is: 36%; --l: 35 !important; }
 :root:root:root .dd-public.dd-night .dd-button.is-stop { --ih: 346; --is: 58%; --l: 27 !important; }
 
 /* ---------- open a room: separate pieces, all on one phone screen, same place in both languages ---------- */
@@ -1403,8 +1403,8 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .rh .rh-sheet-two .rh-sheet-play > span { display: grid; justify-items: center; gap: 3px; padding: 0; font-size: 1.2rem; white-space: nowrap; }
 :root:root:root .nt .nt-join .nt-field::placeholder { color: hsl(var(--ih) 16% 74% / 0.75); opacity: 1; }
 
-/* the words in brackets: smaller, always the same pale pink */
-.bk, :root:root:root .dd-public.dd-night .bk { color: #ffc2e4; font-size: 0.78em; }
+/* the words in brackets: smaller, always the same dark indigo */
+.rh .bk, .bk, :root:root:root .dd-public.dd-night .bk { color: #140b52; font-size: 0.8em; text-shadow: none; }
 
 /* homepage: the two ways to start, bracket underneath */
 .rh .rh-dock { grid-template-columns: 1fr 1fr; }
@@ -1428,3 +1428,14 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .hd-back svg { width: 24px; height: 16px; margin-top: -4px; }
 :root:root:root .dd-public.dd-night .hd-room h1 { white-space: nowrap; font-size: min(3.1rem, 12.4vw); }
 .hd-cards { margin-top: 24px; }
+
+/* creating is always teal, joining always golden, wherever the button is */
+.rh .rh-slant:has(.bk-create),
+:root:root:root .dd-public.dd-night .dd-button:has(.bk-create),
+:root:root:root .nt .nt-btn:has(.bk-create) { --ih: 176; --is: 36%; --l: 35 !important; }
+.rh .rh-slant:has(.bk-join),
+:root:root:root .dd-public.dd-night .dd-button:has(.bk-join),
+:root:root:root .nt .nt-btn:has(.bk-join) { --ih: 41; --is: 80%; --l: 38 !important; }
+/* always the lighter indigo, so the dark bracket stays readable */
+.rh .rh-slant:has(.bk-buy),
+:root:root:root .dd-public.dd-night .dd-button:has(.bk-buy) { --l: 60 !important; }
