@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
-import { tokenLabel, tokenPricing, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
+import { TOKEN_VALUE, tokenPricing, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
 import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
 import "@/indigo.css";
@@ -437,6 +437,11 @@ export default function RooftopHome() {
             <div className="rh-sheet-copy" lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
               <h2 id="rh-sheet-title">{ar ? openInfo.titleAr : openInfo.title}</h2>
               <p>{ar ? openInfo.textAr : openInfo.text}</p>
+              {tokenPricing && TOKEN_VALUE[openGame.id] ? (
+                <p className="tv">
+                  <b>{t("1 token", "رمز واحد")}</b> = {ar ? TOKEN_VALUE[openGame.id].ar : TOKEN_VALUE[openGame.id].en}
+                </p>
+              ) : null}
               <a
                 className="rh-slant rh-pink rh-sheet-play"
                 href={openGame.externalUrl || openGame.route}

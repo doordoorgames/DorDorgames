@@ -45,3 +45,12 @@ export const HOURS_PER_BLOCK = 2;
 export function packagePrice(price: number, arabic: boolean) {
   return `${price} ${arabic ? "د.ك" : "KD"}`;
 }
+
+// What one token buys in each game, as shown to players.
+export const TOKEN_VALUE: Record<string, { en: string; ar: string }> = {
+  tfadhloon: { en: "2 rounds of any category", ar: "جولتين من أي فئة مواضيع" },
+  forehead: { en: "2 rounds of any category", ar: "جولتين من أي فئة مواضيع" },
+  spy: { en: "2 rounds", ar: "جولتين" },
+  charades: { en: "3 words", ar: "3 كلمات" },
+  guessthecharacter: { en: "3 characters", ar: "3 شخصيات" },
+};
