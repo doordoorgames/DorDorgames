@@ -3,13 +3,15 @@ import { Link } from "wouter";
 import { useGetAuthMe } from "@workspace/api-client-react";
 import { useSiteLanguage } from "@/components/site-language";
 import { useLiveGames } from "@/hooks/use-live-games";
-import { TOKEN_VALUE, tokenPricing, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
+import { tokenPricing, HOSTING_PACKAGES, HOURS_PER_BLOCK } from "@/hosting-packages";
 import { saveScene } from "@/time-of-day";
 import "./rooftop-home.css";
 import "@/indigo.css";
 import { IndigoBackdrop } from "@/components/indigo-backdrop";
 import { posterThumbs } from "@/poster-thumbs";
 import { CreateOrJoin } from "@/components/create-or-join";
+import { BuyWords, CreateWords, JoinWords, JOIN_HREF, useCreateHref } from "@/components/words";
+import { GameSheet, synopses } from "@/components/game-sheet";
 import { TokenPosters } from "@/components/token-posters";
 
 const tilts = [-4, 2.5, -1.5, 3, -3, 1.5, -2.5, 2];
@@ -112,51 +114,12 @@ function SlidingScene({
 }
 
 /* ------------------------------------------------------------------ */
-/* Game synopses shown when a card is tapped                           */
-/* ------------------------------------------------------------------ */
-
-const synopses: Record<
-  string,
-  { title: string; titleAr: string; text: string; textAr: string }
-> = {
-  tfadhloon: {
-    title: "Would You Rather",
-    titleAr: "لعبة تفضلون",
-    text: "One player makes a choice, everyone else guesses what they picked. Know your friends best and score the most points.",
-    textAr: "لاعب واحد يختار، والباقي يخمنون شنو اختار. اللي يعرف ربعه أكثر، يجمع نقاط أكثر.",
-  },
-  forehead: {
-    title: "What's Your Word?",
-    titleAr: "شنو كلمتك؟",
-    text: "Everyone can see your word except you. Ask yes or no questions across tons of fun categories and work out what it is.",
-    textAr: "الكل يشوف كلمتك إلا أنت. اسأل أسئلة جوابها نعم أو لا من فئات وايد ممتعة، واكتشف شنو كلمتك.",
-  },
-  guessthecharacter: {
-    title: "One Character. Who Is It?",
-    titleAr: "شخصية وحدة… منو هي؟",
-    text: "The hints start vague and get easier along the way. Can you name the character before everyone else?",
-    textAr: "التلميحات تبدأ غامضة وتسهل شوي شوي. تقدر تعرف الشخصية قبل الكل؟",
-  },
-  spy: {
-    title: "The Secret Spy",
-    titleAr: "الجاسوس السري",
-    text: "You all get the same secret word, except one of you: the spy. Find the spy before they work out the word.",
-    textAr: "كلكم تعرفون الكلمة السرية إلا واحد… الجاسوس. اكشفوه قبل لا يعرف الكلمة.",
-  },
-  charades: {
-    title: "Classic Charades",
-    titleAr: "لعبة بدون كلام التقليدية",
-    text: "Act it out, no talking allowed. Get your friends to guess the word and score points.",
-    textAr: "مثّل الكلمة بدون ولا كلمة، وخلّ ربعك يخمنونها وتجمعون النقاط.",
-  },
-};
-
-/* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
 export default function RooftopHome() {
   const account = useGetAuthMe();
+  const createHref = useCreateHref();
   const { ar, toggleLanguage } = useSiteLanguage();
   const { games } = useLiveGames();
   const [docked, setDocked] = useState(false);
@@ -195,14 +158,6 @@ export default function RooftopHome() {
     saveScene(scene);
   }, [scene]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
   const t = (en: string, arabic: string) => (ar ? arabic : en);
 
   useEffect(() => {
@@ -234,7 +189,6 @@ export default function RooftopHome() {
   );
 
   const openGame = deck.find((game) => game.id === open);
-  const openInfo = open ? synopses[open] : undefined;
 
   const className = ["rh", docked ? "rh-docked" : ""]
     .filter(Boolean)
@@ -297,11 +251,14 @@ export default function RooftopHome() {
               : t("Log in or sign up", "تسجيل الدخول أو إنشاء حساب")}
           </span>
         </Link>
-        <Link className="rh-slant" href="/play" style={{ "--i": 1 } as CSSProperties}>
-          <span>{t("Create or join a room", "أنشئ غرفة أو انضم")}</span>
+        <Link className="rh-slant" href={createHref} style={{ "--i": 1 } as CSSProperties}>
+          <span><CreateWords /></span>
         </Link>
-        <button type="button" className="rh-slant" onClick={() => setBuy(true)} style={{ "--i": 2 } as CSSProperties}>
-          <span>{t("Buy tokens", "اشترِ رموز")}</span>
+        <Link className="rh-slant" href={JOIN_HREF} style={{ "--i": 2 } as CSSProperties}>
+          <span><JoinWords /></span>
+        </Link>
+        <button type="button" className="rh-slant" onClick={() => setBuy(true)} style={{ "--i": 3 } as CSSProperties}>
+          <span><BuyWords /></span>
         </button>
       </nav>
 
@@ -358,7 +315,7 @@ export default function RooftopHome() {
 
         <section className="ib-passes" aria-label={t("Buy tokens", "اشترِ رموز")}>
           <button type="button" className="rh-slant rh-key ib-buy" onClick={() => setBuy(true)}>
-            <span>{t("Buy tokens", "اشترِ رموز")}</span>
+            <span><BuyWords /></span>
           </button>
         </section>
       </main>
@@ -409,68 +366,14 @@ export default function RooftopHome() {
         </div>
       ) : null}
 
-      {openGame && openInfo ? (
-        <div
-          className="rh-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="rh-sheet-title"
-          onClick={() => setOpen(null)}
-        >
-          <div className="rh-sheet-body" onClick={(event) => event.stopPropagation()}>
-            <img
-              className="rh-sheet-poster"
-              src={
-                openGame.imageUrl
-                  ? (posterThumbs[openGame.imageUrl] ?? openGame.imageUrl)
-                  : ""
-              }
-              alt=""
-              width={480}
-              height={720}
-            />
-            <div className="rh-sheet-copy" lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
-              <h2 id="rh-sheet-title">{ar ? openInfo.titleAr : openInfo.title}</h2>
-              <p>{ar ? openInfo.textAr : openInfo.text}</p>
-              {tokenPricing && TOKEN_VALUE[openGame.id] ? (
-                <p className="tv">
-                  <b>{t("1 token", "رمز واحد")}</b> = {ar ? TOKEN_VALUE[openGame.id].ar : TOKEN_VALUE[openGame.id].en}
-                </p>
-              ) : null}
-<div className="rh-sheet-two">
-                <CreateOrJoin gameId={openGame.id} className="rh-slant rh-pink rh-sheet-play" />
-              </div>
-            </div>
-            <button
-              type="button"
-              className="rh-sheet-close"
-              aria-label={t("Close", "إغلاق")}
-              onClick={() => setOpen(null)}
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {openGame ? <GameSheet game={openGame} onClose={() => setOpen(null)} actions /> : null}
 
       <nav
         className="rh-dock"
-        aria-label={t("Play", "اللعب")}
+        aria-label={t("Create or join a room", "أنشئ غرفة أو انضم إلى غرفة")}
         inert={!docked}
       >
-        <Link className="rh-slant rh-pink rh-play" href="/play">
-          <span>{t("Start playing", "ابدأ اللعب")}</span>
-        </Link>
-        <Link className="rh-slant rh-violet rh-login" href="/account">
-          {account.data ? (
-            <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-white/20">
-                {account.data.fullName.trim().charAt(0).toUpperCase()}
-              </span>
-              {t("My account", "حسابي")}
-            </span>
-          ) : <span>{account.isPending ? t("Account", "الحساب") : t("Log in", "تسجيل الدخول")}</span>}
-        </Link>
+        <CreateOrJoin className="rh-slant rh-violet rh-two" />
       </nav>
     </div>
   );

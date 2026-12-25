@@ -164,7 +164,7 @@
       var li = rows[key] || (rows[key] = row(key, person));
       if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
       li.className = "dp-p " + (person.here ? "here" : "away") + (li.canAsk ? " can" : "") + (li.classList.contains("asking") ? " asking" : "");
-      li.stateText.textContent = (person.isHost ? say("المضيف", "host") + " · " : "") + (person.here ? say("متصل", "online") : say("بالطريق…", "on the way…"));
+      li.stateText.textContent = (person.isHost ? say("المضيف", "admin") + " · " : "") + (person.here ? say("متصل", "online") : say("بالطريق…", "on the way…"));
       if (li.askText) { li.askText.textContent = say("طرد من الغرفة؟", "Kick out?"); li.askText.nextSibling.setAttribute("aria-label", say("طرد ", "Kick ") + person.name); }
     });
     Object.keys(rows).forEach(function (key) { if (!seen[key]) { rows[key].remove(); delete rows[key]; } });

@@ -5,6 +5,7 @@ import { useSiteLanguage } from "@/components/site-language";
 import { useGetRoom, getGetRoomQueryKey } from "@workspace/api-client-react";
 import { getGameByRoute } from "@/games-config";
 import { alreadySent, markSent, partyUrl, readSeat, saveSeat, type PartyRoom } from "@/party";
+import { JoinWords } from "@/components/words";
 import { motion } from "framer-motion";
 
 export default function RoomView() {
@@ -89,12 +90,12 @@ export default function RoomView() {
           <h1 className="nt-heading">{t("Session ended", "انتهت الجلسة")}</h1>
           <p className="nt-note nt-center">
             {t(
-              "The host's time ran out and this room has been closed.",
+              "The admin's time ran out and this room has been closed.",
               "انتهى وقت المضيف وأُغلقت هذه الغرفة.",
             )}
           </p>
           <button onClick={() => setLocation("/")} className="nt-btn">
-            {t("Back to home", "العودة للرئيسية")}
+            {t("Back", "العودة")}
           </button>
         </motion.div>
       </Layout>
@@ -109,7 +110,7 @@ export default function RoomView() {
     <Layout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="nt-join">
         <div className="nt-center">
-          <p className="nt-note">{t("Room", "الغرفة")}</p>
+          <p className="nt-note">{t("Room code", "رمز الغرفة")}</p>
           <h1 className="nt-heading" dir="ltr">{room.code}</h1>
         </div>
 
@@ -129,12 +130,12 @@ export default function RoomView() {
               </p>
             )}
             <button type="button" onClick={enter} className="nt-btn w-full">
-              {t("Play now", "العب الآن")}
+              <span><JoinWords /></span>
             </button>
           </>
         ) : (
           <p className="nt-note nt-center">
-            {t("Stay here. You go in together when the host opens the game.", "خلك هني. تدخلون مع بعض أول ما يفتح المضيف اللعبة.")}
+            {t("Stay here. You go in together when the admin starts.", "خلك هني. تدخلون مع بعض أول ما يبدأ المضيف.")}
           </p>
         )}
 

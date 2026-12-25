@@ -9,6 +9,7 @@ import {
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { clearSent, readName, readSeat, saveName, saveSeat } from "@/party";
+import { JoinWords } from "@/components/words";
 import { motion } from "framer-motion";
 
 // Five digits; Arabic keyboards type ٠-٩, so those count too.
@@ -47,7 +48,7 @@ export default function Join() {
     if (!code || !nickname) {
       toast({
         title: t("Missing details", "بيانات ناقصة"),
-        description: t("Enter the room code and your name.", "اكتب رمز الغرفة واسمك."),
+        description: t("Enter the room code and your name.", "أدخل رمز الغرفة واسمك."),
         variant: "destructive",
       });
       return;
@@ -83,9 +84,9 @@ export default function Join() {
         animate={{ opacity: 1, y: 0 }}
         className="nt-join"
       >
-        <h1 className="nt-heading">{t("Join a room (as guest)", "انضم إلى غرفة (كضيف)")}</h1>
+        <h1 className="nt-heading"><JoinWords /></h1>
 
-        {removed && <p className="nt-note nt-center">{t("The host removed you from the room.", "المضيف طلّعك من الغرفة.")}</p>}
+        {removed && <p className="nt-note nt-center">{t("The admin removed you from the room.", "المضيف طلّعك من الغرفة.")}</p>}
 
         <form onSubmit={handleJoin} className="nt-form">
           {account && (

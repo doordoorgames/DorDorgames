@@ -17,6 +17,7 @@ import {
   useUpdateAuthProfile,
 } from "@workspace/api-client-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { CreateWords } from "@/components/words";
 import { PublicLayout } from "@/pages/public-site";
 import { useSiteLanguage } from "./site-language";
 import { useToast } from "@/hooks/use-toast";
@@ -130,7 +131,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
   const continueAfterAuth = (accountRole: Role) => {
     const destination = returnTo ?? (accountRole === "host" ? "/host/dashboard" : "/account");
     if (/^https:\/\//.test(destination)) window.location.replace(destination);
-    else setLocation(destination);
+    else setLocation(destination, { replace: true });
   };
 
   useEffect(() => {
@@ -198,7 +199,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
     await refreshProfile();
     toast({
       title: t("ACCOUNT READY", "حسابك جاهز"),
-      description: t("You received 5 free tokens. Choose a game to start playing.", "حصلت على 5 رموز مجانية. اختر لعبة وابدأ اللعب."),
+      description: t("You received 5 free tokens. Create a room to play.", "حصلت على 5 رموز مجانية. أنشئ غرفة للعب."),
     });
     continueAfterAuth(account.role);
   }
@@ -337,7 +338,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
             <div className="ac-id">
               <div className="ac-name">
                 <h1><bdi>{account.fullName}</bdi></h1>
-                <span className="dd-chip">{account.role === "host" ? t("Host", "مضيف") : t("Player", "لاعب")}</span>
+                <span className="dd-chip">{account.role === "host" ? t("Admin", "مضيف") : t("Player", "لاعب")}</span>
               </div>
               <p><bdi>{account.email}</bdi></p>
             </div>
@@ -349,7 +350,7 @@ export function AccountPortal({ redirectHostToDashboard = false }: { redirectHos
             </div>
 
             <div className="ac-actions">
-              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button">{t("Create a room", "أنشئ غرفة")}</button>}
+              {account.role === "host" && <button onClick={() => setLocation("/host/dashboard")} className="dd-button"><span><CreateWords /></span></button>}
               <button onClick={() => setEditingProfile((value) => !value)} className="dd-button dd-secondary">{t("Edit profile", "تعديل الملف الشخصي")}</button>
               <button onClick={() => setChangingPassword((value) => !value)} className="dd-button dd-secondary">{t("Change password", "تغيير كلمة المرور")}</button>
               <button onClick={() => performLogout(false)} className="dd-button dd-secondary dd-danger">{t("Log out", "تسجيل الخروج")}</button>

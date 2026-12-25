@@ -11,7 +11,7 @@ export default function NotFound() {
         <h1 className="nt-heading">404</h1>
         <p className="nt-note nt-center">{t("This page doesn't exist.", "هذه الصفحة غير موجودة.")}</p>
         <Link href="/" className="nt-btn">
-          {t("Back to home", "العودة للرئيسية")}
+          {t("Back", "العودة")}
         </Link>
       </div>
     </Layout>

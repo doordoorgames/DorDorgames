@@ -20,7 +20,10 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
-import { getGameByRoute } from "@/games-config";
+import { getGameByRoute, type GameConfig } from "@/games-config";
+import { BuyWords, CreateWords } from "@/components/words";
+import { GameSheet } from "@/components/game-sheet";
+import { previousPage } from "@/previous-page";
 import { posterThumbs } from "@/poster-thumbs";
 import { partyUrl, type PartyRoom } from "@/party";
 
@@ -28,7 +31,7 @@ function BuyTimeLink() {
   const { ar } = useSiteLanguage();
   return (
     <Link href="/pricing" className="dd-button dd-secondary w-full">
-      {tokenPricing ? (ar ? "شراء رموز" : "Buy tokens") : (ar ? "شراء وقت إضافي" : "Buy more time")}
+      {tokenPricing ? <span><BuyWords /></span> : (ar ? "شراء وقت إضافي" : "Buy more time")}
     </Link>
   );
 }
@@ -113,6 +116,7 @@ export default function HostDashboard() {
   });
 
   const [selectedGameId, setSelectedGameId] = useState("");
+  const [about, setAbout] = useState<GameConfig | null>(null);
   const [request, setRequest] = useState(readRequest);
   const [now, setNow] = useState(() => Date.now());
 
@@ -182,7 +186,7 @@ export default function HostDashboard() {
               {tokenPricing ? t("NO TOKENS LEFT", "لا توجد رموز متبقية") : t("NO TIME REMAINING", "لا يوجد وقت استضافة")}
             </p>
             <p className="text-xs text-muted-foreground">
-              {tokenPricing ? t("Buy tokens and start playing. You can still join with a room code for free.", "اشترِ رموزًا وابدأ اللعب. يمكنك الانضمام مجاناً برمز الغرفة.") : t("Your hosting time has run out. Purchase more to continue.", "انتهى وقت الاستضافة. اشترِ وقتاً إضافياً للمتابعة.")}
+              {tokenPricing ? t("Buy tokens to play. You can still join with a room code for free.", "اشترِ رموزًا للعب. يمكنك الانضمام مجاناً برمز الغرفة.") : t("Your hosting time has run out. Purchase more to continue.", "انتهى وقت الاستضافة. اشترِ وقتاً إضافياً للمتابعة.")}
             </p>
           </div>
           <div className="w-full max-w-sm">
@@ -207,7 +211,7 @@ export default function HostDashboard() {
     if (isNoTime) {
       toast({
         title: tokenPricing ? t("Tokens needed", "تحتاج إلى رموز") : t("NO TIME REMAINING", "لا يوجد وقت استضافة"),
-        description: tokenPricing ? t("Buy tokens and start playing.", "اشترِ رموزًا وابدأ اللعب.") : t("Purchase more hosting time to start a session.", "اشترِ وقت استضافة إضافياً لبدء الجلسة."),
+        description: tokenPricing ? t("Buy tokens to play.", "اشترِ رموزًا للعب.") : t("Purchase more hosting time to start a session.", "اشترِ وقت استضافة إضافياً لبدء الجلسة."),
         variant: "destructive",
       });
       return;
@@ -221,7 +225,7 @@ export default function HostDashboard() {
     if (useWallet) {
       const mode = playableGame.id === "guessthecharacter" ? "character" : playableGame.id;
       if (!["forehead","character","spy","charades","tfadhloon"].includes(mode) || (!host.tokenBalance && !host.tokenGames?.includes(mode))) {
-        toast({title:t("Buy tokens to host this game.", "اشترِ رموزًا لاستضافة هذه اللعبة."), variant:"destructive"});
+        toast({title:t("Buy tokens to play this game.", "اشترِ رموزًا للعب هذه اللعبة."), variant:"destructive"});
         return;
       }
     }
@@ -239,12 +243,6 @@ export default function HostDashboard() {
         },
       },
     );
-  };
-
-  const handleCloseRoom = () => {
-    if (activeRoom) {
-      closeRoom.mutate({ code: activeRoom.code });
-    }
   };
 
   const handleRequest = async () => {
@@ -276,7 +274,7 @@ export default function HostDashboard() {
 
   const handleSwitchGame = (gameId: string) => {
     if (activeRoom) {
-      // Show the choice at once; "Open game" waits until the room has really changed.
+      // Show the choice at once; the button waits until the room has really changed.
       queryClient.setQueryData<PartyRoom[]>(getListRoomsQueryKey(), (list) =>
         list?.map((r) => (r.code === activeRoom.code ? { ...r, activeGameId: gameId } : r)));
       switchGame.mutate({ code: activeRoom.code, data: { gameId } }, {
@@ -293,25 +291,41 @@ export default function HostDashboard() {
         ? t(`Token balance: ${minutesDisplay}`, `رصيد الرموز: ${minutesDisplay}`)
         : t(`${minutesDisplay} available`, `الوقت المتاح: ${minutesDisplay}`);
 
+  const goBack = (
+    <button type="button" onClick={() => setLocation(previousPage())} className="dd-button dd-secondary is-stop">
+      <span className="hd-back">
+        <svg viewBox="0 0 24 16" aria-hidden="true"><path d="M9 1.5 2.5 8 9 14.5M3 8h20" fill="none" stroke="currentColor" strokeWidth="3" /></svg>
+        {t("Back", "العودة")}
+      </span>
+    </button>
+  );
+
   // The same posters as the homepage. The chosen one stands out, the rest step back.
   const posters = (chosen: string, choose: (id: string) => void) => (
     <div className={chosen ? "hd-cards has-pick" : "hd-cards"}>
       {games
         ?.filter((g) => g.status === "active")
         .map((game) => {
-          const image = (game.route && getGameByRoute(game.route)?.imageUrl) || game.logoUrl;
+          const config = game.route ? getGameByRoute(game.route) : undefined;
+          const image = config?.imageUrl || game.logoUrl;
           const name = ar ? game.titleAr || game.title : game.title;
           return (
-            <button
-              key={game.id}
-              type="button"
-              onClick={() => choose(game.id)}
-              aria-pressed={chosen === game.id}
-              aria-label={name}
-              className="hd-card"
-            >
-              {image ? <img src={posterThumbs[image] ?? image} alt="" width={480} height={720} /> : name}
-            </button>
+            <div key={game.id} className={chosen === game.id ? "hd-cell is-chosen" : "hd-cell"}>
+              <button
+                type="button"
+                onClick={() => choose(game.id)}
+                aria-pressed={chosen === game.id}
+                aria-label={name}
+                className="hd-card"
+              >
+                {image ? <img src={posterThumbs[image] ?? image} alt="" width={480} height={720} /> : name}
+              </button>
+              {chosen === game.id && config && (
+                <button type="button" className="hd-ask" onClick={() => setAbout(config)} aria-label={t(`About ${name}`, `عن ${name}`)}>
+                  {t("?", "؟")}
+                </button>
+              )}
+            </div>
           );
         })}
     </div>
@@ -352,31 +366,33 @@ export default function HostDashboard() {
 
             <div className="hd-actions">
               {activeGame?.status === "active" && activeGame.launchMode !== "coming_soon" && (
-                <a href={partyUrl(activeGame, { code: activeRoom.code, name: activeRoom.hostName ?? "", key: activeRoom.hostKey, host: true, gameId: activeRoom.activeGameId })} onClick={(e) => { if (switchGame.isPending) e.preventDefault(); }} aria-disabled={switchGame.isPending} className="dd-button is-go">{t("Open game", "افتح اللعبة")}</a>
+                <a href={partyUrl(activeGame, { code: activeRoom.code, name: activeRoom.hostName ?? "", key: activeRoom.hostKey, host: true, gameId: activeRoom.activeGameId })} onClick={(e) => { if (switchGame.isPending) e.preventDefault(); }} aria-disabled={switchGame.isPending} className="dd-button is-go"><span><CreateWords /></span></a>
               )}
-              <button onClick={handleCloseRoom} disabled={closeRoom.isPending} className="dd-button dd-secondary is-stop">
-                {t("Close room", "إغلاق الغرفة")}
-              </button>
+              {goBack}
             </div>
 
-            <h2>{t("Change game", "تغيير اللعبة")}</h2>
+            <h2>{t("Pick a game", "اختر لعبة")}</h2>
             {posters(activeRoom.activeGameId, handleSwitchGame)}
           </>
         ) : (
           <>
             <h1>{t("Pick a game", "اختر لعبة")}</h1>
             {posters(selectedGameId, setSelectedGameId)}
-            <button
-              onClick={() => handleStartRoom()}
-              disabled={createRoom.isPending || !selectedGameId || isNoTime}
-              className="dd-button is-go hd-start"
-            >
-              {createRoom.isPending ? t("Creating…", "جارٍ الإنشاء…") : t("Create a room", "أنشئ غرفة")}
-            </button>
+            <div className="hd-actions">
+              <button
+                onClick={() => handleStartRoom()}
+                disabled={createRoom.isPending || !selectedGameId || isNoTime}
+                className="dd-button is-go"
+              >
+                <span><CreateWords /></span>
+              </button>
+              {goBack}
+            </div>
           </>
         )}
         <p className={isLowTime ? "hd-status is-low" : "hd-status"}>{status}</p>
         {!permanentTestAccess && <BuyTimeLink />}
+        {about && <GameSheet game={about} onClose={() => setAbout(null)} />}
       </motion.div>
     </PublicLayout>
   );
