@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLocation, useParams } from "wouter";
 import { Layout } from "@/components/layout";
 import { useSiteLanguage } from "@/components/site-language";
 import { useGetRoom, getGetRoomQueryKey } from "@workspace/api-client-react";
 import { getGameByRoute } from "@/games-config";
+import { alreadySent, markSent, partyUrl, readSeat, saveSeat, type PartyRoom } from "@/party";
 import { motion } from "framer-motion";
 
 export default function RoomView() {
@@ -14,14 +15,50 @@ export default function RoomView() {
   const { ar } = useSiteLanguage();
   const t = (en: string, arabic: string) => (ar ? arabic : en);
 
-  const { data: room, isLoading, error } = useGetRoom(code, {
+  const { data, isLoading, error } = useGetRoom(code, {
     query: {
       enabled: !!code && !sessionEnded,
-      refetchInterval: 3000,
+      refetchInterval: 2000,
       queryKey: getGetRoomQueryKey(code),
       retry: false,
     },
   });
+
+  const room = data as PartyRoom | undefined;
+  const [seat] = useState(() => readSeat(code));
+  const [going, setGoing] = useState(false);
+  const busy = new URLSearchParams(window.location.search).has("busy");
+
+  const playableGame = room?.activeGame?.route ? getGameByRoute(room.activeGame.route) : undefined;
+  const game = playableGame?.status === "active" && playableGame.launchMode !== "coming_soon" ? playableGame : undefined;
+  const launchAt = room?.launch?.at;
+
+  const enter = useCallback(() => {
+    if (!game || !seat || !launchAt) return;
+    markSent(code, launchAt);
+    setGoing(true);
+    window.location.assign(partyUrl(game, { code, name: seat.name, key: seat.key }));
+  }, [game, seat, launchAt, code]);
+
+  // The host opened a game: everyone goes in together.
+  useEffect(() => {
+    if (launchAt && !alreadySent(code, launchAt)) enter();
+  }, [launchAt, code, enter]);
+
+  // Coming back with the browser's back button must not leave the loading screen up.
+  useEffect(() => {
+    const back = (event: PageTransitionEvent) => { if (event.persisted) setGoing(false); };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+
+  // No seat here, or the host removed this player.
+  const removed = !!room && !!seat && !room.guests.includes(seat.name);
+  useEffect(() => {
+    if (seat && !removed) return;
+    if (removed) saveSeat(code, null);
+    setLocation(removed ? `/join/${code}?removed=1` : `/join/${code}`);
+  }, [seat, removed, code, setLocation]);
 
   useEffect(() => {
     if (!error) return;
@@ -33,10 +70,10 @@ export default function RoomView() {
     }
   }, [error, setLocation]);
 
-  if (isLoading && !room) {
+  if (going || (isLoading && !room)) {
     return (
       <Layout>
-        <p className="nt-note nt-center">{t("Connecting…", "جارٍ الاتصال…")}</p>
+        <p className="nt-note nt-center">{going ? t("Taking you in…", "ندخلكم اللعبة…") : t("Connecting…", "جارٍ الاتصال…")}</p>
       </Layout>
     );
   }
@@ -68,13 +105,6 @@ export default function RoomView() {
     return null;
   }
 
-  const playableGame = room.activeGame?.route
-    ? getGameByRoute(room.activeGame.route)
-    : undefined;
-  const gameUrl = playableGame?.status === "active" && playableGame.launchMode !== "coming_soon"
-    ? playableGame.externalUrl
-    : undefined;
-
   return (
     <Layout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="nt-join">
@@ -91,18 +121,30 @@ export default function RoomView() {
           <h2>{ar ? room.activeGame?.titleAr || room.activeGame?.title : room.activeGame?.title}</h2>
         </div>
 
-        {gameUrl && (
-          <a href={gameUrl} target="_blank" rel="noopener noreferrer" className="nt-btn w-full">
-            {t("Play now", "العب الآن")}
-          </a>
+        {launchAt && game ? (
+          <>
+            {busy && (
+              <p className="nt-note nt-center">
+                {t("The game already started. You go in as soon as this one ends.", "اللعبة بدأت. تدخل معهم أول ما تخلص.")}
+              </p>
+            )}
+            <button type="button" onClick={enter} className="nt-btn w-full">
+              {t("Play now", "العب الآن")}
+            </button>
+          </>
+        ) : (
+          <p className="nt-note nt-center">
+            {t("Stay here. You go in together when the host opens the game.", "خلك هني. تدخلون مع بعض أول ما يفتح المضيف اللعبة.")}
+          </p>
         )}
 
         <div>
           <p className="nt-note">
-            {t("Players", "اللاعبون")} ({room.guests?.length ?? 0})
+            {t("Players", "اللاعبون")} ({room.guests.length + (room.hostName ? 1 : 0)})
           </p>
           <div className="nt-players">
-            {room.guests?.map((guest, i) => (
+            {room.hostName && <span className="nt-player"><bdi>{room.hostName}</bdi></span>}
+            {room.guests.map((guest, i) => (
               <span key={i} className="nt-player">
                 <bdi>{guest}</bdi>
               </span>
