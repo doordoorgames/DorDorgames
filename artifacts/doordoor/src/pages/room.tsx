@@ -5,6 +5,7 @@ import { useSiteLanguage } from "@/components/site-language";
 import { useGetRoom, getGetRoomQueryKey } from "@workspace/api-client-react";
 import { getGameByRoute } from "@/games-config";
 import { alreadySent, markSent, partyUrl, readSeat, saveSeat, type PartyRoom } from "@/party";
+import { posterThumbs } from "@/poster-thumbs";
 import { JoinWords } from "@/components/words";
 import { motion } from "framer-motion";
 
@@ -111,16 +112,19 @@ export default function RoomView() {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="nt-join">
         <div className="nt-center">
           <p className="nt-note">{t("Room code", "رمز الغرفة")}</p>
-          <h1 className="nt-heading" dir="ltr">{room.code}</h1>
+          <h1 className="nt-heading rm-code" dir="ltr">{room.code}</h1>
         </div>
 
-        <div className="nt-card nt-game">
-          <p className="nt-note">{t("Current game", "اللعبة الحالية")}</p>
-          {room.activeGame?.logoUrl ? (
-            <img src={room.activeGame.logoUrl} alt="" className="nt-game-art" />
-          ) : null}
-          <h2>{ar ? room.activeGame?.titleAr || room.activeGame?.title : room.activeGame?.title}</h2>
+        <div className="hd-guests">
+          {room.hostName && <span className="nt-player is-host"><bdi>{room.hostName}</bdi></span>}
+          {room.guests.map((guest) => <span key={guest} className="nt-player"><bdi>{guest}</bdi></span>)}
         </div>
+
+        {game?.imageUrl ? (
+          <img key={game.id} src={posterThumbs[game.imageUrl] ?? game.imageUrl} alt={ar ? game.titleAr : game.title} className="rm-poster" width={480} height={720} />
+        ) : (
+          <h2 className="rm-wait">{t("The admin is picking a game", "المضيف يختار اللعبة")}</h2>
+        )}
 
         {launchAt && game ? (
           <>
@@ -138,20 +142,6 @@ export default function RoomView() {
             {t("Stay here. You go in together when the admin starts.", "خلك هني. تدخلون مع بعض أول ما يبدأ المضيف.")}
           </p>
         )}
-
-        <div>
-          <p className="nt-note">
-            {t("Players", "اللاعبون")} ({room.guests.length + (room.hostName ? 1 : 0)})
-          </p>
-          <div className="nt-players">
-            {room.hostName && <span className="nt-player"><bdi>{room.hostName}</bdi></span>}
-            {room.guests.map((guest, i) => (
-              <span key={i} className="nt-player">
-                <bdi>{guest}</bdi>
-              </span>
-            ))}
-          </div>
-        </div>
       </motion.div>
     </Layout>
   );

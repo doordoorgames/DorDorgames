@@ -261,4 +261,6 @@
   };
   Object.defineProperty(P, "leaving", { get: function () { return leaving; } });
   if (entering || onTrip) cover(); else toDordor();
+  // A page that never got going (removed player, lost game): ask the room where this phone belongs.
+  if (P.on && !entering) setTimeout(function () { if (!gameCode && !leaving && me) { if (P.host) follow(me.g || "", false); else follow(me.g || "none", false); } }, 4000);
 })();
