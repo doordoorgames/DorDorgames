@@ -48,6 +48,12 @@ export const synopses: Record<
   },
 };
 
+/** "1 token", raised, breathing and catching the light like the buttons around it. */
+function TokenPlate() {
+  const { ar } = useSiteLanguage();
+  return <b className="tk"><span>{ar ? "رمز واحد" : "1 token"}</span></b>;
+}
+
 /** What the game is and what a token buys. With `actions`, also the two ways to start. */
 export function GameSheet({ game, onClose, actions = false }: { game: GameConfig; onClose: () => void; actions?: boolean }) {
   const { ar } = useSiteLanguage();
@@ -77,7 +83,7 @@ export function GameSheet({ game, onClose, actions = false }: { game: GameConfig
             <p>{ar ? info.textAr : info.text}</p>
             {tokenPricing && value ? (
               <p className="tv">
-                <b>{ar ? "رمز واحد" : "1 token"}</b> = {ar ? value.ar : value.en}
+                <TokenPlate /> = {ar ? value.ar : value.en}
               </p>
             ) : null}
             {actions && (
@@ -113,7 +119,7 @@ export function TokenQuestion({ game, onYes, onNo }: { game: GameConfig; onYes: 
         <div className="tq" onClick={(event) => event.stopPropagation()}>
           <img src={game.imageUrl ? (posterThumbs[game.imageUrl] ?? game.imageUrl) : ""} alt="" width={480} height={720} />
           <h2 id="tq-title">
-            <b>{ar ? "رمز واحد" : "1 token"}</b> = {value ? (ar ? value.ar : value.en) : ""}
+            <TokenPlate /> = {value ? (ar ? value.ar.replace(" من أي فئة مواضيع", "") : value.en.replace(" of any category", "")) : ""}
           </h2>
           <div className="tq-two">
             <button type="button" className="rh-slant rh-pink tq-yes" onClick={onYes}><span>{ar ? "نعم" : "Yes"}</span></button>

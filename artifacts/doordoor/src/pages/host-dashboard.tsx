@@ -114,7 +114,7 @@ export default function HostDashboard() {
   const { data: roomData } = useGetRoom(activeRoom?.code || "", {
     query: {
       enabled: !!activeRoom?.code,
-      refetchInterval: 5000,
+      refetchInterval: 2000,
       queryKey: getGetRoomQueryKey(activeRoom?.code || ""),
     },
   });
@@ -241,45 +241,24 @@ export default function HostDashboard() {
     window.location.assign(partyUrl(game, { code: room.code, name: room.hostName ?? "", key: room.hostKey, host: true, gameId: room.activeGameId, agreed }));
   };
 
-  const handleStartRoom = (gameId: string, agreed: boolean) => {
-    if (!gameId) {
-      toast({ title: t("SELECT A GAME", "اختر لعبة"), variant: "destructive" });
-      return;
-    }
-    if (isNoTime) {
+  /** The room opens here first: code, QR and names. The game comes later. */
+  const openRoom = async (gameId?: string) => {
+    const add = (room: unknown) => queryClient.setQueryData<PartyRoom[]>(getListRoomsQueryKey(), (list) => [...(list ?? []), room as PartyRoom]);
+    const create = (id?: string) => createRoom.mutateAsync({ data: { gameId: id } as { gameId: string } });
+    try {
+      add(await create(gameId).catch((error: { status?: number }) => {
+        // The server from before this version still wants a game.
+        if (error?.status === 400 && !gameId) return create(games?.find((game) => game.status === "active")?.id);
+        throw error;
+      }));
+    } catch (error) {
+      const noTime = (error as { status?: number })?.status === 403;
       toast({
-        title: tokenPricing ? t("Tokens needed", "تحتاج إلى رموز") : t("NO TIME REMAINING", "لا يوجد وقت استضافة"),
-        description: tokenPricing ? t("Buy tokens to play.", "اشترِ رموزًا للعب.") : t("Purchase more hosting time to start a session.", "اشترِ وقت استضافة إضافياً لبدء الجلسة."),
+        title: noTime ? t("Tokens needed", "تحتاج إلى رموز") : t("The room did not open", "الغرفة ما فتحت"),
+        description: noTime ? t("Buy tokens to play.", "اشترِ رموزًا للعب.") : t("Try again.", "حاول مرة ثانية."),
         variant: "destructive",
       });
-      return;
     }
-    const selectedGame = games?.find((game) => game.id === gameId);
-    const playableGame = selectedGame?.route ? getGameByRoute(selectedGame.route) : undefined;
-    if (!playableGame || playableGame.status !== "active" || playableGame.launchMode === "coming_soon") {
-      toast({ title: t("GAME UNAVAILABLE", "اللعبة غير متاحة"), description: t("Please choose an available game.", "اختر لعبة متاحة."), variant: "destructive" });
-      return;
-    }
-    if (useWallet) {
-      const mode = playableGame.id === "guessthecharacter" ? "character" : playableGame.id;
-      if (!["forehead","character","spy","charades","tfadhloon"].includes(mode) || (!host.tokenBalance && !host.tokenGames?.includes(mode))) {
-        toast({title:t("Buy tokens to play this game.", "اشترِ رموزًا للعب هذه اللعبة."), variant:"destructive"});
-        return;
-      }
-    }
-    createRoom.mutate(
-      { data: { gameId } },
-      {
-        onSuccess: (room) => {
-          enterGame(room as PartyRoom, playableGame, agreed);
-        },
-        onError: (err: any) => {
-          const msg =
-            err?.data?.error || err?.message || t("Failed to create room", "تعذّر إنشاء الغرفة");
-          toast({ title: t("ERROR", "حدث خطأ"), description: msg, variant: "destructive" });
-        },
-      },
-    );
   };
 
   const chooseGame = (gameId: string) => {
@@ -309,22 +288,18 @@ export default function HostDashboard() {
       setRequest(null);
       return;
     }
-    // Arriving with a game already chosen: only the question is left.
-    if (chosen) {
-      if (stale) setSelectedGameId(chosen.id);
-      else chooseGame(chosen.id);
-      if (!isNoTime) setAsking(true);
-    }
+    if (!activeRoom || stale) await openRoom(chosen?.id);
+    else if (chosen) chooseGame(chosen.id);
+    if (chosen) setSelectedGameId(chosen.id);
     setRequest(null);
   };
 
-  /** Into the chosen game with everyone: the same room if there is one, otherwise a new one. */
+  /** Everyone in the room goes into the chosen game together. */
   const play = async (agreed: boolean) => {
     setAsking(false);
     const route = games?.find((game) => game.id === selectedGameId)?.route;
     const config = route ? getGameByRoute(route) : undefined;
-    if (!config) return;
-    if (!activeRoom) return handleStartRoom(selectedGameId, agreed);
+    if (!config || !activeRoom) return;
     setGoing(true);
     try {
       enterGame((await switchGame.mutateAsync({ code: activeRoom.code, data: { gameId: selectedGameId } })) as PartyRoom, config, agreed);
@@ -403,7 +378,7 @@ export default function HostDashboard() {
     return (
       <PublicLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
-          <p>{request ? t("One moment…", "لحظة…") : t("Getting the game ready…", "نجهز اللعبة…")}</p>
+          <p>{going ? t("Getting the game ready…", "نجهز اللعبة…") : t("Opening your room…", "نجهز الغرفة…")}</p>
         </div>
         {request && games && rooms && <RunOnce run={handleRequest} />}
       </PublicLayout>
@@ -431,16 +406,23 @@ export default function HostDashboard() {
               {roomData?.guests?.map((g) => <span key={g} className="nt-player"><bdi>{g}</bdi></span>)}
             </div>
 
+            <h2>{t("Pick a game", "اختر لعبة")}</h2>
+            {posters(selectedGameId, chooseGame)}
+            <div className="hd-actions">
+              <button type="button" onClick={pressMain} aria-disabled={!selectedGameId} className="dd-button is-go hd-play">
+                <span><PlayWords /></span>
+              </button>
+              {goBack}
+            </div>
           </>
-        ) : null}
-        <h2>{t("Pick a game", "اختر لعبة")}</h2>
-        {posters(selectedGameId, chooseGame)}
-        <div className="hd-actions">
-          <button type="button" onClick={pressMain} aria-disabled={!selectedGameId} className={activeRoom ? "dd-button is-go hd-play" : "dd-button is-go hd-play is-new"}>
-            <span>{activeRoom ? <PlayWords /> : <CreateWords />}</span>
-          </button>
-          {goBack}
-        </div>
+        ) : (
+          <div className="hd-actions hd-none">
+            <button type="button" onClick={() => setRequest({ game: null })} className="dd-button is-go">
+              <span><CreateWords /></span>
+            </button>
+            {goBack}
+          </div>
+        )}
         <p className={isLowTime ? "hd-status is-low" : "hd-status"}>{status}</p>
         {!permanentTestAccess && <BuyTimeLink />}
         {asking && chosenConfig && <TokenQuestion game={chosenConfig} onYes={() => void play(true)} onNo={() => setAsking(false)} />}

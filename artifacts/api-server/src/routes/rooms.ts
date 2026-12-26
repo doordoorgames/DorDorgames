@@ -17,8 +17,9 @@ import type { Room } from "../lib/store.js";
 
 const router: IRouter = Router();
 
+// A room may open before its game is chosen.
 const CreateRoomBody = z.object({
-  gameId: z.string(),
+  gameId: z.string().optional(),
 });
 
 const newKey = () => randomBytes(18).toString("base64url");
@@ -86,14 +87,13 @@ router.get("/rooms", requireHostIdentity, (req, res) => {
 router.post("/rooms", requireHostIdentity, async (req, res) => {
   const bodyResult = CreateRoomBody.safeParse(req.body);
   if (!bodyResult.success) {
-    res.status(400).json({ error: "gameId is required" });
+    res.status(400).json({ error: "Invalid game" });
     return;
   }
-  const { gameId } = bodyResult.data;
+  const gameId = bodyResult.data.gameId ?? "";
   const host = req.hostAccount!;
 
-  const game = store.games.get(gameId);
-  if (!game) {
+  if (gameId && !store.games.get(gameId)) {
     res.status(404).json({ error: "Game not found" });
     return;
   }
