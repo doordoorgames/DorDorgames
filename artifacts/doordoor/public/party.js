@@ -170,6 +170,25 @@
     Object.keys(rows).forEach(function (key) { if (!seen[key]) { rows[key].remove(); delete rows[key]; } });
   }
 
+  // ── No start pages ────────────────────────────────────────────────────────
+  // Rooms are created and joined on www.dordor.games only. Anyone who lands on a game's own
+  // start page without a party is taken there, whatever link or old tab brought them.
+  var GAMES = { "tfadhloon.dordor.games": "tfadhloon", "spy.dordor.games": "spy", "guessyourword.dordor.games": "forehead", "guessthecharacter.dordor.games": "guessthecharacter", "charades.dordor.games": "charades" };
+  var START = /^\/(?:(?:tfadhloon|spy)-homepage(?:\.html)?|forehead|character|charades|home|mode)?\/?$/;
+  function toDordor() {
+    var game = GAMES[location.hostname];
+    if (P.on || !game || !START.test(location.pathname)) return false;
+    cover();
+    location.replace(SITE + (new URLSearchParams(location.search).has("room") ? "/join" : "/play?game=" + game));
+    return true;
+  }
+  /* The game could not open: back to the room, which says why. Never the start page. */
+  function failed(error) {
+    var path = P.host ? "/host/dashboard?failed=" + ((error && error.status) || 0) : "/room/" + me.c + "?busy=1";
+    console.error("[party] could not open the game", error);
+    forget(); go(path);
+  }
+
   function cover() {
     document.documentElement.classList.add("dp-entering");
     var show = function () {
@@ -180,23 +199,19 @@
     };
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
   }
-  function uncover() {
-    document.documentElement.classList.remove("dp-entering");
-    document.querySelectorAll(".dp-wait").forEach(function (el) { el.remove(); });
-  }
 
   var P = window.DordorParty = {
     on: !!me, entering: entering, host: !!(me && me.h), name: me ? me.n : "", code: me ? me.c : "",
     joinUrl: me ? SITE + "/join/" + me.c : "", state: null, lost: false,
 
     /* Straight from the room to the game's lobby, with no screens in between.
-       game: resume(code) create(name) join(code, name) open(code) fail(error) */
+       game: resume(code) create(name) join(code, name) open(code) */
     enter: async function (game) {
       cover();
       try { P.state = await steady("party", { name: me.n, here: false }); }
       catch (error) {
         if (error.status === 403 || error.status === 404) { var room = me.c; forget(); return go(P.host ? "/host/dashboard" : "/join/" + room); }
-        uncover(); return game.fail(error);
+        return failed(error);
       }
       var launch = P.state.launch, code;
       if (!P.host) {
@@ -210,7 +225,7 @@
         code = launch && P.state.gameId === me.i && (await Promise.resolve(game.resume(launch.gameCode)).catch(function () { return false; })) ? launch.gameCode : await game.create(me.n);
         P.state = await steady("launch", { gameCode: String(code), gameId: me.i });
         me.g = String(code); save();
-      } catch (error) { console.error("[party] create", error); uncover(); return game.fail(error); }
+      } catch (error) { return failed(error); }
       game.open(code);
     },
     /* On the game's lobby page: this phone has arrived. The host calls everyone in. */
@@ -231,12 +246,13 @@
     },
     mount: function (el, options) { box = el; opts = options || {}; draw(); },
     onchange: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (l) { return l !== fn; }); }; },
-    uncover: uncover,
+    toDordor: toDordor,
+    hostName: function () { return P.state ? P.state.hostName : ""; },
     away: function () { return P.lost || !P.state ? [] : P.state.guests.filter(function (g) { return !g.here; }).map(function (g) { return g.name; }); },
     /* Everyone in the room has reached this lobby. */
     ready: function () { return P.lost || (!!P.state && P.away().length === 0); },
     waitingText: function () { return say("ننتظر ", "Waiting for ") + P.away().join(say("، ", ", ")); },
   };
   Object.defineProperty(P, "leaving", { get: function () { return leaving; } });
-  if (entering) cover();
+  if (entering) cover(); else toDordor();
 })();

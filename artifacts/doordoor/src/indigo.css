@@ -1475,3 +1475,17 @@ html[lang="ar"] .tp-price { direction: rtl; }
   .rh .rh-card { flex-basis: min(31%, 17.2svh); margin-inline: 1%; }
   .rh .rh-card:nth-child(n + 4) { margin-top: -3.5%; }
 }
+
+/* ---------- the room: code first, then the people, then the games ---------- */
+.hd-actions { grid-auto-columns: auto; justify-content: center; width: auto; }
+:root:root:root .dd-public.dd-night .hd-actions .dd-button { width: auto; padding-inline: 30px; }
+:root:root:root .dd-public.dd-night .hd-actions .hd-play { font-size: 1.6rem; padding-inline: 46px; }
+:root:root:root .dd-public.dd-night .hd-room h1 { font-size: min(3.8rem, 15vw); letter-spacing: 0.03em; }
+.hd-qr { padding: 6px; background: #e6e0ff; }
+.hd-guests { gap: 9px 12px; }
+.hd-guests .nt-player { font-size: 1.15rem; animation: hd-arrive 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.hd-guests .nt-player:nth-child(3n + 2) { --ih: 318; }
+.hd-guests .nt-player:nth-child(3n) { --ih: 205; }
+.hd-guests .nt-player.is-host { background: hsl(46 88% 58%); color: #2a1f6b; }
+@keyframes hd-arrive { from { opacity: 0; translate: 0 14px; scale: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .hd-guests .nt-player { animation: none; } }
