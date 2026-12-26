@@ -1489,3 +1489,24 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .hd-guests .nt-player.is-host { background: hsl(46 88% 58%); color: #2a1f6b; }
 @keyframes hd-arrive { from { opacity: 0; translate: 0 14px; scale: 0.8; } }
 @media (prefers-reduced-motion: reduce) { .hd-guests .nt-player { animation: none; } }
+
+/* nothing chosen yet: the button is grey, and takes its own colour with the game */
+:root:root:root .dd-public.dd-night .hd-actions .dd-button.is-go { transition: filter 0.3s; }
+:root:root:root .dd-public.dd-night .hd-actions .dd-button.is-go[aria-disabled="true"] { filter: grayscale(1) brightness(1.12); opacity: 0.6; }
+:root:root:root .dd-public.dd-night .hd-actions .hd-play.is-new { font-size: 1.35rem; padding-inline: 34px; }
+.hd-cards { margin-top: 30px; }
+
+/* one token buys… yes or no */
+.rh .tq { display: grid; justify-items: center; gap: 18px; text-align: center; animation: rh-grow 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.rh .tq img { width: min(46vw, 27svh); height: auto; aspect-ratio: 2 / 3; object-fit: cover; }
+.rh .tq h2 { margin: 0; font: 400 1.7rem/1.6 var(--game); color: #fff8dc; }
+.rh .tq h2 b { display: inline-block; padding: 0.3em 0.7em 0.1em; line-height: 1.2; font-weight: 400; background: #f012f6; clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%); }
+.rh .tq-two { display: flex; gap: 14px; }
+.rh .tq-two .rh-slant { min-height: 56px; padding: 0 34px; }
+.rh .tq-two span { padding-top: 4px; font: 400 1.5rem/1 var(--game); text-shadow: 1px 1px 0 hsl(var(--ih) var(--is) 20% / 0.55); }
+.rh .rh-slant.tq-yes { --ih: 176; --is: 36%; --l: 35 !important; }
+.rh .rh-slant.tq-no { --ih: 346; --is: 58%; --l: 27 !important; }
+
+/* create and join in the synopsis: each as wide as its own words */
+.rh .rh-sheet-two { justify-items: center; }
+.rh .rh-sheet-two .rh-sheet-play { width: auto; }

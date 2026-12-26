@@ -23,15 +23,22 @@
     try {
       var bytes = atob(ticket[1].replace(/-/g, "+").replace(/_/g, "/"));
       var data = JSON.parse(decodeURIComponent(escape(bytes)));
-      if (/^\d{5}$/.test(data.c) && data.k && data.n) { me = { c: data.c, n: data.n, k: data.k, h: data.h ? 1 : 0, i: data.i }; entering = true; save(); }
+      if (/^\d{5}$/.test(data.c) && data.k && data.n) { me = { c: data.c, n: data.n, k: data.k, h: data.h ? 1 : 0, i: data.i, y: data.y ? 1 : 0 }; entering = true; save(); }
     } catch (_) {}
     history.replaceState(null, "", location.pathname + location.search);
   }
 
+  // Asks again if the page changes its mind while leaving.
+  var again = 0, onTrip = false;
+  function travel(path) {
+    location.replace(SITE + path);
+    clearInterval(again);
+    again = setInterval(function () { location.replace(SITE + path); }, 4000);
+  }
   try {
     var trip = JSON.parse(sessionStorage.getItem(GO));
     sessionStorage.removeItem(GO);
-    if (trip && !entering && Date.now() - trip[0] < 5000) location.replace(SITE + trip[1]);
+    if (trip && !entering && Date.now() - trip[0] < 5000) { onTrip = true; travel(trip[1]); }
   } catch (_) {}
 
   var css = document.createElement("style");
@@ -73,14 +80,11 @@
       catch (error) { if (i === 3 || (error.status && error.status < 500)) throw error; await wait(700 * (i + 1)); }
     }
   }
-  var again = 0;
   function go(path) {
     stop(); leaving = true;
     // The game may be changing page at the same moment; the next page then finishes the trip.
     try { sessionStorage.setItem(GO, JSON.stringify([Date.now(), path])); } catch (_) {}
-    location.replace(SITE + path);
-    clearInterval(again);
-    again = setInterval(function () { location.replace(SITE + path); }, 8000);
+    travel(path);
   }
 
   // ── Checking in, and following the host ───────────────────────────────────
@@ -177,9 +181,9 @@
   var START = /^\/(?:(?:tfadhloon|spy)-homepage(?:\.html)?|forehead|character|charades|home|mode)?\/?$/;
   function toDordor() {
     var game = GAMES[location.hostname];
-    if (P.on || !game || !START.test(location.pathname)) return false;
+    if (P.on || onTrip || !game || !START.test(location.pathname)) return false;
     cover();
-    location.replace(SITE + (new URLSearchParams(location.search).has("room") ? "/join" : "/play?game=" + game));
+    travel(new URLSearchParams(location.search).has("room") ? "/join" : "/play?game=" + game);
     return true;
   }
   /* The game could not open: back to the room, which says why. Never the start page. */
@@ -194,7 +198,7 @@
     var show = function () {
       if (!document.documentElement.classList.contains("dp-entering") || document.querySelector(".dp-wait")) return;
       var el = document.createElement("div"); el.className = "dp-wait"; el.dir = ar() ? "rtl" : "ltr";
-      el.innerHTML = "<i></i><span></span>"; el.lastChild.textContent = say("ندخلكم اللعبة…", "Taking you in…");
+      el.innerHTML = "<i></i><span></span>"; el.lastChild.textContent = leaving ? say("نرجع لدور دور…", "Back to Dordor.games…") : say("نجهز اللعبة…", "Getting the game ready…");
       document.body.appendChild(el);
     };
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
@@ -239,7 +243,7 @@
     /* Back to the same room. When the host goes, everyone goes. */
     leave: async function () {
       if (!me || leaving) return;
-      cover(); stop(); leaving = true;
+      stop(); leaving = true; cover();
       var path = P.host ? "/host/dashboard" : "/room/" + me.c;
       if (P.host) await steady("launch", { gameCode: null }).catch(function () {});
       forget(); go(path);
@@ -247,6 +251,8 @@
     mount: function (el, options) { box = el; opts = options || {}; draw(); },
     onchange: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (l) { return l !== fn; }); }; },
     toDordor: toDordor,
+    /* "Use one token?" was already answered with yes on www.dordor.games. True once. */
+    agreed: function () { if (!me || !me.y) return false; me.y = 0; save(); return true; },
     hostName: function () { return P.state ? P.state.hostName : ""; },
     away: function () { return P.lost || !P.state ? [] : P.state.guests.filter(function (g) { return !g.here; }).map(function (g) { return g.name; }); },
     /* Everyone in the room has reached this lobby. */
@@ -254,5 +260,5 @@
     waitingText: function () { return say("ننتظر ", "Waiting for ") + P.away().join(say("، ", ", ")); },
   };
   Object.defineProperty(P, "leaving", { get: function () { return leaving; } });
-  if (entering) cover(); else toDordor();
+  if (entering || onTrip) cover(); else toDordor();
 })();
