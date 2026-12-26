@@ -17,6 +17,11 @@ export function CreateWords() {
   const { ar } = useSiteLanguage();
   return <Words text={ar ? "أنشئ غرفة" : "Create a room"} note={ar ? "كمضيف" : "as admin"} kind="bk-create" />;
 }
+/** Inside a room: everyone goes into the chosen game together. */
+export function PlayWords() {
+  const { ar } = useSiteLanguage();
+  return <>{ar ? "العب" : "Play"}</>;
+}
 export function JoinWords() {
   const { ar } = useSiteLanguage();
   return <Words text={ar ? "انضم إلى غرفة" : "Join a room"} note={ar ? "كضيف" : "as guest"} kind="bk-join" />;

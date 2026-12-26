@@ -95,3 +95,33 @@ export function GameSheet({ game, onClose, actions = false }: { game: GameConfig
     document.body,
   );
 }
+
+/** Before the game opens: what one token buys. Yes goes in, no stays in the room. */
+export function TokenQuestion({ game, onYes, onNo }: { game: GameConfig; onYes: () => void; onNo: () => void }) {
+  const { ar } = useSiteLanguage();
+  const value = TOKEN_VALUE[game.id];
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onNo(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onNo]);
+
+  return createPortal(
+    <div className="rh rh-over" lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
+      <div className="rh-sheet" role="dialog" aria-modal="true" aria-labelledby="tq-title" onClick={onNo}>
+        <div className="tq" onClick={(event) => event.stopPropagation()}>
+          <img src={game.imageUrl ? (posterThumbs[game.imageUrl] ?? game.imageUrl) : ""} alt="" width={480} height={720} />
+          <h2 id="tq-title">
+            <b>{ar ? "رمز واحد" : "1 token"}</b> = {value ? (ar ? value.ar : value.en) : ""}
+          </h2>
+          <div className="tq-two">
+            <button type="button" className="rh-slant rh-pink tq-yes" onClick={onYes}><span>{ar ? "نعم" : "Yes"}</span></button>
+            <button type="button" className="rh-slant rh-pink tq-no" onClick={onNo}><span>{ar ? "لا" : "No"}</span></button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

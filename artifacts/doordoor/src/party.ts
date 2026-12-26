@@ -18,9 +18,9 @@ const ENTRY: Record<string, string> = {
 };
 
 /** The ticket sits after the #, so names and keys never reach a server log. Read by public/party.js. */
-export function partyUrl(game: GameConfig, member: { code: string; name: string; key?: string; host?: boolean; gameId?: string }) {
-  if (!member.key || !ENTRY[game.id]) return game.externalUrl;
-  const json = JSON.stringify({ c: member.code, n: member.name || "Host", k: member.key, h: member.host ? 1 : 0, i: member.gameId });
+export function partyUrl(game: GameConfig, member: { code: string; name: string; key?: string; host?: boolean; gameId?: string; agreed?: boolean }) {
+  if (!member.key || !ENTRY[game.id]) return `/play?game=${game.id}`;
+  const json = JSON.stringify({ c: member.code, n: member.name || "Host", k: member.key, h: member.host ? 1 : 0, i: member.gameId, y: member.agreed ? 1 : 0 });
   const bytes = String.fromCharCode(...new TextEncoder().encode(json));
   const ticket = btoa(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${game.externalUrl}${ENTRY[game.id]}#party=${ticket}`;
