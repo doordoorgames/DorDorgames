@@ -405,6 +405,62 @@ async function beginWordDisplay(roomCode: string, permit: Permit) {
   broadcast(roomCode, { type: "roomUpdate", payload: await getRoomState(roomCode) });
 }
 
+// ── THE GAME GOES ON WITHOUT A REMOVED PLAYER ─────────────────────────────────
+
+async function continueWithout(roomCode: string, removedId: number, hostId: number) {
+  const rs = roomRoundState.get(roomCode);
+  if (rs) {
+    delete rs.playerWords[removedId];
+    rs.readyPlayerIds = rs.readyPlayerIds.filter((id) => id !== removedId);
+  }
+
+  const character = roomCharacterState.get(roomCode);
+  if (character) {
+    if (character.adminId === removedId) character.adminId = hostId;
+    character.playerGuesses = character.playerGuesses.filter((g) => g.playerId !== removedId);
+  }
+
+  const charades = roomCharadesState.get(roomCode);
+  const seat = charades?.playerQueue.indexOf(removedId) ?? -1;
+  if (charades && seat !== -1) {
+    // If it was their turn, the next player acts the same word.
+    charades.playerQueue = charades.playerQueue.filter((id) => id !== removedId);
+    if (seat < charades.currentPerformerIdx) charades.currentPerformerIdx--;
+    if (charades.currentPerformerIdx >= charades.playerQueue.length) charades.currentPerformerIdx = 0;
+  }
+
+  let state = await getRoomState(roomCode);
+  if (state?.status === "countdown" && state.players.filter((p) => p.connected).length < 2) {
+    clearRoomTimer(roomCode);
+    await db.update(roomsTable).set({ status: "waiting" }).where(eq(roomsTable.code, roomCode));
+    state = await getRoomState(roomCode);
+  }
+  if (!state) return;
+  if (rs && state.status === "word_display") {
+    for (const [ws, c] of clients.entries()) {
+      if (c.roomCode !== roomCode || !c.playerId) continue;
+      sendTo(ws, {
+        type: "roundStart",
+        payload: {
+          roundNumber: rs.roundNumber,
+          myWord: rs.playerWords[c.playerId] ?? "???",
+          isImposter: c.playerId === rs.imposterId,
+          categoryName: rs.categoryName,
+          allPlayerWords: state.players.map((p) => ({
+            playerId: p.id,
+            playerName: p.name,
+            word: p.id === c.playerId ? "???" : (rs.playerWords[p.id] ?? "???"),
+          })),
+        },
+      });
+    }
+  }
+  if (rs && state.status === "reveal") broadcast(roomCode, { type: "readyUpdate", payload: { readyPlayerIds: rs.readyPlayerIds } });
+  broadcast(roomCode, { type: "roomUpdate", payload: state });
+  if (character) await broadcastCharacterState(roomCode);
+  if (charades) await broadcastCharadesState(roomCode);
+}
+
 // ── MESSAGE HANDLER ───────────────────────────────────────────────────────────
 
 async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
@@ -544,6 +600,29 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
   }
 
   if (!client.roomCode) return;
+
+  // ── HOST REMOVES A PLAYER (at any moment) ────────────────────────────────
+  if (type === "kickPlayer") {
+    const { roomCode } = payload as { roomCode: string };
+    const targetId = Number(payload.targetPlayerId);
+    const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
+    if (!room) return;
+    const host = await db.query.playersTable.findFirst({
+      where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
+    });
+    if (!host || host.id !== client.playerId || targetId === host.id) return;
+    const removed = await db.delete(playersTable)
+      .where(and(eq(playersTable.id, targetId), eq(playersTable.roomId, room.id))).returning({ id: playersTable.id });
+    if (removed.length === 0) return;
+    for (const [ws2, c] of clients.entries()) {
+      if (c.roomCode !== roomCode || c.playerId !== targetId) continue;
+      c.roomCode = null;
+      c.playerId = null;
+      sendTo(ws2, { type: "kicked", payload: {} });
+    }
+    await continueWithout(roomCode, targetId, host.id);
+    return;
+  }
 
   // ── FOREHEAD: SET CATEGORY ────────────────────────────────────────────────
   if (type === "setCategory") {

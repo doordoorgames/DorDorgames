@@ -21,11 +21,11 @@ import { useToast } from "@/hooks/use-toast";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { getGameByRoute, type GameConfig } from "@/games-config";
-import { BuyWords, CreateWords, PlayWords } from "@/components/words";
+import { BuyWords, CreateWords, NewRoomWords, PlayWords } from "@/components/words";
 import { GameSheet, TokenQuestion } from "@/components/game-sheet";
 import { previousPage } from "@/previous-page";
 import { posterThumbs } from "@/poster-thumbs";
-import { partyUrl, type PartyRoom } from "@/party";
+import { kickFromRoom, partyUrl, type PartyRoom } from "@/party";
 
 function BuyTimeLink() {
   const { ar } = useSiteLanguage();
@@ -68,7 +68,7 @@ const SAME_NIGHT_MS = 6 * 60 * 60 * 1000;
 function readRequest() {
   const params = new URLSearchParams(window.location.search);
   const game = params.get("game");
-  return game || params.has("new") ? { game } : null;
+  return game || params.has("new") ? { game, fresh: params.has("fresh") } : null;
 }
 /** A game that could not open sends the host back here with the reason. */
 function readFailure() {
@@ -124,6 +124,8 @@ export default function HostDashboard() {
   const [going, setGoing] = useState(false);
   const [about, setAbout] = useState<GameConfig | null>(null);
   const [request, setRequest] = useState(readRequest);
+  const [kicking, setKicking] = useState<string | null>(null);
+  const [renewing, setRenewing] = useState(false);
   const [failure] = useState(readFailure);
   const [now, setNow] = useState(() => Date.now());
 
@@ -277,7 +279,7 @@ export default function HostDashboard() {
     const chosen = games?.find((game) => game.route && getGameByRoute(game.route)?.id === request.game);
     // Coming back to this page later must not repeat the request.
     window.history.replaceState(window.history.state, "", "/host/dashboard");
-    const stale = !!activeRoom && Date.now() - new Date(activeRoom.createdAt).getTime() > SAME_NIGHT_MS;
+    const stale = !!activeRoom && (request.fresh || Date.now() - new Date(activeRoom.createdAt).getTime() > SAME_NIGHT_MS);
     try {
       if (activeRoom && stale) {
         await closeRoom.mutateAsync({ code: activeRoom.code });
@@ -292,6 +294,17 @@ export default function HostDashboard() {
     else if (chosen) chooseGame(chosen.id);
     if (chosen) setSelectedGameId(chosen.id);
     setRequest(null);
+  };
+
+  const kick = async (name: string) => {
+    if (!activeRoom) return;
+    try {
+      await kickFromRoom(activeRoom, name);
+      await queryClient.invalidateQueries({ queryKey: getGetRoomQueryKey(activeRoom.code) });
+      setKicking(null);
+    } catch {
+      toast({ title: t("Something went wrong. Try again.", "صار خطأ. حاول مرة ثانية."), variant: "destructive" });
+    }
   };
 
   /** Everyone in the room goes into the chosen game together. */
@@ -403,8 +416,22 @@ export default function HostDashboard() {
 
             <div className="hd-guests">
               <span className="nt-player is-host"><bdi>{activeRoom.hostName || t("Admin", "المضيف")}</bdi></span>
-              {roomData?.guests?.map((g) => <span key={g} className="nt-player"><bdi>{g}</bdi></span>)}
+              {roomData?.guests?.map((g) => (
+                <button key={g} type="button" className="nt-player hd-kick" aria-label={t(`Kick out ${g}`, `طرد ${g}`)} onClick={() => setKicking(g)}>
+                  <bdi>{g}</bdi>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" stroke="currentColor" strokeWidth="5" fill="none" /></svg>
+                </button>
+              ))}
             </div>
+            {kicking && (
+              <div className="hd-sure" role="alert">
+                <p>{t("Kick out ", "طرد ")}<bdi>{kicking}</bdi>{t("?", "؟")}</p>
+                <div className="hd-actions">
+                  <button type="button" className="dd-button is-stop" onClick={() => void kick(kicking)}><span>{t("Yes", "نعم")}</span></button>
+                  <button type="button" className="dd-button dd-secondary" onClick={() => setKicking(null)}><span>{t("No", "لا")}</span></button>
+                </div>
+              </div>
+            )}
 
             <h2>{t("Pick a game", "اختر لعبة")}</h2>
             {posters(selectedGameId, chooseGame)}
@@ -414,10 +441,23 @@ export default function HostDashboard() {
               </button>
               {goBack}
             </div>
+            {renewing ? (
+              <div className="hd-sure" role="alert">
+                <p>{t("This room ends for everyone. Are you sure?", "هذه الغرفة تنتهي عند الكل. متأكد؟")}</p>
+                <div className="hd-actions">
+                  <button type="button" className="dd-button is-stop" onClick={() => { setRenewing(false); setSelectedGameId(""); setRequest({ game: null, fresh: true }); }}><span>{t("Yes", "نعم")}</span></button>
+                  <button type="button" className="dd-button dd-secondary" onClick={() => setRenewing(false)}><span>{t("No", "لا")}</span></button>
+                </div>
+              </div>
+            ) : (
+              <div className="hd-actions">
+                <button type="button" className="dd-button dd-secondary" onClick={() => setRenewing(true)}><span><NewRoomWords /></span></button>
+              </div>
+            )}
           </>
         ) : (
           <div className="hd-actions hd-none">
-            <button type="button" onClick={() => setRequest({ game: null })} className="dd-button is-go">
+            <button type="button" onClick={() => setRequest({ game: null, fresh: false })} className="dd-button is-go">
               <span><CreateWords /></span>
             </button>
             {goBack}

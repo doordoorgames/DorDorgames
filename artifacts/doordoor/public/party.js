@@ -58,9 +58,17 @@
     ".dp-p.here .dp-name{animation:dp-breathe 2.2s ease-in-out infinite}" +
     ".dp-p.away{color:var(--dp-off,#fff)}.dp-p.away .dp-name,.dp-p.away .dp-state{opacity:.5}" +
     "@keyframes dp-breathe{0%,100%{opacity:1}50%{opacity:.5}}" +
-    ".dp-ask{display:none;align-items:center;gap:8px;color:var(--dp-off,#fff)}.dp-p.asking .dp-ask{display:inline-flex}.dp-p.asking .dp-state{display:none}" +
+    ".dp-ask{display:none;align-items:center;gap:8px;color:var(--dp-off,#fff)}.dp-p.asking .dp-ask{display:inline-flex}.dp-p.asking .dp-state,.dp-p.asking>.dp-x{display:none}" +
     ".dp-x{display:inline-grid;place-items:center;width:44px;height:44px;cursor:pointer;color:#ff2d46!important;-webkit-tap-highlight-color:transparent}" +
     ".dp-x svg{width:30px;height:30px;display:block}" +
+    ".dp-yn{min-height:44px;padding:0 16px;font:inherit;color:#fff!important;border:0;border-radius:0;cursor:pointer;transform:skewX(-14deg);background:#5553c9}.dp-yn>span{display:block;transform:skewX(14deg)}.dp-yes{background:#e0245e}" +
+    ".dp-tab{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:2147483000;min-width:30px;min-height:96px;padding:12px 4px;border:0;border-radius:0;background:#ff3f8e;color:#fff;" +
+    "font:700 17px/1.2 Lalezar,'Playpen Sans Arabic',Changa,system-ui,sans-serif;writing-mode:vertical-rl;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+    ".dp-panel{position:fixed;inset:0;z-index:2147483001;overflow:auto;background:#23247a;color:#fff;font:700 20px/1.5 Lalezar,'Playpen Sans Arabic',Changa,system-ui,sans-serif;text-align:center}" +
+    ".dp-panel[hidden],.dp-tab[hidden],.dp-sure[hidden]{display:none}" +
+    ".dp-in{box-sizing:border-box;min-height:100%;max-width:520px;margin:0 auto;padding:28px 18px 36px;display:flex;flex-direction:column;align-items:center;gap:22px}" +
+    ".dp-in h2{margin:0;font:inherit;font-size:30px;color:#fff}.dp-in .dp-list{--dp-size:22px;--dp-off:#fff}.dp-sure{display:grid;justify-items:center;gap:12px}.dp-row{display:flex;gap:16px;justify-content:center}" +
+    ".dp-panel .dp-new{background:#ff3f8e}.dp-panel .dp-new small{font-size:.75em;color:#ffd3e4}.dp-foot{margin-top:auto;display:grid;justify-items:center;gap:20px;padding-top:18px}" +
     "@media(prefers-reduced-motion:reduce){.dp-p.here .dp-name,.dp-wait i{animation:none}}";
   (document.head || document.documentElement).appendChild(css);
 
@@ -89,7 +97,7 @@
 
   // ── Checking in, and following the host ───────────────────────────────────
   var listeners = [], timer = 0, busy = false, leaving = false, inLobby = false, gameCode = "";
-  function changed() { draw(); listeners.forEach(function (fn) { fn(P); }); }
+  function changed() { draw(); drawPanel(); listeners.forEach(function (fn) { fn(P); }); }
   function stop() { clearTimeout(timer); timer = -1; }
   async function beat() {
     if (busy || leaving || timer === -1 || !me) return;
@@ -101,8 +109,10 @@
       changed();
     } catch (error) {
       if (error.status === 403 && !P.host) { var room = me.c; forget(); return go("/join/" + room + "?removed=1"); }
+      // The admin ended this room and started another one.
+      if (error.status === 410 && !P.host) { var over = me.c; forget(); return go("/room/" + over); }
       // The room is gone (closed or expired): the game carries on without it.
-      if (error.status === 404) { P.lost = true; stop(); changed(); }
+      if (error.status === 404 || error.status === 410) { P.lost = true; stop(); changed(); }
     } finally {
       busy = false;
       if (timer !== -1 && !leaving) timer = setTimeout(beat, inLobby ? 2500 : 5000);
@@ -111,19 +121,30 @@
   function follow(code, lobby) {
     if (!me) return;
     gameCode = String(code); inLobby = lobby; if (timer === -1) timer = 0;
-    me.g = gameCode; save(); beat();
+    me.g = gameCode; save(); drawPanel(); beat();
   }
   document.addEventListener("visibilitychange", function () { if (gameCode) beat(); });
   window.addEventListener("pageshow", function (event) { if (event.persisted) clearInterval(again); if (event.persisted && gameCode) { leaving = false; busy = false; timer = 0; beat(); } });
 
   // ── The friends list ──────────────────────────────────────────────────────
-  var box = null, opts = {}, rows = {};
+  // The admin sees a red X next to every friend: in the lobby, and in the panel during the game.
+  var box = null, opts = {}, main = { rows: {} }, side = { rows: {} };
   function tap(el, fn) {
     el.setAttribute("role", "button"); el.tabIndex = 0;
     el.addEventListener("click", fn);
     el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
   }
-  function row(key, person) {
+  function choice(words, kind, fn) {
+    var el = document.createElement("button"), span = document.createElement("span");
+    el.type = "button"; el.className = "dp-yn " + kind; span.textContent = words; el.append(span);
+    el.addEventListener("click", fn);
+    return el;
+  }
+  async function kick(name) {
+    if (opts.kick) await opts.kick(name);
+    if (!P.lost && P.state && P.state.guests.some(function (g) { return g.name === name; })) P.state = await call("kick", { name: name });
+  }
+  function row(person, rows) {
     var li = document.createElement("li"), name = document.createElement("span"), dot = document.createElement("i");
     var text = document.createElement("bdi"), state = document.createElement("span"), ask = document.createElement("span");
     name.className = "dp-name"; dot.className = "dp-dot"; state.className = "dp-state"; ask.className = "dp-ask";
@@ -132,46 +153,89 @@
       var words = document.createElement("span"), x = document.createElement("span");
       x.className = "dp-x";
       x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" stroke="#ff2d46" stroke-width="5" fill="none"/></svg>';
-      ask.append(words, x); li.append(ask);
-      li.askText = words;
-      tap(name, function () {
+      var toggle = function () {
         var open = li.classList.contains("asking");
         Object.keys(rows).forEach(function (k) { rows[k].classList.remove("asking"); });
+        li.askText.textContent = say("طرد من الغرفة؟", "Kick out?");
         li.classList.toggle("asking", !open);
-      });
-      tap(x, async function () {
+      };
+      ask.append(words, choice(say("نعم", "Yes"), "dp-yes", async function () {
         if (li.kicking) return;
         li.kicking = true; li.style.opacity = ".4";
         try {
-          if (opts.kick) await opts.kick(person.name);
-          if (P.state && P.state.guests.some(function (g) { return g.name === person.name; })) P.state = await call("kick", { name: person.name });
-        } catch (error) { console.error("[party] kick", error); }
-        li.kicking = false; li.style.opacity = ""; li.classList.remove("asking");
+          await kick(person.name);
+          li.classList.remove("asking");
+        } catch (error) {
+          console.error("[party] kick", error);
+          words.textContent = say("ما انطرد. نحاول مرة ثانية؟", "That did not work. Try again?");
+        }
+        li.kicking = false; li.style.opacity = "";
         changed();
-      });
+      }), choice(say("لا", "No"), "", toggle));
+      li.append(x, ask);
+      li.askText = words; li.x = x;
+      tap(name, toggle); tap(x, toggle);
       li.canAsk = true;
     }
     li.stateText = state;
     return li;
   }
-  function draw() {
+  function draw() { fill(box, main); }
+  function fill(box, view) {
     if (!box || !P.state) return;
     var list = box.querySelector(":scope > .dp-list");
-    if (!list) { list = document.createElement("ul"); list.className = "dp-list"; box.replaceChildren(list); rows = {}; }
+    if (!list) { list = document.createElement("ul"); list.className = "dp-list"; box.replaceChildren(list); view.rows = {}; }
+    var rows = view.rows;
     var party = P.state.guests, known = [P.state.hostName].concat(party.map(function (g) { return g.name; }));
-    var extras = (opts.extras ? opts.extras() : []).filter(function (p) { return known.indexOf(p.name) === -1; });
+    var inGame = opts.extras ? opts.extras() : [];
+    // During the game nobody is "on the way": the game itself knows who is connected.
+    if (!inLobby) party = party.map(function (g) {
+      var seat = inGame.find(function (p) { return p.name === g.name; });
+      return { name: g.name, here: !!seat && seat.here };
+    });
+    var extras = inGame.filter(function (p) { return known.indexOf(p.name) === -1; });
     var people = [{ name: P.state.hostName, here: P.state.hostHere || P.host, isHost: true }].concat(party, extras);
     var seen = {};
     people.forEach(function (person, i) {
       var key = (person.isHost ? "h:" : "p:") + person.name;
       seen[key] = true;
-      var li = rows[key] || (rows[key] = row(key, person));
+      var li = rows[key] || (rows[key] = row(person, rows));
       if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
       li.className = "dp-p " + (person.here ? "here" : "away") + (li.canAsk ? " can" : "") + (li.classList.contains("asking") ? " asking" : "");
-      li.stateText.textContent = (person.isHost ? say("المضيف", "admin") + " · " : "") + (person.here ? say("متصل", "online") : say("بالطريق…", "on the way…"));
-      if (li.askText) { li.askText.textContent = say("طرد من الغرفة؟", "Kick out?"); li.askText.nextSibling.setAttribute("aria-label", say("طرد ", "Kick ") + person.name); }
+      li.stateText.textContent = (person.isHost ? say("المضيف", "admin") + " · " : "") + (person.here ? say("متصل", "online") : inLobby ? say("بالطريق…", "on the way…") : say("غير متصل", "offline"));
+      if (li.x) li.x.setAttribute("aria-label", say("طرد ", "Kick out ") + person.name);
     });
     Object.keys(rows).forEach(function (key) { if (!seen[key]) { rows[key].remove(); delete rows[key]; } });
+  }
+
+  // ── The admin's panel, on every page of every game ────────────────────────
+  var tab = null, panel = null;
+  function drawPanel() {
+    if (!P.host || !document.body) return;
+    if (!tab) {
+      tab = document.createElement("button"); tab.type = "button"; tab.className = "dp-tab";
+      tab.textContent = say("اللاعبون", "Players");
+      panel = document.createElement("div"); panel.className = "dp-panel"; panel.hidden = true; panel.dir = ar() ? "rtl" : "ltr";
+      panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", tab.textContent);
+      var inner = document.createElement("div"), title = document.createElement("h2"), list = document.createElement("div");
+      var foot = document.createElement("div"), sure = document.createElement("div"), text = document.createElement("span"), two = document.createElement("div");
+      inner.className = "dp-in"; foot.className = "dp-foot"; sure.className = "dp-sure"; two.className = "dp-row"; sure.hidden = true; list.style.width = "100%";
+      title.textContent = tab.textContent;
+      var open = function (on) { panel.hidden = !on; sure.hidden = true; fresh.hidden = false; if (on) { drawPanel(); back.focus(); } else tab.focus(); };
+      var fresh = choice("", "dp-new", function () { sure.hidden = false; fresh.hidden = true; });
+      fresh.firstChild.innerHTML = say("أنشئ غرفة جديدة <small>(كمضيف)</small>", "Create a new room <small>(as admin)</small>");
+      text.textContent = say("هذه الغرفة تنتهي عند الكل. متأكد؟", "This room ends for everyone. Are you sure?");
+      two.append(choice(say("نعم", "Yes"), "dp-yes", function () { P.leave("/host/dashboard?new=1&fresh=1"); }), choice(say("لا", "No"), "", function () { sure.hidden = true; fresh.hidden = false; }));
+      sure.append(text, two);
+      var back = choice(say("العودة", "Back"), "", function () { open(false); });
+      foot.append(fresh, sure, back);
+      inner.append(title, list, foot); panel.append(inner); panel.list = list;
+      tab.addEventListener("click", function () { open(true); });
+      panel.addEventListener("keydown", function (e) { if (e.key === "Escape") open(false); });
+      document.body.append(tab, panel);
+    }
+    tab.hidden = !gameCode;
+    if (!panel.hidden) fill(panel.list, side);
   }
 
   // ── No start pages ────────────────────────────────────────────────────────
@@ -241,14 +305,16 @@
     /* On any other page of the game: only follow the host. */
     watch: function (code) { follow(code || (me && me.g) || "", false); },
     /* Back to the same room. When the host goes, everyone goes. */
-    leave: async function () {
+    leave: async function (to) {
       if (!me || leaving) return;
       stop(); leaving = true; cover();
-      var path = P.host ? "/host/dashboard" : "/room/" + me.c;
+      var path = P.host ? (typeof to === "string" ? to : "/host/dashboard") : "/room/" + me.c;
       if (P.host) await steady("launch", { gameCode: null }).catch(function () {});
       forget(); go(path);
     },
     mount: function (el, options) { box = el; opts = options || {}; draw(); },
+    /* Outside the lobby: who is in the game, and how the game removes somebody. */
+    game: function (options) { opts = options || {}; box = null; drawPanel(); },
     onchange: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (l) { return l !== fn; }); }; },
     toDordor: toDordor,
     /* "Use one token?" was already answered with yes on www.dordor.games. True once. */

@@ -152,6 +152,22 @@ function resolve(room: SpyRoom, reason: string, now: number) {
   phase(room, "results", 0, now);
 }
 
+/** The round never waits for somebody who was removed. */
+function afterRemoval(room: SpyRoom, now: number) {
+  if (!room.roundState || !["discussion", "voting"].includes(room.phase)) return;
+  const spies = Object.keys(room.roundState.spies);
+  const here = new Set(members(room).map(([id]) => id));
+  if (spies.length && !spies.some(id => here.has(id))) {
+    room.result = { roundId: room.roundId, resolvedAt: now, reason: "removed", outcome: "spy-removed", spyWin: false,
+      eliminated: null, tied: [], voteCounts: {}, voteSubmittedIds: [], spies,
+      word: room.roundState.word, spyWord: room.roundState.spyWord };
+    phase(room, "results", 0, now);
+    return;
+  }
+  const voters = eligible(room, now);
+  if (room.phase === "voting" && voters.length && voters.every(([id]) => room.votes?.[id])) resolve(room, "complete", now);
+}
+
 function recordVote(room: SpyRoom, id: string, target: string, now: number) {
   if (room.phase !== "voting" || !eligible(room, now).some(([key]) => key === id) ||
     !members(room).some(([key]) => key === target) || room.votes?.[id]) return false;
@@ -184,7 +200,10 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
     const target = room.playersById[value];
     target.removed = true; target.online = false; delete target.guestHash; delete target.guestExpires;
     room.playerOrder = room.playerOrder.filter(key => key !== value);
-    delete room.votes?.[value];
+    for (const [voter, vote] of Object.entries(room.votes ?? {})) {
+      if (voter === value || vote.target === value) delete room.votes![voter];
+    }
+    afterRemoval(room, now);
   } else if (command === "start") {
     const continuing = room.status === "playing" && room.round > 0;
     if (!continuing && !options.activeHost) return "HOSTING_TIME_REQUIRED";

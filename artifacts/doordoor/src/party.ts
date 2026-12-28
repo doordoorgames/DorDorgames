@@ -1,4 +1,4 @@
-import type { Room } from "@workspace/api-client-react";
+import { customFetch, type Room } from "@workspace/api-client-react";
 import type { GameConfig } from "@/games-config";
 
 /** The party travels with its room: these fields come from the API next to the generated Room. */
@@ -24,6 +24,15 @@ export function partyUrl(game: GameConfig, member: { code: string; name: string;
   const bytes = String.fromCharCode(...new TextEncoder().encode(json));
   const ticket = btoa(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${game.externalUrl}${ENTRY[game.id]}#party=${ticket}`;
+}
+
+/** The admin removes a friend from the room. */
+export function kickFromRoom(room: PartyRoom, name: string) {
+  return customFetch(`/api/rooms/${room.code}/kick`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key: room.hostKey, name }),
+  });
 }
 
 export type Seat = { name: string; key: string };

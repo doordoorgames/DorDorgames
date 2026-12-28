@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { pool } from "@workspace/db";
+import { afterRemoval } from "../lib/game-logic.js";
 import { checkRoom, reserveQuestion } from "../lib/token-access.js";
 import { requireHostIdentity } from "../../../lib/auth.js";
 import { ensureHostSession } from "../../../lib/host-access.js";
@@ -488,12 +489,29 @@ router.delete("/games/:code/players/:playerName", requireHostIdentity, checkRoom
   const { code, playerName } = req.params;
   const db = getSupabaseClient();
 
-  await db.from("players").delete().eq("game_code", code).eq("name", playerName);
+  const { data: game } = await db.from("games").select("player_order, status, host").eq("code", code).single();
+  if (game?.host === playerName) return void sendError(res, 400, "The host cannot be removed");
 
-  const { data: game } = await db.from("games").select("player_order").eq("code", code).single();
+  const { error: removeError } = await db.from("players").delete().eq("game_code", code).eq("name", playerName);
+  if (removeError) return void sendError(res, 500, removeError.message);
+
   if (game) {
-    const newOrder = (game.player_order as string[]).filter((p) => p !== playerName);
-    await db.from("games").update({ player_order: newOrder }).eq("code", code);
+    const { data: round } = game.status === "playing"
+      ? await db.from("game_rounds").select("action_number, selected_player, points_awarded").eq("game_code", code).maybeSingle()
+      : { data: null };
+    const next = afterRemoval(game.player_order as string[], String(playerName), round);
+    // The round goes first: the phones refresh as soon as either row changes.
+    if (next.round) {
+      const { error } = await db.from("game_rounds").update(next.round).eq("game_code", code);
+      if (error) return void sendError(res, 500, error.message);
+    }
+    const { error } = await db.from("games").update({
+      player_order: next.order,
+      ...(next.round ? { action_number: next.round.action_number } : {}),
+      // One player cannot play alone: show the scores instead of a stuck question.
+      ...(game.status === "playing" && next.order.length < 2 ? { status: "ended" } : {}),
+    }).eq("code", code);
+    if (error) return void sendError(res, 500, error.message);
   }
   res.json({ removed: true });
 });
