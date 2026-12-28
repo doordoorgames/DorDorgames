@@ -19,6 +19,13 @@
     (!room.roundState || room.roundState.order.includes(id)) && isOnline(player));
   const orderedIds = room => (room.playerOrder || []).filter(id => room.playersById?.[id] && !room.playersById[id].removed && !room.playersById[id].left);
   const seatedPlayers = room => activePlayers(room).filter(([id]) => (room.roundState?.order || []).includes(id));
+  function questionPair(room) {
+    const here = new Set(activePlayers(room || {}).map(([id]) => id)), q = room?.questions;
+    const order = (q?.order || []).filter(id => here.has(id));
+    if (!q || order.length < 2) return null;
+    const at = q.at % order.length;
+    return { asker: order[at], asked: order[(at + 1) % order.length], turn: q.turn };
+  }
   const playerName = (room,id) => room.playersById?.[id]?.nickname || "Player";
   async function createRoom(nickname, language) {
     nickname = cleanName(nickname); if (!nickname) throw new Error("NAME_REQUIRED");
@@ -196,6 +203,8 @@
       const next = await command(code,"start",{eventId,words,expected:result.confirm});
       if (!next.ok) throw new Error("STALE");
     },
+    questionPair,
+    nextQuestion: (code, _id, turn) => command(code, "nextQuestion", turn),
     submitVote: (code, _voter, target) => command(code, "vote", target),
     submitSpyGuess: (code, _player, guess) => command(code, "guess", guess),
     hostEndPhase: code => command(code, "endPhase"),

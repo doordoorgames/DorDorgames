@@ -15,6 +15,7 @@ export type SpyRoom = {
   activationId: string; status: string; phase: string; phaseVersion: number; phaseStartedAt: number; phaseEndsAt: number;
   hostId: string; language: string; playersById: Record<string, Player>; playerOrder: string[];
   nicknameClaims?: Record<string, string>; round: number; roundId?: string; roundState?: Round;
+  questions?: { order: string[]; at: number; turn: number };
   votes?: Record<string, { target: string; submittedAt: number }>;
   spyGuesses?: Record<string, { guess: string; correct: boolean; submittedAt: number }>;
   result?: object | null; resultVersion?: number; syntheticBotsAuthorized?: true;
@@ -88,6 +89,7 @@ export function roomSnapshot(room: SpyRoom, actor: Actor, now: number, synthetic
       word: final || (seated && !spy) ? round.word : undefined,
       spyWord: final || spy ? round.spyWord : undefined,
     },
+    questions: room.questions,
     votes: Object.fromEntries(Object.keys(room.votes ?? {}).map(id => [id, true])),
     spyGuesses: room.spyGuesses?.[actor.id] ? { [actor.id]: true } : {},
     result: final ? room.result : undefined,
@@ -162,6 +164,23 @@ function resolve(room: SpyRoom, reason: string, now: number) {
   phase(room, "results", 0, now);
 }
 
+/** Who asks whom: a circle. Each player asks the next and the last asks the first, so everybody asks once and is asked once. */
+export function questionPair(room: SpyRoom) {
+  const here = new Set(members(room).map(([id]) => id));
+  const order = (room.questions?.order ?? []).filter(id => here.has(id));
+  if (!room.questions || order.length < 2) return null;
+  const at = room.questions.at % order.length;
+  return { asker: order[at], asked: order[(at + 1) % order.length], turn: room.questions.turn };
+}
+function dropFromQuestions(room: SpyRoom, id: string) {
+  const q = room.questions, seat = q?.order.indexOf(id) ?? -1;
+  if (!q || seat === -1) return;
+  q.order = q.order.filter(other => other !== id);
+  if (seat < q.at) q.at--;
+  if (q.at >= q.order.length) q.at = 0;
+  q.turn++;
+}
+
 /** The round never waits for somebody who was removed. */
 function afterRemoval(room: SpyRoom, now: number) {
   if (!room.roundState || !["discussion", "voting"].includes(room.phase)) return;
@@ -224,6 +243,7 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
     for (const [voter, vote] of Object.entries(room.votes ?? {})) {
       if (voter === value || vote.target === value) delete room.votes![voter];
     }
+    dropFromQuestions(room, value);
     afterRemoval(room, now);
   } else if (command === "start") {
     const continuing = room.status === "playing" && room.round > 0;
@@ -243,6 +263,7 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
     room.round += 1; room.roundId = "r_" + randomUUID(); room.status = "playing"; room.playerOrder = order;
     room.roundState = { roundId: room.roundId, word: options.words[0], spyWord: options.words[1], order,
       spies: Object.fromEntries(spies.map(key => [key, true])), startedAt: now };
+    room.questions = { order: shuffled(ids), at: 0, turn: 1 };
     room.result = null; room.votes = {}; room.spyGuesses = {}; room.resultVersion = (room.resultVersion ?? 0) + 1;
     phase(room, "discussion", syntheticBotsEnabled ? 5000 : phaseMs, now);
   } else if (command === "vote") {
@@ -259,6 +280,13 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
       phase(room, "voting", phaseMs, now); room.votes = {};
     } else if (room.phase === "voting") resolve(room, "timeout", now);
     else return "UNCHANGED";
+  } else if (command === "nextQuestion") {
+    const pair = questionPair(room), q = room.questions;
+    if (room.phase !== "discussion" || !pair || !q || pair.turn !== value) return "UNCHANGED";
+    if (![pair.asker, pair.asked, room.hostId].includes(id)) return "FORBIDDEN";
+    q.turn++; q.at++;
+    // After a full circle a new one starts, from the player who was just asked, in a new order.
+    if (q.at >= q.order.length) { q.at = 0; q.order = [q.order[0], ...shuffled(q.order.slice(1))]; }
   } else if (command === "endPhase") {
     if (room.phase === "discussion") {
       phase(room, "voting", phaseMs, now); room.votes = {};
@@ -285,7 +313,7 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
     }
     room.playerOrder = room.playerOrder.filter(key => Object.hasOwn(room.playersById, key));
     room.round = 0; room.status = "waiting"; room.matchId = "m_" + randomUUID();
-    delete room.roundId; delete room.roundState; delete room.votes; delete room.spyGuesses; delete room.result;
+    delete room.roundId; delete room.roundState; delete room.questions; delete room.votes; delete room.spyGuesses; delete room.result;
     phase(room, "lobby", 0, now);
   } else return "INVALID";
   return null;
