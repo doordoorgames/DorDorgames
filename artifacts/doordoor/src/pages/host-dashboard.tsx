@@ -22,6 +22,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { getGameByRoute, type GameConfig } from "@/games-config";
 import { BuyWords, CreateWords, NewRoomWords, PlayWords } from "@/components/words";
+import { GameReel } from "@/components/game-reel";
 import { GameSheet, TokenQuestion } from "@/components/game-sheet";
 import { previousPage } from "@/previous-page";
 import { posterThumbs } from "@/poster-thumbs";
@@ -356,35 +357,39 @@ export default function HostDashboard() {
   const chosenRoute = games?.find((game) => game.id === selectedGameId)?.route;
   const chosenConfig = chosenRoute ? getGameByRoute(chosenRoute) : undefined;
 
-  // The same posters as the homepage. The chosen one stands out, the rest step back.
-  const posters = (chosen: string, choose: (id: string) => void) => (
-    <div className={chosen ? "hd-cards has-pick" : "hd-cards"}>
-      {games
-        ?.filter((g) => g.status === "active")
-        .map((game) => {
-          const config = game.route ? getGameByRoute(game.route) : undefined;
-          const image = config?.imageUrl || game.logoUrl;
-          const name = ar ? game.titleAr || game.title : game.title;
-          return (
-            <div key={game.id} className={chosen === game.id ? "hd-cell is-chosen" : "hd-cell"}>
+  // The same posters as the homepage, in one moving row. The chosen one stands out.
+  const reel = (
+    <GameReel
+      ar={ar}
+      chosen={selectedGameId}
+      items={(games ?? []).filter((g) => g.status === "active").map((game) => {
+        const config = game.route ? getGameByRoute(game.route) : undefined;
+        const image = config?.imageUrl || game.logoUrl;
+        const name = ar ? game.titleAr || game.title : game.title;
+        return {
+          id: game.id,
+          node: (copy: boolean) => (
+            <>
               <button
                 type="button"
-                onClick={() => choose(game.id)}
-                aria-pressed={chosen === game.id}
+                onClick={() => chooseGame(game.id)}
+                aria-pressed={selectedGameId === game.id}
                 aria-label={name}
+                tabIndex={copy ? -1 : undefined}
                 className="hd-card"
               >
-                {image ? <img src={posterThumbs[image] ?? image} alt="" width={480} height={720} /> : name}
+                {image ? <img src={posterThumbs[image] ?? image} alt="" width={480} height={720} draggable={false} /> : name}
               </button>
-              {chosen === game.id && config && (
-                <button type="button" className="hd-ask" onClick={() => setAbout(config)} aria-label={t(`About ${name}`, `عن ${name}`)}>
+              {selectedGameId === game.id && config && (
+                <button type="button" className="hd-ask" tabIndex={copy ? -1 : undefined} onClick={() => setAbout(config)} aria-label={t(`About ${name}`, `عن ${name}`)}>
                   {t("?", "؟")}
                 </button>
               )}
-            </div>
-          );
-        })}
-    </div>
+            </>
+          ),
+        };
+      })}
+    />
   );
 
   if (request || going || createRoom.isPending) {
@@ -402,7 +407,7 @@ export default function HostDashboard() {
     <PublicLayout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hd">
         {activeRoom ? (
-          <>
+          <div className="hd-screen">
             <section className="dd-panel hd-room">
               <div>
                 <p>{t("Room code", "رمز الغرفة")}</p>
@@ -410,7 +415,7 @@ export default function HostDashboard() {
                 <p>{t("Players", "اللاعبون")}: {(roomData?.guests?.length || 0) + 1}</p>
               </div>
               <div className="hd-qr">
-                <QRCodeSVG value={`${window.location.origin}/join/${activeRoom.code}`} size={84} level="M" includeMargin={false} bgColor="#e6e0ff" fgColor="#1d1560" />
+                <QRCodeSVG value={`${window.location.origin}/join/${activeRoom.code}`} size={72} level="M" includeMargin={false} bgColor="#e6e0ff" fgColor="#1d1560" />
               </div>
             </section>
 
@@ -433,15 +438,19 @@ export default function HostDashboard() {
               </div>
             )}
 
-            <h2>{t("Pick a game", "اختر لعبة")}</h2>
-            {posters(selectedGameId, chooseGame)}
-            <div className="hd-actions">
+            <div className="hd-choose">
+              <h2>{t("Pick a game", "اختر لعبة")}</h2>
+              <svg viewBox="0 0 28 18" aria-hidden="true"><path d="M3 3l11 11L25 3" fill="none" stroke="#fff" strokeWidth="5" /></svg>
+            </div>
+            {reel}
+            {!renewing && <div className="hd-actions">
               <button type="button" onClick={pressMain} aria-disabled={!selectedGameId} className="dd-button is-go hd-play">
                 <span><PlayWords /></span>
               </button>
               {goBack}
-            </div>
-            {renewing ? (
+              <button type="button" className="dd-button dd-secondary" onClick={() => setRenewing(true)}><span><NewRoomWords /></span></button>
+            </div>}
+            {renewing && (
               <div className="hd-sure" role="alert">
                 <p>{t("This room ends for everyone. Are you sure?", "هذه الغرفة تنتهي عند الكل. متأكد؟")}</p>
                 <div className="hd-actions">
@@ -449,12 +458,8 @@ export default function HostDashboard() {
                   <button type="button" className="dd-button dd-secondary" onClick={() => setRenewing(false)}><span>{t("No", "لا")}</span></button>
                 </div>
               </div>
-            ) : (
-              <div className="hd-actions">
-                <button type="button" className="dd-button dd-secondary" onClick={() => setRenewing(true)}><span><NewRoomWords /></span></button>
-              </div>
             )}
-          </>
+          </div>
         ) : (
           <div className="hd-actions hd-none">
             <button type="button" onClick={() => setRequest({ game: null, fresh: false })} className="dd-button is-go">
