@@ -1575,3 +1575,11 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .hd-guests .nt-player:not(.is-host) { background: hsl(var(--ih) 58% 50%); color: #fff; }
 .hd-guests .nt-player:nth-child(3n + 1):not(.is-host) { --ih: 262; }
 @media (prefers-reduced-motion: reduce) { .rm-poster, .rm-wait { animation: none; } }
+
+/* The admin removes a friend, or starts again with a new room. */
+.hd-guests .hd-kick { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; border: 0; cursor: pointer; font: inherit; }
+.hd-kick svg { width: 16px; height: 16px; flex: none; }
+.hd-sure { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.hd-sure p { font-size: 1.2rem; }
+:root:root:root .dd-public.dd-night .hd-actions .dd-secondary .bk-create { color: #d3f5ec !important; }
+:root:root:root .dd-public.dd-night .hd-sure p { color: #fff; }

@@ -33,6 +33,9 @@ const HERE_MS = 9_000;
 const lastSeen = new Map<string, Map<string, number>>();
 const HOST = "\u0000host";
 
+/** Rooms the admin ended on purpose. Their players are sent back; an expired room lets the game finish. */
+const ended = new Set<string>();
+
 function checkIn(code: string, who: string, here: boolean) {
   const seen = lastSeen.get(code) ?? new Map<string, number>();
   if (here) seen.set(who, Date.now());
@@ -108,6 +111,7 @@ router.post("/rooms", requireHostIdentity, async (req, res) => {
     ? new Date(Date.now() + TOKEN_ROOM_MS).toISOString()
     : activeHost.permanentTestAccess ? null : activeHost.activeSessionEndsAt!;
   const room = store.rooms.create(host.phone, gameId, expiresAt, cleanName(host.fullName), newKey());
+  ended.delete(room.code);
   res.status(201).json(roomForHost(room));
 });
 
@@ -133,6 +137,7 @@ router.delete("/rooms/:code", requireHostIdentity, (req, res) => {
     return;
   }
   store.rooms.close(code);
+  ended.add(code);
   lastSeen.delete(code);
   res.status(204).send();
 });
@@ -190,7 +195,7 @@ const PartyBody = z.object({ key: z.string().max(64), name: z.string().max(40).o
 router.post("/rooms/:code/party", (req, res) => {
   const body = PartyBody.safeParse(req.body);
   const room = store.rooms.get(String(req.params.code));
-  if (!room) return void res.status(404).json({ error: "ROOM_CLOSED" });
+  if (!room) return void res.status(ended.has(String(req.params.code)) ? 410 : 404).json({ error: "ROOM_CLOSED" });
   if (!body.success) return void res.status(400).json({ error: "INVALID" });
   const { key, name, here } = body.data;
   if (sameKey(key, room.hostKey)) checkIn(room.code, HOST, here === true);

@@ -91,8 +91,8 @@ export default function RoomView() {
           <h1 className="nt-heading">{t("Session ended", "انتهت الجلسة")}</h1>
           <p className="nt-note nt-center">
             {t(
-              "The admin's time ran out and this room has been closed.",
-              "انتهى وقت المضيف وأُغلقت هذه الغرفة.",
+              "This room has ended. Ask the admin for the new room code.",
+              "انتهت هذه الغرفة. اطلب رمز الغرفة الجديدة من المضيف.",
             )}
           </p>
           <button onClick={() => setLocation("/")} className="nt-btn">

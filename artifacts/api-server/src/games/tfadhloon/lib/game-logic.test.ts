@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advancePartyCycle, turnIdentityMatches, type PartyCycleState } from "./game-logic.js";
+import { advancePartyCycle, afterRemoval, turnIdentityMatches, type PartyCycleState } from "./game-logic.js";
 
 const players = ["Khaled", "Lord", "Sara", "Noor"];
 
@@ -119,4 +119,17 @@ test("category exhaustion stops instead of recycling an old question", () => {
   assert.throws(() => advancePartyCycle(state, "question-24"), /already been served/);
   assert.deepEqual(state.usedQuestionIds, ["question-24"]);
   assert.deepEqual(state.servedQuestionIds.Khaled, ["question-24"]);
+});
+
+test("removing a player never leaves the turn waiting", () => {
+  const turn = (action_number: number, points_awarded = false) => ({ action_number, selected_player: players[action_number - 1]!, points_awarded });
+  // Their own turn: the next player takes it.
+  assert.deepEqual(afterRemoval(players, "Lord", turn(2)).round, { action_number: 2, selected_player: "Sara", selected_answers: {} });
+  assert.deepEqual(afterRemoval(players, "Noor", turn(4)).round, { action_number: 3, selected_player: "Sara", selected_answers: {} });
+  // Already played: the count moves back so nobody is skipped.
+  assert.deepEqual(afterRemoval(players, "Lord", turn(3)).round, { action_number: 2 });
+  assert.deepEqual(afterRemoval(players, "Lord", turn(2, true)).round, { action_number: 1 });
+  // Still to come, or in the lobby: nothing changes.
+  assert.equal(afterRemoval(players, "Noor", turn(2)).round, null);
+  assert.deepEqual(afterRemoval(players, "Lord", null), { order: ["Khaled", "Sara", "Noor"], round: null });
 });

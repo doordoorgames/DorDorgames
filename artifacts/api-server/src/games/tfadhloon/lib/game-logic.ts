@@ -55,3 +55,19 @@ export function turnIdentityMatches(
     && current.questionId === submitted.questionId;
 }
 
+type Turn = { action_number: number; selected_player: string; points_awarded: boolean };
+type TurnUpdate = { action_number: number; selected_player?: string; selected_answers?: Record<string, never> };
+
+/** Where the game stands once somebody is removed, so nobody waits for them and nobody loses a turn. */
+export function afterRemoval(order: string[], name: string, turn: Turn | null): { order: string[]; round: TurnUpdate | null } {
+  const at = order.indexOf(name);
+  const left = order.filter((player) => player !== name);
+  if (!turn || at === -1 || left.length === 0) return { order: left, round: null };
+  const current = turn.action_number - 1;
+  // It was their turn: the next player takes the same question.
+  if (turn.selected_player === name && !turn.points_awarded) {
+    const seat = Math.min(at, left.length - 1);
+    return { order: left, round: { action_number: seat + 1, selected_player: left[seat], selected_answers: {} } };
+  }
+  return { order: left, round: at <= current ? { action_number: turn.action_number - 1 } : null };
+}
