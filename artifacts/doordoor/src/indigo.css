@@ -362,7 +362,7 @@
   right: 18px;
   width: auto;
   gap: 16px;
-  justify-items: start;
+  justify-items: right;
 }
 
 .rh .rh-menu-list .rh-slant,
@@ -766,15 +766,37 @@
   align-items: center;
   justify-content: center;
   position: absolute;
-  left: 0;
+  left: auto;
+  right: 0;
   width: 52px;
   height: 36px;
 }
 
 :root:root:root .dd-public.dd-night .dd-language {
-  margin-left: auto !important;
-  margin-right: 0 !important;
+  left: 0;
+  right: auto;
+  margin-inline: 0;
 }
+
+.rh .welcome-five, .dd-public .welcome-five {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 12px;
+  margin: 12px auto;
+  padding: 8px 16px;
+  border: 1px solid #ffc85a;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #442060, #231544);
+  color: #fff7df;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.welcome-five strong { color: #ffda66; font-size: 1.3rem; }
+.rh .welcome-five span { text-decoration: underline; text-underline-offset: 3px; }
+.rh .welcome-five:is(:hover, :focus-visible) { outline: 2px solid #fff7df; }
 
 .dd-veil {
   position: fixed;
@@ -799,7 +821,7 @@
   left: 18px;
   right: 18px;
   gap: 16px;
-  justify-items: start;
+  justify-items: right;
   margin: 0;
   padding: 0;
   border: 0 !important;

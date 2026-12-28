@@ -279,6 +279,8 @@
 
 .rh-menu {
   width: 52px;
+  order: 1;
+  margin-left: auto;
 }
 
 .rh-burger {
@@ -381,7 +383,6 @@
 }
 
 .rh-lang {
-  margin-left: auto;
   min-width: 54px;
   padding: 0 14px;
 }

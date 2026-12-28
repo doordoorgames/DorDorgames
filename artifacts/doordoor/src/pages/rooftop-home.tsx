@@ -297,6 +297,12 @@ export default function RooftopHome() {
         </section>
 
         <section className="ib-passes" aria-label={t("Buy tokens", "اشترِ رموز")}>
+          {tokenPricing && !account.data && !account.isLoading && (
+            <Link className="welcome-five" href="/account?mode=signup">
+              <strong>{t("5 FREE TOKENS", "5 رموز مجانية")}</strong>
+              <span>{t("Create your first account", "أنشئ حسابك الأول")}</span>
+            </Link>
+          )}
           <button type="button" className="rh-slant rh-key ib-buy" onClick={() => setBuy(true)}>
             <span><BuyWords /></span>
           </button>
