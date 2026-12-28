@@ -18,6 +18,7 @@
   const eligiblePlayers = room => activePlayers(room).filter(([id,player]) =>
     (!room.roundState || room.roundState.order.includes(id)) && isOnline(player));
   const orderedIds = room => (room.playerOrder || []).filter(id => room.playersById?.[id] && !room.playersById[id].removed && !room.playersById[id].left);
+  const seatedPlayers = room => activePlayers(room).filter(([id]) => (room.roundState?.order || []).includes(id));
   const playerName = (room,id) => room.playersById?.[id]?.nickname || "Player";
   async function createRoom(nickname, language) {
     nickname = cleanName(nickname); if (!nickname) throw new Error("NAME_REQUIRED");
@@ -183,7 +184,7 @@
     // Token room ownership is fixed by the authenticated server session.
     claimHost: async () => false,
     GRACE_MS, MAX_PLAYERS, now, cleanCode, cleanName, roomRef, getIdentity, requireIdentity,
-    createRoom, inspectRoom, joinRoom, startPresence, leaveRoom, activePlayers, eligiblePlayers,
+    createRoom, inspectRoom, joinRoom, startPresence, leaveRoom, activePlayers, eligiblePlayers, seatedPlayers,
     orderedIds, isOnline, playerName, message,
     removePlayer: (code, _requester, target) => command(code, "remove", target),
     async startRound(code, _id, words) {
@@ -191,12 +192,13 @@
       const result = await command(code,"start",{eventId,words});
       if (result.confirm === undefined) return;
       const ar = document.documentElement.lang === "ar";
-      if (!confirm(ar ? "استخدام رمز واحد للعب جولتين؟" : "Use 1 token to play two rounds?")) throw new Error("CANCELLED");
+      if (!window.DordorParty?.agreed?.() && !await (window.SpyAsk || window.confirm)(ar ? "استخدام رمز واحد للعب جولتين؟" : "Use 1 token to play two rounds?")) throw new Error("CANCELLED");
       const next = await command(code,"start",{eventId,words,expected:result.confirm});
       if (!next.ok) throw new Error("STALE");
     },
     submitVote: (code, _voter, target) => command(code, "vote", target),
     submitSpyGuess: (code, _player, guess) => command(code, "guess", guess),
+    hostEndPhase: code => command(code, "endPhase"),
     advanceExpiredPhase: async () => false,
     endMatch: code => command(code, "end"),
     resetToLobby: code => command(code, "reset"),

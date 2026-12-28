@@ -1,6 +1,10 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 export const graceMs = 20_000;
+/** A phone that went dark keeps its right to vote this long before the others stop waiting. */
+const voteWaitMs = 60_000;
+/** The same ten minutes as every other Spy room; the admin can end a phase earlier. */
+const phaseMs = 600_000;
 type Player = {
   nickname: string; score: number; joinedAt: number; lastSeenAt: number;
   online: boolean; left?: boolean; removed?: boolean; isTestBot?: boolean;
@@ -26,6 +30,12 @@ const members = (room: SpyRoom) => Object.entries(room.playersById).filter(([, p
 const online = (p: Player, now: number) => p.isTestBot || now - p.lastSeenAt < graceMs;
 const eligible = (room: SpyRoom, now: number) => members(room).filter(([id, p]) =>
   (!room.roundState || room.roundState.order.includes(id)) && online(p, now));
+/** Everybody dealt into this round who is still in the room, whatever their connection does. */
+const seated = (room: SpyRoom) => members(room).filter(([id]) => room.roundState?.order.includes(id));
+const awaited = (room: SpyRoom, now: number) => seated(room).filter(([id, p]) =>
+  !room.votes?.[id] && (p.isTestBot || now - p.lastSeenAt < voteWaitMs));
+const allVoted = (room: SpyRoom, now: number) => room.phase === "voting" &&
+  Object.keys(room.votes ?? {}).length > 0 && awaited(room, now).length === 0;
 const lobby = (room: SpyRoom) => ["waiting", "lobby"].includes(room.status) && ["lobby", "setup"].includes(room.phase);
 export const roomAvailability = (room: SpyRoom) => !lobby(room) ? "STARTED" : members(room).length >= 20 ? "FULL" : null;
 
@@ -123,7 +133,7 @@ export function reconcileSyntheticBots(room: SpyRoom, syntheticBotsAllowed: bool
 
 function resolve(room: SpyRoom, reason: string, now: number) {
   if (!room.roundState) return;
-  const voters = eligible(room, now).map(([id]) => id);
+  const voters = seated(room).map(([id]) => id);
   const counts: Record<string, number> = {};
   for (const id of voters) {
     const target = room.votes?.[id]?.target;
@@ -135,7 +145,7 @@ function resolve(room: SpyRoom, reason: string, now: number) {
   let eliminated = null;
   let outcome;
   if (guessed) outcome = "spy-guessed-word";
-  else if (reason === "timeout" && voters.some(id => !room.votes?.[id])) outcome = "voting-timeout";
+  else if (reason === "timeout" && awaited(room, now).length) outcome = "voting-timeout";
   else if (tied.length !== 1) outcome = "tie-no-elimination";
   else {
     eliminated = tied[0];
@@ -164,17 +174,27 @@ function afterRemoval(room: SpyRoom, now: number) {
     phase(room, "results", 0, now);
     return;
   }
-  const voters = eligible(room, now);
-  if (room.phase === "voting" && voters.length && voters.every(([id]) => room.votes?.[id])) resolve(room, "complete", now);
+  settleVotes(room, now);
+}
+
+/** Everyone still here has voted: show the result without waiting for the clock. */
+export function settleVotes(room: SpyRoom, now: number) {
+  if (!allVoted(room, now)) return false;
+  resolve(room, "complete", now);
+  return true;
 }
 
 function recordVote(room: SpyRoom, id: string, target: string, now: number) {
-  if (room.phase !== "voting" || !eligible(room, now).some(([key]) => key === id) ||
-    !members(room).some(([key]) => key === target) || room.votes?.[id]) return false;
+  if (room.votes?.[id]) return true;
+  const seats = seated(room).map(([key]) => key);
+  if (room.phase !== "voting" || id === target || !seats.includes(id) || !seats.includes(target)) return false;
   (room.votes ??= {})[id] = { target, submittedAt: now };
-  if (eligible(room, now).every(([key]) => room.votes?.[key])) resolve(room, "complete", now);
+  settleVotes(room, now);
   return true;
 }
+
+/** The same word however it is typed: no "the", hamza or ta marbuta traps. */
+export const plainWord = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g,"").toLocaleLowerCase().replace(/[\u0622\u0623\u0625\u0671]/g,"\u0627").replace(/\u0649/g,"\u064a").replace(/\u0629/g,"\u0647").replace(/\s+/g," ").trim().split(" ").map(w=>w.length>4?w.replace(/^\u0627\u0644/,""):w).join(" ").replace(/^the /,"");
 
 function shuffled(ids: string[]) {
   const copy = [...ids];
@@ -190,9 +210,10 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
   const { id, owner } = actor;
   const player = room.playersById[id];
   const syntheticBotsEnabled = options.syntheticBotsAllowed === true && room.syntheticBotsAuthorized === true;
-  if (["start", "end", "reset", "remove", "bots"].includes(command) && (!owner || room.hostId !== id)) return "FORBIDDEN";
+  if (["start", "end", "endPhase", "reset", "remove", "bots"].includes(command) && (!owner || room.hostId !== id)) return "FORBIDDEN";
+  if (command !== "leave") { player.lastSeenAt = now; player.online = true; }
   if (command === "presence") {
-    player.lastSeenAt = now; player.online = true; player.left = false;
+    player.left = false;
   } else if (command === "leave") {
     player.online = false; player.left = true; delete player.guestHash; delete player.guestExpires;
   } else if (command === "remove") {
@@ -223,21 +244,26 @@ export function applyCommand(room: SpyRoom, actor: Actor, command: string, value
     room.roundState = { roundId: room.roundId, word: options.words[0], spyWord: options.words[1], order,
       spies: Object.fromEntries(spies.map(key => [key, true])), startedAt: now };
     room.result = null; room.votes = {}; room.spyGuesses = {}; room.resultVersion = (room.resultVersion ?? 0) + 1;
-    phase(room, "discussion", syntheticBotsEnabled ? 5000 : 60000, now);
+    phase(room, "discussion", syntheticBotsEnabled ? 5000 : phaseMs, now);
   } else if (command === "vote") {
     if (typeof value !== "string" || !recordVote(room, id, value, now)) return "VOTE_REJECTED";
   } else if (command === "guess") {
     const guess = cleanName(value);
     if (!guess || room.phase !== "voting" || !room.roundState?.spies[id] || room.spyGuesses?.[id]) return "GUESS_REJECTED";
-    const correct = guess.toLocaleLowerCase() === room.roundState.word.trim().toLocaleLowerCase();
+    const correct = plainWord(guess) === plainWord(room.roundState.word);
     (room.spyGuesses ??= {})[id] = { guess, correct, submittedAt: now };
     if (correct) resolve(room, "spy-guess", now);
   } else if (command === "advance") {
     if (!room.phaseEndsAt || now < room.phaseEndsAt) return "UNCHANGED";
     if (room.phase === "discussion") {
-      phase(room, "voting", 60000, now); room.votes = {};
+      phase(room, "voting", phaseMs, now); room.votes = {};
     } else if (room.phase === "voting") resolve(room, "timeout", now);
     else return "UNCHANGED";
+  } else if (command === "endPhase") {
+    if (room.phase === "discussion") {
+      phase(room, "voting", phaseMs, now); room.votes = {};
+    } else if (room.phase === "voting") resolve(room, "host", now);
+    else return "INVALID";
   } else if (command === "bots") {
     if (!syntheticBotsEnabled) return "FORBIDDEN";
     if (room.phase !== "voting") return "UNCHANGED";
