@@ -1594,9 +1594,10 @@ html[lang="ar"] .tp-price { direction: rtl; }
   width: 100%;
   height: calc(100svh - 104px);
   min-height: 440px;
-  max-height: 820px;
+  max-height: 600px;
 }
-.hd-screen > * { flex: none; }
+.hd-screen > * { flex: none; max-width: 100%; }
+.hd:has(.hd-screen) { grid-template-columns: minmax(0, 1fr); }
 .hd:has(.hd-screen) { margin-top: 0; }
 :root:root:root .dd-public.dd-night .hd-screen .hd-room { padding: 8px 28px; }
 :root:root:root .dd-public.dd-night .hd-screen .hd-room h1 { font-size: min(3.1rem, 12.5vw); line-height: 1; }
@@ -1611,7 +1612,9 @@ html[lang="ar"] .tp-price { direction: rtl; }
   position: relative;
   flex: 1 1 0;
   min-height: 0;
+  max-height: 250px;
   width: 100vw;
+  max-width: none !important;
   display: flex;
   gap: 12px;
   overflow: auto hidden;
@@ -1632,3 +1635,4 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .hd-screen .hd-back { gap: 6px !important; }
 .hd-screen .hd-back svg { width: 16px; height: 11px; }
 @media (prefers-reduced-motion: reduce) { .hd-choose svg { animation: none; } }
+:root:root:root .dd-public.dd-night .hd-screen .hd-actions .dd-button small.bk.bk-create { color: #c9f2e8 !important; opacity: 0.85 !important; -webkit-text-fill-color: #c9f2e8; }
