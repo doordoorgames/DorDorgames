@@ -1164,29 +1164,6 @@
   justify-content: center;
 }
 
-.ib-x,
-.rh[dir="rtl"] .ib-x {
-  top: 12px;
-  inset-inline-end: 18px;
-  left: auto;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.rh[dir="rtl"] .ib-x {
-  inset-inline-end: auto;
-  left: 18px;
-  right: auto;
-}
-
-.rh[dir="ltr"] .ib-x {
-  left: auto;
-  right: 22px;
-}
 /* ---------- buy tokens pop-up: same system as the menu. Dark layer, floating equal buttons, no card, no title, X where the menu button is ---------- */
 
 .ib-pop{background:hsl(244 50% 18% / .66);place-items:center;padding:0 24px}
@@ -1196,7 +1173,17 @@
 .ib-packs{display:grid;grid-template-columns:max-content;gap:18px;justify-items:stretch}
 .rh .ib-pack{width:auto;height:62px;padding:0 26px;justify-content:center}
 .rh .ib-pack>span{width:100%;justify-content:space-between}
-.ib-x,.rh[dir] .ib-x{position:fixed;top:14px;right:auto;left:16px;width:52px;height:36px;font-size:1.9rem}
+.rh[dir] .ib-x {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  left: auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  font-size: 1.9rem;
+}
 
 .ib-pop{z-index:40}
 
@@ -1263,7 +1250,12 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .rh { overflow-x: clip; }
 .tp-pop .ib-x { z-index: 2; }
 .rh:has(.tp-pop) .rh-menu { visibility: hidden; }
-.rh:has(.tp-pop) .rh-top { z-index: 41; pointer-events: none; }
+.rh:has(.tp-pop) .rh-top {
+  position: fixed;
+  padding-left: max(16px, env(safe-area-inset-left));
+  z-index: 41;
+  pointer-events: none;
+}
 .rh:has(.tp-pop) .rh-top button { pointer-events: auto; }
 .rh:has(.tp-pop) { overflow: hidden; }
 /* the game posters leave as the token posters arrive */
