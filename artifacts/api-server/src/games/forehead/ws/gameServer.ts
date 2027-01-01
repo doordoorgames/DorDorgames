@@ -1068,6 +1068,22 @@ async function handleMessage(ws: WebSocket, client: WsClient, raw: string) {
     return;
   }
 
+  // ── CHARADES: LANGUAGE ────────────────────────────────────────────────────
+  // The admin picks Arabic or English in the lobby; the words and everyone's screen follow.
+  if (type === "charadesLang") {
+    const { roomCode, lang } = payload as { roomCode: string; lang: string };
+    if (lang !== "ar" && lang !== "en") return;
+    const room = await db.query.roomsTable.findFirst({ where: eq(roomsTable.code, roomCode) });
+    if (!room || room.status !== "waiting" || room.mode !== "charades") return;
+    const host = await db.query.playersTable.findFirst({
+      where: and(eq(playersTable.roomId, room.id), eq(playersTable.isHost, true)),
+    });
+    if (host?.id !== client.playerId) return;
+    await db.update(roomsTable).set({ lang }).where(eq(roomsTable.code, roomCode));
+    broadcast(roomCode, { type: "roomUpdate", payload: await getRoomState(roomCode) });
+    return;
+  }
+
   // ── CHARADES: START GAME ──────────────────────────────────────────────────
   if (type === "charadesStart") {
     const { roomCode } = payload as { roomCode: string };
