@@ -263,7 +263,7 @@
 
 :root:root:root .dd-public.dd-night .dd-field::placeholder,
 :root:root:root .dd-public.dd-night .dd-form-grid input::placeholder {
-  color: rgba(255, 255, 255, 0.62);
+  color: #a99fe4;
 }
 
 /* login / sign up tabs: the active one is a raised key button, the other is flat */
@@ -275,7 +275,7 @@
 :root:root:root .dd-public.dd-night .dd-tab {
   --l: 50;
   padding: 11px 18px 7px;
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--soft, #e4e0fd);
   text-shadow: none;
 }
 
@@ -314,7 +314,7 @@
 :root:root:root .dd-public.dd-night .dd-panel .text-center > p.text-muted-foreground {
   font-size: 1.05rem;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--soft, #e4e0fd);
 }
 
 /* the menu that drops from the header: an indigo slab, no outline, no drop shadow */
@@ -624,7 +624,7 @@
 }
 
 :root:root:root .nt .nt-field::placeholder {
-  color: rgba(255, 255, 255, 0.62);
+  color: #a99fe4;
 }
 
 :root:root:root .nt .nt-field:focus {
@@ -724,7 +724,7 @@
 :root:root:root .dd-public.dd-night .dd-field::placeholder,
 :root:root:root .dd-public.dd-night .dd-form-grid input::placeholder,
 :root:root:root .nt .nt-field::placeholder {
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--soft, #e4e0fd);
   font-family: var(--game);
 }
 
@@ -1027,7 +1027,7 @@ a.welcome-five:is(:active, .is-press) { scale: 0.94; translate: 0 1px; transitio
 }
 
 :root:root:root .dd-public.dd-night .dd-faq details p {
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--soft, #e4e0fd);
   font-size: 1rem;
   line-height: 1.6;
 }
@@ -1072,7 +1072,7 @@ a.welcome-five:is(:active, .is-press) { scale: 0.94; translate: 0 1px; transitio
 
 :root:root:root .nt .nt-note {
   margin: 0;
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--soft, #e4e0fd);
   font-size: 1.05rem;
 }
 
@@ -1299,6 +1299,8 @@ html[lang="ar"] .tp-price { direction: rtl; }
 }
 
 /* ---------- panels: one fixed slant however tall they get, and one shared margin inside ---------- */
+/* soft text: light on the lilac page, purple on the dark panels. Always a solid colour. */
+.dd-public.dd-night :is(.dd-panel, .dd-order) { --soft: #b8aff0; }
 :root:root:root .dd-public.dd-night :is(.dd-panel, .dd-order) {
   --slant: 14px;
   --cut: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
@@ -1340,7 +1342,7 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .ac-id { display: grid; gap: 4px; padding-inline: 10px; }
 .ac-name { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 :root:root:root .dd-public.dd-night .ac-name h1 { font-size: 1.75rem; line-height: 1.2; }
-:root:root:root .dd-public.dd-night .ac-id > p { color: rgba(255, 255, 255, 0.78); overflow-wrap: anywhere; }
+:root:root:root .dd-public.dd-night .ac-id > p { color: var(--soft, #e4e0fd); overflow-wrap: anywhere; }
 .ac-tiles, .ac-actions { display: grid; gap: 10px; }
 :root:root:root .dd-public.dd-night .ac-tiles .dd-tile {
   display: flex;
@@ -1403,7 +1405,7 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .has-pick .hd-card[aria-pressed="true"] { opacity: 1; scale: 1.06; }
 .hd-card:active { scale: 0.94; transition-duration: 0.07s; }
 :root:root:root .dd-public.dd-night .hd-start { width: calc(100% - 12px); min-height: 56px; font-size: 1.3rem; }
-:root:root:root .dd-public.dd-night .hd-status { color: rgba(255, 255, 255, 0.8); font-size: 0.95rem; }
+:root:root:root .dd-public.dd-night .hd-status { color: var(--soft, #e4e0fd); font-size: 0.95rem; }
 :root:root:root .dd-public.dd-night .hd-status.is-low { color: #ffe27a; }
 
 /* ---------- checkout: the chosen poster beside the details ---------- */
@@ -1439,7 +1441,7 @@ html[lang="ar"] .tp-price { direction: rtl; }
 .rh .rh-sheet-two { display: grid; grid-template-columns: minmax(0, max-content); gap: 12px; max-width: 100%; }
 .rh .rh-sheet-two .rh-sheet-play { width: 100%; min-height: 60px; margin-top: 0; padding: 4px 18px 0; }
 .rh .rh-sheet-two .rh-sheet-play > span { display: grid; justify-items: center; gap: 3px; padding: 0; font-size: 1.2rem; white-space: nowrap; }
-:root:root:root .nt .nt-join .nt-field::placeholder { color: hsl(var(--ih) 16% 74% / 0.75); opacity: 1; }
+:root:root:root .nt .nt-join .nt-field::placeholder { color: #3d3389; opacity: 1; }
 
 /* the words in brackets: smaller, under the main words, a faint dark shade of the button itself */
 .rh .bk, .bk, :root:root:root .dd-public.dd-night .bk {
