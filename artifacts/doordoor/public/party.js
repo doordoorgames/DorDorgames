@@ -9,7 +9,8 @@
   var API = "https://dordorgames-production.up.railway.app/api/rooms/";
   var SITE = "https://www.dordor.games";
   var STORE = "dordor_party", GO = "dordor_party_go";
-  var ar = function () { return !/(?:^|;\s*)dordor_lang=en(?:;|$)/.test(document.cookie); };
+  // A game can be played in another language than the phone's own: P.lang wins.
+  var ar = function () { return P && P.lang ? P.lang === "ar" : !/(?:^|;\s*)dordor_lang=en(?:;|$)/.test(document.cookie); };
   var say = function (a, e) { return ar() ? a : e; };
   var wait = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
 
@@ -212,8 +213,9 @@
   var tab = null, panel = null;
   function drawPanel() {
     if (!P.host || !document.body) return;
+    if (tab && tab.ar !== ar() && panel.hidden) { tab.remove(); panel.remove(); tab = panel = null; side.rows = {}; }
     if (!tab) {
-      tab = document.createElement("button"); tab.type = "button"; tab.className = "dp-tab";
+      tab = document.createElement("button"); tab.type = "button"; tab.className = "dp-tab"; tab.ar = ar();
       tab.textContent = say("اللاعبون", "Players");
       panel = document.createElement("div"); panel.className = "dp-panel"; panel.hidden = true; panel.dir = ar() ? "rtl" : "ltr";
       panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", tab.textContent);
@@ -317,6 +319,7 @@
     game: function (options) { opts = options || {}; box = null; drawPanel(); },
     onchange: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (l) { return l !== fn; }); }; },
     toDordor: toDordor,
+    refresh: function () { changed(); },
     /* "Use one token?" was already answered with yes on www.dordor.games. True once. */
     agreed: function () { if (!me || !me.y) return false; me.y = 0; save(); return true; },
     hostName: function () { return P.state ? P.state.hostName : ""; },
