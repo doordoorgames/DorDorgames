@@ -17,7 +17,8 @@
   --gold: #ffd84a;
   --neon: #ff3ea5;
   --line: rgba(170, 120, 255, 0.28);
-  --soft: rgba(243, 236, 255, 0.72);
+  /* Solid on purpose: see-through Arabic letters darken wherever two of them overlap. */
+  --soft: #e4e0fd;
   --game: "Lalezar", "Baloo Bhaijaan 2", Tahoma, sans-serif;
   --mesh-pink:
     radial-gradient(38% 60% at 22% 10%, rgba(255, 255, 255, 0.85), transparent 70%),
@@ -309,7 +310,7 @@
 
 .dd-public.dd-night .dd-field::placeholder,
 .dd-public.dd-night .dd-form-grid input::placeholder {
-  color: rgba(243, 236, 255, 0.5);
+  color: #a99fe4;
 }
 
 .dd-public.dd-night .dd-field:focus,
@@ -630,7 +631,7 @@
 }
 
 .nt-field::placeholder {
-  color: rgba(243, 236, 255, 0.4);
+  color: #a99fe4;
 }
 
 .nt-field:focus {
