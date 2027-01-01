@@ -2,7 +2,7 @@ import { Router, type Request, type RequestHandler, type Response } from "expres
 import { pool } from "@workspace/db";
 import { requireHostIdentity } from "../../lib/auth.js";
 import { randomInt, randomUUID } from "node:crypto";
-import { type SpyRoom, applyCommand, cleanName, joinGuest, newGuest, reconcileSyntheticBots, roomActor, roomAvailability, roomSnapshot, settleVotes } from "./room-authority.js";
+import { type SpyRoom, applyCommand, cleanName, joinGuest, newGuest, reconcileSyntheticBots, roomActor, roomAvailability, roomSnapshot } from "./room-authority.js";
 import { consumeRateLimit } from "../../lib/accounts.js";
 
 const router = Router();
@@ -91,12 +91,7 @@ function roomRequest(operation: Operation): RequestHandler {
       const actor = roomActor(room, activation, req.hostAccount?.id, guestToken, now);
       if (!actor) return { response: failure(403, "ROOM_MEMBERSHIP_REQUIRED") };
       if (operation === "read") {
-        // An elapsed phase is reconciled as part of the normal authenticated snapshot.
-        // The locked room row serializes phase transitions.
-        const advanced = room.phaseEndsAt && now >= room.phaseEndsAt &&
-          applyCommand(room, actor, "advance", null, now, { activeHost: false }) === null;
-        const settled = settleVotes(room, now);
-        return { response: reply(200, roomSnapshot(room, actor, now, syntheticBotsAllowed)), write: retiredBots || !!advanced || settled };
+        return { response: reply(200, roomSnapshot(room, actor, now, syntheticBotsAllowed)), write: retiredBots };
       }
       if (command === "advance") return { response: reply(200, { ok: true }), write: retiredBots };
       let words: [string,string] | undefined;
